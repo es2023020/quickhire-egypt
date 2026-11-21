@@ -191,6 +191,49 @@ const APP_SELECT_ROW = `
   )
 `.trim();
 
+// ─── Duplicate application check ─────────────────────────────────────────────
+
+export async function checkApplicationExists({
+  offer_id,
+  email,
+  phone,
+}: {
+  offer_id: string;
+  email: string;
+  phone: string;
+}): Promise<{ exists: boolean; existingApp?: AdminApplicationRow }> {
+  if (!offer_id) return { exists: false };
+  const cleanEmail = (email || "").trim().toLowerCase();
+  const normalizedPhone = normalizePhone(phone || "");
+
+  try {
+    const { data, error } = await supabase
+      .from("applications")
+      .select(APP_SELECT_ROW)
+      .eq("offer_id", offer_id);
+
+    if (error || !data) return { exists: false };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const matched = data.find((row: any) => {
+      const rowEmail = (row.email || "").trim().toLowerCase();
+      const rowPhone = normalizePhone(row.phone || "");
+      const emailMatch = Boolean(cleanEmail && rowEmail && rowEmail === cleanEmail);
+      const phoneMatch = Boolean(normalizedPhone && rowPhone && rowPhone === normalizedPhone);
+      return emailMatch || phoneMatch;
+    });
+
+    if (matched) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return { exists: true, existingApp: rowToAdminRow(matched as any) };
+    }
+  } catch (err) {
+    console.warn("[QuickHire] Error checking existing application:", err);
+  }
+
+  return { exists: false };
+}
+
 // ─── Submit application ───────────────────────────────────────────────────────
 
 export async function submitApplication({ data }: {
@@ -208,12 +251,48 @@ export async function submitApplication({ data }: {
     answers: Record<string, unknown>;
     cv_path?: string | null;
     cv_data?: string | null;
-    voice_notes: { lang: string; path: string; data?: string }[];
+    voice_notes: Array<{
+      lang: string;
+      path: string;
+      data?: string;
+      is_silent?: boolean;
+      is_empty?: boolean;
+      detected_language?: string;
+      has_arabic_words?: boolean;
+      transcript?: string;
+      audio_level?: number;
+      duration_seconds?: number;
+    }>;
+    transcripts?: Record<string, string>;
     referred_by?: string | null;
   };
 }): Promise<{ id: string; referral_code: string }> {
+  // Limiting the person who has submitted once on a specific offer.
+  // He can apply for a different offer, but not the same one.
+  const duplicateCheck = await checkApplicationExists({
+    offer_id: data.offer_id,
+    email: data.email,
+    phone: data.phone,
+  });
+
+  if (duplicateCheck.exists) {
+    throw new Error(
+      "You have already applied for this specific position. You can apply for other available offers, but only one application is permitted per offer."
+    );
+  }
+
   const id = `app-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const now = new Date().toISOString();
+
+  // Consolidate transcripts
+  const consolidatedTranscripts: Record<string, string> = { ...(data.transcripts || {}) };
+  for (const vn of data.voice_notes || []) {
+    if (vn.lang && vn.transcript) {
+      consolidatedTranscripts[vn.lang] = vn.transcript;
+    } else if (vn.lang && (vn.is_silent || vn.is_empty)) {
+      consolidatedTranscripts[vn.lang] = "[No audio detected - silent/empty]";
+    }
+  }
 
   // Fetch offer for AI scoring
   let targetOffer = null;
@@ -228,7 +307,7 @@ export async function submitApplication({ data }: {
     // non-fatal
   }
 
-  // AI scoring
+  // AI scoring with strict criteria
   let aiResult = {
     english_score: 8,
     comm_score: 7,
@@ -254,6 +333,7 @@ export async function submitApplication({ data }: {
         cv_data: data.cv_data,
         cv_path: data.cv_path,
         voice_notes: data.voice_notes,
+        transcripts: consolidatedTranscripts,
       },
       offer: targetOffer,
     });
@@ -291,7 +371,7 @@ export async function submitApplication({ data }: {
     cv_path: data.cv_path ?? null,
     cv_data: data.cv_data ?? null,
     voice_notes: data.voice_notes,
-    transcripts: {},
+    transcripts: consolidatedTranscripts,
     english_score: aiResult.english_score,
     comm_score: aiResult.comm_score,
     exp_score: aiResult.exp_score,

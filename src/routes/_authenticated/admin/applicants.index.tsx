@@ -608,8 +608,15 @@ function Applicants() {
                               <div className="text-[10px] text-muted-foreground font-mono">
                                 {a.offer?.company}
                               </div>
+                              <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 font-mono mt-1">
+                                <span>Eng: <b className="text-zinc-200">{a.english_score ?? "—"}/10</b></span>
+                                <span>·</span>
+                                <span>Comm: <b className="text-zinc-200">{a.comm_score ?? "—"}/10</b></span>
+                                <span>·</span>
+                                <span>Exp: <b className="text-zinc-200">{a.exp_score ?? "—"}/10</b></span>
+                              </div>
                             </div>
-                            <ScorePill score={a.total_score != null ? Math.round((a.total_score / 30) * 10) : null} />
+                            <ScorePill score={a.total_score} max={30} label="Total" />
                           </div>
 
                           {/* Badges */}
@@ -730,12 +737,12 @@ function Applicants() {
                     </button>
                   </th>
                   <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">English</th>
-                  <th className="px-4 py-3">Comm</th>
-                  <th className="px-4 py-3">Exp</th>
+                  <th className="px-4 py-3">English (/10)</th>
+                  <th className="px-4 py-3">Comm (/10)</th>
+                  <th className="px-4 py-3">Exp (/10)</th>
                   <th className="px-4 py-3">
                     <button onClick={() => toggleSort("score")} className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer">
-                      Total <ArrowUpDown className="size-3" />
+                      Total (/30) <ArrowUpDown className="size-3" />
                     </button>
                   </th>
                   <th className="px-4 py-3">Status</th>
@@ -810,18 +817,11 @@ function Applicants() {
                       <div className="text-white font-semibold text-xs">{a.offer?.title ?? "—"}</div>
                       <div className="text-[11px] text-muted-foreground">{a.offer?.company}</div>
                     </td>
-                    <td className="px-4 py-3"><ScorePill score={a.english_score} /></td>
-                    <td className="px-4 py-3"><ScorePill score={a.comm_score} /></td>
-                    <td className="px-4 py-3"><ScorePill score={a.exp_score} /></td>
+                    <td className="px-4 py-3"><ScorePill score={a.english_score} max={10} /></td>
+                    <td className="px-4 py-3"><ScorePill score={a.comm_score} max={10} /></td>
+                    <td className="px-4 py-3"><ScorePill score={a.exp_score} max={10} /></td>
                     <td className="px-4 py-3">
-                      <span className={cn("font-display text-base font-extrabold font-mono",
-                        a.total_score == null ? "text-muted-foreground" :
-                        a.total_score >= 25 ? "text-primary" :
-                        a.total_score >= 20 ? "text-blue-400" :
-                        a.total_score >= 15 ? "text-amber-400" : "text-red-400"
-                      )}>
-                        {a.total_score != null ? `${a.total_score}/30` : a.scoring_status === "pending" ? "…" : "—"}
-                      </span>
+                      <ScorePill score={a.total_score} max={30} />
                     </td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <select

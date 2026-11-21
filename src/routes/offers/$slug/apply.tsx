@@ -1,11 +1,11 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { CheckCircle2, Loader2, Upload, Info, MessageCircle, Mail, Sparkles, ArrowRight, Gift, Copy, Check, Share2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Loader2, Upload, Info, MessageCircle, Mail, Sparkles, ArrowRight, Gift, Copy, Check, Share2, ShieldCheck, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { getOfferBySlug, listOffers } from "@/lib/offers.functions";
 import { submitApplication } from "@/lib/applications.functions";
-import { VoiceRecorder } from "@/components/voice-recorder";
+import { VoiceRecorder, type VoiceNoteMeta } from "@/components/voice-recorder";
 import { saveFile } from "@/lib/db";
 import { LANGUAGE_BOUNTIES, buildCandidateReferralShareMessage, buildCandidateShareUrl } from "@/lib/referral-engine";
 import { uploadCandidateAsset } from "@/lib/storage";
@@ -111,6 +111,8 @@ function ApplyPage() {
   const [salaryExp, setSalaryExp] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [voiceBlobs, setVoiceBlobs] = useState<Record<string, Blob | null>>({});
+  const [voiceMetas, setVoiceMetas] = useState<Record<string, VoiceNoteMeta>>({});
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
 
   // Questions
   const [workedBefore, setWorkedBefore] = useState("");
@@ -212,9 +214,23 @@ function ApplyPage() {
       }
 
       // 2. Upload Voice Notes to Supabase Storage Bucket ('voice-notes')
-      const voiceNotes: { lang: string; path: string; data?: string }[] = [];
+      const voiceNotes: Array<{
+        lang: string;
+        path: string;
+        data?: string;
+        is_silent?: boolean;
+        is_empty?: boolean;
+        detected_language?: string;
+        has_arabic_words?: boolean;
+        transcript?: string;
+        audio_level?: number;
+        duration_seconds?: number;
+      }> = [];
+      const collectedTranscripts: Record<string, string> = {};
+
       for (const v of voiceReqs) {
         const blob = voiceBlobs[v.lang]!;
+        const meta = voiceMetas[v.lang];
         const ext = blob.type.includes("mp4") || blob.type.includes("m4a") ? "m4a"
           : blob.type.includes("mp3") || blob.type.includes("mpeg") ? "mp3"
           : blob.type.includes("wav") ? "wav"
@@ -236,10 +252,21 @@ function ApplyPage() {
           voicePath = uploadedVoice.publicUrl;
         }
 
+        if (meta?.transcript) {
+          collectedTranscripts[v.lang] = meta.transcript;
+        }
+
         voiceNotes.push({
           lang: v.lang,
           path: voicePath,
           data: audioDataUrl,
+          is_silent: meta?.is_silent ?? false,
+          is_empty: meta?.is_empty ?? false,
+          detected_language: meta?.detected_language ?? (v.lang.toLowerCase().includes("ar") ? "ar" : "en"),
+          has_arabic_words: meta?.has_arabic_words ?? false,
+          transcript: meta?.transcript ?? "",
+          audio_level: meta?.audio_level ?? 0,
+          duration_seconds: meta?.duration_seconds ?? 0,
         });
       }
 
@@ -250,6 +277,7 @@ function ApplyPage() {
         ...roleAnswers,
       };
 
+      setDuplicateError(null);
       const { id: appId, referral_code } = await submitApplication({
         data: {
           offer_id: offer.id,
@@ -266,6 +294,7 @@ function ApplyPage() {
           cv_path: cvPath,
           cv_data: cvDataUrl,
           voice_notes: voiceNotes,
+          transcripts: collectedTranscripts,
           referred_by: referralInput.trim() || null,
         },
       });
@@ -280,7 +309,13 @@ function ApplyPage() {
       setDone(true);
       toast.success("Application submitted successfully!");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      if (msg.includes("already applied") || msg.includes("already submitted") || msg.includes("one application")) {
+        setDuplicateError(msg);
+        toast.error("You have already applied for this position.");
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -547,7 +582,12 @@ function ApplyPage() {
                 lang={v.lang}
                 prompt={v.prompt}
                 required
-                onChange={(b) => setVoiceBlobs((prev) => ({ ...prev, [v.lang]: b }))}
+                onChange={(b, meta) => {
+                  setVoiceBlobs((prev) => ({ ...prev, [v.lang]: b }));
+                  if (meta) {
+                    setVoiceMetas((prev) => ({ ...prev, [v.lang]: meta }));
+                  }
+                }}
               />
             ))}
           </section>
@@ -577,6 +617,25 @@ function ApplyPage() {
             className="w-full rounded-xl border border-white/10 bg-surface-1 px-4 py-3 text-sm text-white uppercase tracking-wider font-mono outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
           />
         </section>
+
+        {/* Duplicate Application Error */}
+        {duplicateError && (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex items-start gap-3">
+            <AlertTriangle className="size-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-amber-300 text-sm">Already Applied</div>
+              <p className="text-xs text-amber-200/80 mt-1 leading-relaxed">{duplicateError}</p>
+              <div className="mt-3 flex gap-2 flex-wrap">
+                <Link
+                  to="/offers"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all"
+                >
+                  Browse Other Offers →
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Submit (1 Primary Lime Action) */}
         <div className="space-y-4 pt-2">

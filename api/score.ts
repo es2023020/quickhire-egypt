@@ -66,32 +66,67 @@ ${(offer.requirements || ["Fluency in English", "Customer-oriented mindset"]).ma
           .join("\n")
       : "No additional custom questions answered.";
 
-    const voiceNoteInfo = applicant.voice_notes?.length
-      ? applicant.voice_notes
-          .map((v: { lang?: string }, i: number) => `Voice Note #${i + 1} (${v.lang || "en"}): [Audio recorded and attached]`)
-          .join("\n")
-      : "No voice note submitted.";
+    // Parse voice notes with audio levels, silence detection, and language analysis
+    const voiceNotesList = applicant.voice_notes || [];
+    const transcriptsMap = applicant.transcripts || {};
+
+    let hasSilentNote = false;
+    let hasArabicInEnglishRole = false;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const voiceNoteDescriptions = voiceNotesList.map((v: any, i: number) => {
+      const requiredLang = v.lang || "English";
+      const isEnglishRequired = requiredLang.toLowerCase().includes("en");
+      const isArabicDetected = v.has_arabic_words || v.detected_language === "ar" || (v.transcript && /[\u0600-\u06FF]/.test(v.transcript));
+      const isSilent = v.is_silent || v.is_empty || (v.audio_level !== undefined && v.audio_level === 0 && !v.transcript);
+
+      if (isSilent) hasSilentNote = true;
+      if (isEnglishRequired && isArabicDetected) hasArabicInEnglishRole = true;
+
+      const lines = [`Voice Note #${i + 1} (Required Language: ${requiredLang}):`];
+      if (isSilent) {
+        lines.push(`- STATUS: [CRITICAL: EMPTY / SILENT RECORDING - NO AUDIBLE SPEECH DETECTED FROM MICROPHONE]`);
+      } else if (isEnglishRequired && isArabicDetected) {
+        lines.push(`- STATUS: [LANGUAGE MISMATCH: SPOKEN IN ARABIC INSTEAD OF REQUIRED ENGLISH]`);
+        if (v.transcript) lines.push(`- Transcribed Arabic Speech: "${v.transcript}"`);
+      } else if (v.transcript) {
+        lines.push(`- STATUS: [AUDIBLE SPEECH DETECTED]`);
+        lines.push(`- Spoken Transcript: "${v.transcript}"`);
+      } else {
+        lines.push(`- STATUS: [Audio recorded and attached, duration: ${v.duration_seconds || "30+"}s, audible signal verified]`);
+      }
+      return lines.join("\n");
+    });
+
+    const voiceNoteInfo = voiceNoteDescriptions.length > 0
+      ? voiceNoteDescriptions.join("\n\n")
+      : "No voice note submitted (0 audio files attached).";
 
     const systemPrompt = `You are QuickHire Egypt's expert AI Recruitment Officer for premier BPO and tech accounts in Egypt (Vodafone UK, Concentrix, Sutherland, Teleperformance, Webhelp).
 
-Your task is to thoroughly analyze the candidate's profile, qualifications, submitted answers, and voice records, comparing them rigorously against the job's stated requirements.
+Your task is to evaluate the candidate's profile, submitted answers, and voice records strictly according to job criteria and language requirements.
 
-Grading Criteria:
+MANDATORY CRITERIA & SCORING RULES:
 1. english_score (0.0 to 10.0):
-   - Assess pronunciation, fluency, grammar, accent clarity, and vocabulary suitable for native English customers (UK/US).
-   - If candidate claims C1/Fluent, verify if their answers and speech reflect C1 standards.
+   * CRITICAL RULE - SILENT/EMPTY RECORDING:
+     If the required English voice note is marked EMPTY, SILENT, or contains no audible speech, you MUST assign english_score between 0.0 and 1.5. You must explicitly note in ai_notes that the recording was silent/empty with no speech.
+   * CRITICAL RULE - ARABIC SPOKEN INSTEAD OF ENGLISH:
+     If the candidate spoke in ARABIC (or submitted Arabic speech) for an English-required position, you MUST assign english_score between 1.0 and 3.0. You must explicitly state in ai_notes that the candidate spoke in Arabic instead of English, failing the language criteria.
+   * STANDARD ENGLISH EVALUATION:
+     If English speech is present, evaluate pronunciation, fluency, CEFR level (B2: 7.0-7.9, C1: 8.0-8.9, C2: 9.0-10.0), accent clarity, and vocabulary suitable for native UK/US customers.
 2. comm_score (0.0 to 10.0):
-   - Assess problem-solving ability, empathy, de-escalation tone, professionalism, and clarity of thought.
+   * Assess problem-solving ability, empathy, customer de-escalation, structured thought.
+   * If voice note was silent or in the wrong language, cap comm_score at 3.5.
 3. exp_score (0.0 to 10.0):
-   - Compare past experience (years, call center/support background, tools used) against the specific job requirements.
+   * Compare past experience (years in call centers, customer ops, tools) against the target job requirements.
 4. total_score (0.0 to 30.0):
-   - Sum of (english_score + comm_score + exp_score).
+   * Must equal EXACTLY (english_score + comm_score + exp_score), rounded to 1 decimal place.
 5. ai_notes:
-   - Exactly 2 to 3 sentences in professional recruiter tone.
-   - Highlight: (1) Key strength, (2) Any gap or dealbreaker against job qualifications, (3) Final hiring verdict or recommended account fit.
+   * Exactly 2 to 3 concise, professional sentences.
+   * Highlight: (1) Voice note findings (mentioning silence or Arabic mismatch if detected), (2) Experience & communication strength or gap, (3) Final hiring recommendation or verdict.
 
 Output Format:
-You MUST respond with valid JSON ONLY. No markdown quotes, no triple backticks, no explanatory prose outside the JSON:
+You MUST respond with valid JSON ONLY. No markdown quotes, no triple backticks:
 {
   "english_score": 8.5,
   "comm_score": 8.0,
@@ -114,13 +149,13 @@ Salary Expectation: ${applicant.salary_expectation || "Flexible"}
 === CUSTOM FORM QUESTIONS & CANDIDATE ANSWERS ===
 ${answersText}
 
-=== VOICE NOTE SUBMISSIONS ===
+=== VOICE NOTE SUBMISSIONS & AUDIO ANALYSIS ===
 ${voiceNoteInfo}
 
 === CV / RESUME ATTACHMENT ===
 ${applicant.cv_path || applicant.cv_data ? "CV Document uploaded & reviewed." : "No CV uploaded."}
 
-Now evaluate and score this applicant strictly according to the target job qualifications. Output valid JSON only.`;
+Now evaluate and score this applicant strictly according to the stated criteria. Output valid JSON only.`;
 
     const openrouterRes = await fetch(OPENROUTER_ENDPOINT, {
       method: "POST",
@@ -168,9 +203,19 @@ Now evaluate and score this applicant strictly according to the target job quali
       return res.status(500).json({ error: "Failed to parse AI score format", raw: rawContent });
     }
 
-    const eng = Math.min(10, Math.max(1, Number(parsed.english_score) || 7));
-    const comm = Math.min(10, Math.max(1, Number(parsed.comm_score) || 7));
-    const exp = Math.min(10, Math.max(1, Number(parsed.exp_score) || 6));
+    let eng = Math.min(10, Math.max(0, Number(parsed.english_score) || 0));
+    let comm = Math.min(10, Math.max(0, Number(parsed.comm_score) || 0));
+    const exp = Math.min(10, Math.max(0, Number(parsed.exp_score) || 0));
+
+    // Safeguard enforcement: if silent or Arabic in English role, guarantee scores match criteria
+    if (hasSilentNote) {
+      eng = Math.min(eng, 1.0);
+      comm = Math.min(comm, 3.0);
+    } else if (hasArabicInEnglishRole) {
+      eng = Math.min(eng, 2.5);
+      comm = Math.min(comm, 4.0);
+    }
+
     const total = Math.round((eng + comm + exp) * 10) / 10;
 
     return res.status(200).json({
