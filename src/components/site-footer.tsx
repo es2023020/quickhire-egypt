@@ -33,7 +33,7 @@ export function SiteFooter() {
               <MapPin className="size-4 shrink-0 text-primary" /> Cairo, Egypt
             </div>
             <div className="flex items-center gap-2.5 text-zinc-300">
-              <Mail className="size-4 shrink-0 text-primary" /> hello@quickhire.eg
+              <Mail className="size-4 shrink-0 text-primary" /> hello@quickhire-eg.com
             </div>
             <a
               href="https://wa.me/201029324783"

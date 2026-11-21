@@ -162,7 +162,7 @@ Now evaluate and score this applicant strictly according to the stated criteria.
       headers: {
         Authorization: `Bearer ${apiKey.trim()}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://quickhire.eg",
+        "HTTP-Referer": "https://quickhire-eg.com",
         "X-Title": "QuickHire Egypt Serverless Engine",
       },
       body: JSON.stringify({

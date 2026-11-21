@@ -47,7 +47,7 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
   }
 
   const adminEmail =
-    (typeof window !== "undefined" && localStorage.getItem("qh_admin_email")) || "admin@quickhire.eg";
+    (typeof window !== "undefined" && localStorage.getItem("qh_admin_email")) || "admin@quickhire-eg.com";
   const initials = adminEmail.slice(0, 2).toUpperCase();
 
   return (

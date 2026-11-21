@@ -11,7 +11,7 @@ import { LANGUAGE_BOUNTIES, buildCandidateReferralShareMessage, buildCandidateSh
 import { uploadCandidateAsset } from "@/lib/storage";
 
 const QUICKHIRE_WA = "201029324783";
-const QUICKHIRE_EMAIL = "hello@quickhire.eg";
+const QUICKHIRE_EMAIL = "hello@quickhire-eg.com";
 
 const offerQO = (slug: string) =>
   queryOptions({

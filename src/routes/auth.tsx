@@ -126,7 +126,7 @@ function AuthPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@quickhire.eg"
+                placeholder="admin@quickhire-eg.com"
                 className="w-full rounded-xl border border-white/10 bg-surface-2 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary font-mono transition-colors"
                 autoComplete="email"
               />

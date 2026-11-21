@@ -176,7 +176,7 @@ export function buildAdminReferralRequestWhatsApp({
 
 كودك الخاص للترشيح: *${code}*
 خليهم يدخلوا يسجلوا من الرابط ده ويكتبوا كودك:
-https://quickhire.eg/offers?ref=${encodeURIComponent(code)}
+https://quickhire-eg.com/offers?ref=${encodeURIComponent(code)}
 
 المكافأة بتتحولك على فودافون كاش أو إنستاباي فور تعيينهم! 🎉`;
 
