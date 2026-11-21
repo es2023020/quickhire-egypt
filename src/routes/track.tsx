@@ -26,13 +26,37 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/track")({
   head: () => ({
     meta: [
-      { title: "Track Application & Assessment Gate Pass — QuickHire" },
+      { title: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
       {
         name: "description",
         content:
-          "Check your live recruitment pipeline status, interview gate pass, shuttle bus timing, and offer updates.",
+          "Check your live recruitment pipeline status, interview gate pass, shuttle bus timing, and offer updates in real time on QuickHire Egypt.",
       },
+      {
+        name: "keywords",
+        content: "track job application Egypt, interview status Cairo, QuickHire candidate portal",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://quickhire-eg.com/track" },
+      { property: "og:title", content: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
+      {
+        property: "og:description",
+        content:
+          "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
+      },
+      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
+      {
+        name: "twitter:description",
+        content:
+          "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
+      },
+      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://quickhire-eg.com/track" }],
   }),
   component: TrackApplicationPage,
 });

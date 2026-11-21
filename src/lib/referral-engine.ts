@@ -113,7 +113,7 @@ export function generateCandidateReferralCode(
 }
 
 export function buildCandidateShareUrl(code: string, offerSlug?: string): string {
-  const base = typeof window !== "undefined" ? window.location.origin : "https://quickhire.eg";
+  const base = typeof window !== "undefined" ? window.location.origin : "https://quickhire-eg.com";
   if (offerSlug) {
     return `${base}/offers/${offerSlug}/apply?ref=${encodeURIComponent(code)}`;
   }

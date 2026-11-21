@@ -1,4 +1,11 @@
 User-agent: *
 Allow: /
-Disallow: /admin
+Disallow: /admin/
 Disallow: /auth
+Disallow: /api/
+
+# Sitemaps
+Sitemap: https://quickhire-eg.com/sitemap.xml
+
+# Crawl-delay for polite bots
+Crawl-delay: 10

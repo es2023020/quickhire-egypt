@@ -37,6 +37,12 @@ export const Route = createFileRoute("/auth")({
       sessionStorage.setItem("qh_gate_clearance", "granted");
     }
   },
+  head: () => ({
+    meta: [
+      { title: "Admin Portal | QuickHire Egypt" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: AuthPage,
 });
 

@@ -15,6 +15,41 @@ const offersQO = queryOptions({
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(offersQO),
+  head: () => ({
+    meta: [
+      { title: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
+      {
+        name: "description",
+        content:
+          "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply with your CV and a 60-second voice note. Get hired in 48 hours. Free for candidates.",
+      },
+      {
+        name: "keywords",
+        content:
+          "sales jobs Egypt, call center jobs Cairo, وظائف مصر, telesales jobs, customer service jobs Egypt, recruitment Egypt, job vacancies Cairo",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://quickhire-eg.com/" },
+      { property: "og:title", content: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
+      {
+        property: "og:description",
+        content:
+          "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
+      },
+      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
+      {
+        name: "twitter:description",
+        content:
+          "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
+      },
+      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+    ],
+    links: [{ rel: "canonical", href: "https://quickhire-eg.com/" }],
+  }),
   component: Home,
 });
 

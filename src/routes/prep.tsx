@@ -11,11 +11,38 @@ const studyQO = queryOptions({
 export const Route = createFileRoute("/prep")({
   head: () => ({
     meta: [
-      { title: "Interview Prep & Study Materials — QuickHire" },
-      { name: "description", content: "Free interview scripts, English fluency drills and call-center know-how curated for Egyptian candidates." },
-      { property: "og:title", content: "Interview Prep — QuickHire" },
-      { property: "og:description", content: "Sharpen your fluency and interview answers before you apply." },
+      { title: "Free Interview Prep for Sales & Call Center Jobs | QuickHire Egypt" },
+      {
+        name: "description",
+        content:
+          "Free interview scripts, English fluency drills, and call-center know-how curated for Egyptian candidates. Sharpen your communication skills before you apply.",
+      },
+      {
+        name: "keywords",
+        content:
+          "interview prep Egypt, English fluency drills, call center interview tips, sales interview Egypt, teleperformance interview questions",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://quickhire-eg.com/prep" },
+      { property: "og:title", content: "Free Interview Prep for Sales & Call Center Jobs | QuickHire Egypt" },
+      {
+        property: "og:description",
+        content:
+          "Free interview scripts, English fluency drills, and call-center know-how curated for Egyptian job seekers.",
+      },
+      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Free Interview Prep for Sales & Call Center Jobs | QuickHire Egypt" },
+      {
+        name: "twitter:description",
+        content:
+          "Free interview scripts, English fluency drills, and call-center know-how curated for Egyptian job seekers.",
+      },
+      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://quickhire-eg.com/prep" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(studyQO),
   component: PrepPage,

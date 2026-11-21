@@ -4,11 +4,38 @@ import { FileText, Mic, Sparkles, Users2, ShieldCheck, MessageCircle, ArrowRight
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
-      { title: "How QuickHire Works — Egypt's Sales & Call Center Platform" },
-      { name: "description", content: "See how QuickHire matches candidates to top employers using AI-scored voice notes and CVs." },
-      { property: "og:title", content: "How QuickHire works" },
-      { property: "og:description", content: "One application. AI-graded shortlist. Direct HR handoff." },
+      { title: "How QuickHire Works – Apply Once, Get Hired Fast | QuickHire Egypt" },
+      {
+        name: "description",
+        content:
+          "Learn how QuickHire matches Egyptian candidates to top employers using AI-scored voice notes and CVs. One application. Objective AI grading. Direct HR contact within 48 hours.",
+      },
+      {
+        name: "keywords",
+        content:
+          "how to apply jobs Egypt, voice note recruitment, AI hiring Egypt, fast hiring process Cairo, recruitment platform Egypt",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://quickhire-eg.com/how-it-works" },
+      { property: "og:title", content: "How QuickHire Works – Apply Once, Get Hired Fast" },
+      {
+        property: "og:description",
+        content:
+          "One application. AI-graded shortlist. Direct HR handoff within 48 hours. No recruiter ghosting.",
+      },
+      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "How QuickHire Works – Apply Once, Get Hired Fast" },
+      {
+        name: "twitter:description",
+        content:
+          "One application. AI-graded shortlist. Direct HR handoff within 48 hours. No recruiter ghosting.",
+      },
+      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://quickhire-eg.com/how-it-works" }],
   }),
   component: HowItWorks,
 });

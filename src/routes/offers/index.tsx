@@ -19,11 +19,44 @@ const offersQO = queryOptions({
 export const Route = createFileRoute("/offers/")({
   head: () => ({
     meta: [
-      { title: "Sales & Call Center Jobs in Egypt — QuickHire" },
-      { name: "description", content: "Browse sales, call center and business development openings across Egypt. Apply in minutes." },
-      { property: "og:title", content: "Sales & Call Center Jobs in Egypt — QuickHire" },
-      { property: "og:description", content: "Curated live openings updated weekly." },
+      { title: "Sales & Call Center Jobs in Egypt – Browse Live Openings | QuickHire" },
+      {
+        name: "description",
+        content:
+          "Browse 50+ verified sales, call center, telesales, and business development job openings across Egypt. AI-scored applications. Apply in minutes, get hired in 48 hours.",
+      },
+      {
+        name: "keywords",
+        content:
+          "sales jobs Egypt, call center jobs Cairo, telesales Egypt, وظائف مبيعات مصر, customer service jobs, business development Egypt, job openings Cairo 2024",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://quickhire-eg.com/offers" },
+      {
+        property: "og:title",
+        content: "Sales & Call Center Jobs in Egypt – Browse Live Openings | QuickHire",
+      },
+      {
+        property: "og:description",
+        content:
+          "Browse 50+ verified sales, call center, and BDR openings across Egypt. AI-scored. Apply in minutes.",
+      },
+      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:title",
+        content: "Sales & Call Center Jobs in Egypt – Browse Live Openings | QuickHire",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Browse 50+ verified sales, call center, and BDR openings across Egypt. AI-scored. Apply in minutes.",
+      },
+      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://quickhire-eg.com/offers" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(offersQO),
   component: OffersPage,

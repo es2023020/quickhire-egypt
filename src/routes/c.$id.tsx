@@ -32,6 +32,12 @@ const HR_PIPELINE_STAGES = [
 ] as const;
 
 export const Route = createFileRoute("/c/$id")({
+  head: () => ({
+    meta: [
+      { title: "Candidate Evaluation | QuickHire" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: ClientCandidateProfilePage,
 });
 

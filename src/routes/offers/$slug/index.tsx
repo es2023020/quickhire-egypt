@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { MapPin, Briefcase, Languages, Check, ArrowRight, Sparkles, Gift, Share2, ShieldCheck } from "lucide-react";
 import { getOfferBySlug } from "@/lib/offers.functions";
+import { JsonLd } from "@/components/json-ld";
 
 const offerQO = (slug: string) =>
   queryOptions({
@@ -20,13 +21,45 @@ export const Route = createFileRoute("/offers/$slug/")({
     loaderData
       ? {
           meta: [
-            { title: `${loaderData.offer.title} — ${loaderData.offer.company} | QuickHire` },
-            { name: "description", content: loaderData.offer.summary },
-            { property: "og:title", content: `${loaderData.offer.title} — ${loaderData.offer.company}` },
+            {
+              title: `${loaderData.offer.title} at ${loaderData.offer.company} – Apply Now | QuickHire Egypt`,
+            },
+            {
+              name: "description",
+              content: `${loaderData.offer.summary} Apply now on QuickHire Egypt – submit your CV and a 60-second voice note to get shortlisted in 48 hours.`,
+            },
+            {
+              name: "keywords",
+              content: `${loaderData.offer.title}, ${loaderData.offer.company} jobs, jobs in Egypt, ${loaderData.offer.title} Egypt, call center jobs Cairo`,
+            },
+            { property: "og:type", content: "article" },
+            { property: "og:url", content: `https://quickhire-eg.com/offers/${loaderData.offer.slug}` },
+            {
+              property: "og:title",
+              content: `${loaderData.offer.title} at ${loaderData.offer.company} | QuickHire Egypt`,
+            },
             { property: "og:description", content: loaderData.offer.summary },
+            { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+            { property: "og:image:width", content: "1200" },
+            { property: "og:image:height", content: "630" },
+            { name: "twitter:card", content: "summary_large_image" },
+            {
+              name: "twitter:title",
+              content: `${loaderData.offer.title} at ${loaderData.offer.company} | QuickHire Egypt`,
+            },
+            { name: "twitter:description", content: loaderData.offer.summary },
+            { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+          ],
+          links: [
+            { rel: "canonical", href: `https://quickhire-eg.com/offers/${loaderData.offer.slug}` },
           ],
         }
-      : { meta: [{ title: "Job not found — QuickHire" }, { name: "robots", content: "noindex" }] },
+      : {
+          meta: [
+            { title: "Job Not Found | QuickHire Egypt" },
+            { name: "robots", content: "noindex, nofollow" },
+          ],
+        },
   component: OfferDetail,
 });
 
@@ -35,8 +68,67 @@ function OfferDetail() {
   const { data: offer } = useSuspenseQuery(offerQO(slug));
   if (!offer) return null;
 
+  const jobPostingLd = {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    title: offer.title,
+    description: offer.summary || offer.title,
+    identifier: {
+      "@type": "PropertyValue",
+      name: "QuickHire",
+      value: offer.id || offer.slug,
+    },
+    datePosted: offer.created_at
+      ? offer.created_at.split("T")[0]
+      : new Date().toISOString().split("T")[0],
+    validThrough: (() => {
+      const d = new Date();
+      d.setMonth(d.getMonth() + 3);
+      return d.toISOString().split("T")[0];
+    })(),
+    employmentType: "FULL_TIME",
+    hiringOrganization: {
+      "@type": "Organization",
+      name: offer.company,
+      sameAs: "https://quickhire-eg.com",
+      logo: "https://quickhire-eg.com/quickhire-logo.png",
+    },
+    jobLocation: {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: offer.location || "Cairo",
+        addressLocality: "Cairo",
+        addressCountry: "EG",
+      },
+    },
+    baseSalary: offer.salary_text
+      ? {
+          "@type": "MonetaryAmount",
+          currency: "EGP",
+          value: {
+            "@type": "QuantitativeValue",
+            description: offer.salary_text,
+          },
+        }
+      : undefined,
+    url: `https://quickhire-eg.com/offers/${offer.slug}`,
+    applicationContact: {
+      "@type": "ContactPoint",
+      contactType: "Human Resources",
+      url: `https://quickhire-eg.com/offers/${offer.slug}/apply`,
+    },
+    jobBenefits: "Free for candidates. Direct HR contact. AI-scored shortlisting.",
+    skills: offer.language
+      ? `${offer.language} language proficiency`
+      : "Sales, Communication",
+    industry: "Sales and Call Center",
+  };
+
   return (
-    <div className="mx-auto max-w-5xl px-6 py-12 md:px-8 md:py-16 space-y-10 bg-background text-foreground">
+    <>
+      <JsonLd data={jobPostingLd} />
+      <div className="mx-auto max-w-5xl px-6 py-12 md:px-8 md:py-16 space-y-10 bg-background text-foreground">
       <Link
         to="/offers"
         className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-white transition-colors"
@@ -188,7 +280,7 @@ function OfferDetail() {
             </p>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(
-                `🔥 فرصة عمل ممتازة: *${offer.title}* في *${offer.company}*.\nالمرتب: ${offer.salary_text} (${offer.location}).\nالتقديم وتسجيل الفويس أونلاين:\n${typeof window !== "undefined" ? window.location.href : "https://quickhire.eg"}`
+                `🔥 فرصة عمل ممتازة: *${offer.title}* في *${offer.company}*.\nالمرتب: ${offer.salary_text} (${offer.location}).\nالتقديم وتسجيل الفويس أونلاين:\n${typeof window !== "undefined" ? window.location.href : "https://quickhire-eg.com"}`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -200,5 +292,6 @@ function OfferDetail() {
         </aside>
       </div>
     </div>
+    </>
   );
 }

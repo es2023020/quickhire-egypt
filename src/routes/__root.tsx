@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/ui/sonner";
+import { JsonLd } from "@/components/json-ld";
 
 function NotFoundComponent() {
   return (
@@ -69,6 +70,49 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootComponent() {
   return (
     <div className="flex min-h-screen flex-col">
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "QuickHire Egypt",
+            url: "https://quickhire-eg.com",
+            logo: "https://quickhire-eg.com/quickhire-logo.png",
+            description:
+              "Egypt's #1 recruitment platform for sales, call center, and business development talent.",
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: "Cairo",
+              addressCountry: "EG",
+            },
+            contactPoint: {
+              "@type": "ContactPoint",
+              contactType: "customer support",
+              availableLanguage: ["English", "Arabic"],
+            },
+            sameAs: [
+              "https://www.linkedin.com/company/quickhire-egypt",
+              "https://twitter.com/QuickHireEgypt",
+            ],
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "QuickHire Egypt",
+            url: "https://quickhire-eg.com",
+            description:
+              "Egypt's #1 recruitment platform for sales, call center, and business development talent.",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: {
+                "@type": "EntryPoint",
+                urlTemplate: "https://quickhire-eg.com/offers?q={search_term_string}",
+              },
+              "query-input": "required name=search_term_string",
+            },
+          },
+        ]}
+      />
       <SiteHeader />
       <main className="flex-1">
         <Outlet />
