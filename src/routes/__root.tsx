@@ -76,8 +76,8 @@ function RootComponent() {
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "QuickHire Egypt",
-            url: "https://quickhire-eg.com",
-            logo: "https://quickhire-eg.com/quickhire-logo.png",
+            url: "https://quickhire-egypt.vercel.app",
+            logo: "https://quickhire-egypt.vercel.app/quickhire-logo.png",
             description:
               "Egypt's #1 recruitment platform for sales, call center, and business development talent.",
             address: {
@@ -99,14 +99,14 @@ function RootComponent() {
             "@context": "https://schema.org",
             "@type": "WebSite",
             name: "QuickHire Egypt",
-            url: "https://quickhire-eg.com",
+            url: "https://quickhire-egypt.vercel.app",
             description:
               "Egypt's #1 recruitment platform for sales, call center, and business development talent.",
             potentialAction: {
               "@type": "SearchAction",
               target: {
                 "@type": "EntryPoint",
-                urlTemplate: "https://quickhire-eg.com/offers?q={search_term_string}",
+                urlTemplate: "https://quickhire-egypt.vercel.app/offers?q={search_term_string}",
               },
               "query-input": "required name=search_term_string",
             },

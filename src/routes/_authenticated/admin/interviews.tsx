@@ -195,7 +195,7 @@ function InterviewsPage() {
     const d = (app.interview_date || "").replace(/-/g, "");
     const title = encodeURIComponent(`Interview: ${app.full_name} — ${app.offer?.title || "Role"}`);
     const details = encodeURIComponent(
-      `Candidate: ${app.full_name}\nPhone: ${app.phone}\nRole: ${app.offer?.title} @ ${app.offer?.company}\nHub: ${app.interview_site || "TBD"}\nAddress: ${app.interview_address || "TBD"}\nBus: ${app.interview_bus_point || "None"}\nCandidate Pass: https://quickhire-eg.com/c/${app.id}`
+      `Candidate: ${app.full_name}\nPhone: ${app.phone}\nRole: ${app.offer?.title} @ ${app.offer?.company}\nHub: ${app.interview_site || "TBD"}\nAddress: ${app.interview_address || "TBD"}\nBus: ${app.interview_bus_point || "None"}\nCandidate Pass: https://quickhire-egypt.vercel.app/c/${app.id}`
     );
     const location = encodeURIComponent(app.interview_address || app.interview_site || "Cairo, Egypt");
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${d}T100000Z/${d}T110000Z&details=${details}&location=${location}`;
@@ -216,7 +216,7 @@ function InterviewsPage() {
       `🏢 *المكان:* ${app.interview_site || "المقر الرئيسي"}\n` +
       (app.interview_address ? `📍 *العنوان:* ${app.interview_address}\n` : "") +
       (app.interview_bus_point ? `🚌 *نقطة تحرك الباص المجاني:* ${app.interview_bus_point} (الساعة ${app.interview_bus_time || "صباحاً"})\n` : "") +
-      `\n🔗 *تصريح الدخول واللوكيشن على الخريطة:* https://quickhire-eg.com/c/${app.id}\n\n` +
+      `\n🔗 *تصريح الدخول واللوكيشن على الخريطة:* https://quickhire-egypt.vercel.app/c/${app.id}\n\n` +
       `برجاء تأكيد الحضور بالرد على هذه الرسالة. بالتوفيق! 🚀`;
 
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;

@@ -33,10 +33,18 @@ export default async function handler(req: any, res: any) {
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  // ── GET: Fetch Wave Roster ──
+  // ── GET: Fetch Wave Roster (Auth-Scoped, no unauthenticated 15-row leak) ──
   if (req.method === "GET") {
     try {
+      const authHeader = req.headers?.authorization || "";
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
       const tag = ((req.query.tag as string) || "").trim();
+
+      if (!token && (!tag || tag.toLowerCase() === "all")) {
+        return res.status(401).json({
+          error: "Authentication or specific wave tag required.",
+        });
+      }
 
       // Collect all available wave tags
       const { data: waveRows } = await supabase
@@ -60,14 +68,14 @@ export default async function handler(req: any, res: any) {
           interview_date, interview_time, interview_site, interview_address,
           interview_maps_link, interview_bus_point, interview_bus_time,
           interview_attendance, interview_notes, wave_tag, outcome_code, outcome_notes,
-          pipeline_stage, referral_code, referred_by, answers,
+          pipeline_stage, referral_code, referred_by, answers, gate_pass_code, checked_in_at,
           offer:offers(id, title, slug, company, location, salary_text, category)`
         );
 
       if (tag.toLowerCase() === "all" || !tag) {
         query = query.or("wave_tag.not.is.null,interview_date.not.is.null");
       } else {
-        query = query.or(`wave_tag.ilike.%${tag}%`);
+        query = query.ilike("wave_tag", `%${tag}%`);
       }
 
       const { data: rows, error } = await query.order("created_at", { ascending: false });
@@ -76,26 +84,7 @@ export default async function handler(req: any, res: any) {
         console.error("[QuickHire Wave API] Supabase query error:", error);
       }
 
-      let matched = rows ?? [];
-      if (matched.length === 0) {
-        // Fallback to recent 15 applications
-        const { data: fallback } = await supabase
-          .from("applications")
-          .select(
-            `id, full_name, email, phone, status, created_at, english_level,
-            scoring_status, english_score, comm_score, exp_score, total_score, ai_notes,
-            age, location, grad_status, experience_years, salary_expectation,
-            cv_path, cv_data, voice_notes, transcripts,
-            interview_date, interview_time, interview_site, interview_address,
-            interview_maps_link, interview_bus_point, interview_bus_time,
-            interview_attendance, interview_notes, wave_tag, outcome_code, outcome_notes,
-            pipeline_stage, referral_code, referred_by, answers,
-            offer:offers(id, title, slug, company, location, salary_text, category)`
-          )
-          .order("created_at", { ascending: false })
-          .limit(15);
-        matched = fallback ?? [];
-      }
+      const matched = rows ?? [];
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const candidates = matched.map((r: any) => ({

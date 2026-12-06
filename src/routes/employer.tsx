@@ -1,107 +1,250 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Building2, Users, CheckCircle2, Clock, Volume2, Play, Pause,
-  Download, Share2, MapPin, ExternalLink, FileText, Search,
-  ChevronDown, AlertTriangle, Sparkles, MessageCircle, RefreshCw,
-  Calendar, ShieldCheck, ArrowUpRight, DollarSign, Receipt,
-  Check, X, ThumbsUp, ChevronRight, Award, Briefcase, Phone, Mail
+  Building2, Users, CheckCircle2, Clock, Download, MapPin, Search,
+  Sparkles, RefreshCw, Calendar, ShieldCheck, ArrowUpRight, DollarSign,
+  Receipt, Check, X, Briefcase, Phone, Mail, Lock, LogOut, Plus,
+  AlertCircle, Loader2, Award,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QuickHireLogo } from "@/components/logo";
-import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
+import { VoiceAudioPlayer } from "@/components/voice-audio-player";
+import { ScorePill } from "@/components/score-pill";
+import { openDocumentSafely } from "@/lib/document-utils";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { generateCandidateAccessCode } from "@/lib/candidate-access";
+import { FIXED_FEE_SCHEDULE, calculateFixedPlacementFee } from "@/lib/pricing";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-
-const PARTNER_COMPANIES = [
-  "All Accounts",
-  "Vodafone UK",
-  "Concentrix",
-  "Sutherland",
-  "Teleperformance",
-  "Raya CX",
-  "Webhelp",
-] as const;
 
 export const Route = createFileRoute("/employer")({
   head: () => ({
     meta: [
-      { title: "Employer Portal & Placements Sign-off — QuickHire Egypt" },
-      { name: "description", content: "Corporate portal for partner BPO hiring managers to evaluate candidates, manage interview waves, and sign off on monthly placements." },
-      { name: "robots", content: "noindex" },
+      { title: "For Employers — Fixed-Fee Hiring & Portal | QuickHire Egypt" },
+      {
+        name: "description",
+        content:
+          "Hire pre-screened, voice-assessed sales and call center talent in Egypt with transparent fixed fees per hire. 0 EGP upfront.",
+      },
+      { property: "og:title", content: "QuickHire for Employers — Fixed-Fee Hiring" },
+      {
+        property: "og:description",
+        content:
+          "Listen to candidate voice notes in 10 seconds, manage interview waves, and pay a published fixed fee only when you hire.",
+      },
     ],
+    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/employer" }],
   }),
   component: EmployerPortalPage,
 });
 
 function EmployerPortalPage() {
   const qc = useQueryClient();
-  const [selectedCompany, setSelectedCompany] = useState<string>("All Accounts");
-  const [activeMainTab, setActiveMainTab] = useState<"pipeline" | "waves" | "billing">("pipeline");
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  // Auth form state
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [regCompany, setRegCompany] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // Workspace state
+  const [selectedCompany, setSelectedCompany] = useState<string>("all");
+  const [activeMainTab, setActiveMainTab] = useState<"pipeline" | "post_job" | "waves" | "billing">("pipeline");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const companyParam = selectedCompany === "All Accounts" ? "all" : selectedCompany;
+  // Post Job form state
+  const [jobTitle, setJobTitle] = useState("");
+  const [jobCategory, setJobCategory] = useState("Customer Support");
+  const [jobLanguage, setJobLanguage] = useState("English");
+  const [jobSalary, setJobSalary] = useState("");
+  const [jobLocation, setJobLocation] = useState("Cairo – Smart Village / Maadi");
+  const [jobShift, setJobShift] = useState("Rotational Shifts");
+  const [jobSummary, setJobSummary] = useState("");
+  const [jobRequirements, setJobRequirements] = useState("B2+ spoken fluency\nClear communication skills\nFlexible with rotational shifts");
+  const [jobBenefits, setJobBenefits] = useState("Social & medical insurance\nTransportation provided\nPaid training");
+  const [jobVoicePrompt, setJobVoicePrompt] = useState("");
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSessionToken(session?.access_token ?? null);
+      setUserEmail(session?.user?.email ?? null);
+      setAuthReady(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSessionToken(session?.access_token ?? null);
+      setUserEmail(session?.user?.email ?? null);
+      setAuthReady(true);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
 
   const workspaceQuery = useQuery({
-    queryKey: ["employer", "workspace", companyParam],
+    queryKey: ["employer", "workspace", selectedCompany, sessionToken],
+    enabled: Boolean(sessionToken),
     queryFn: async () => {
-      const res = await fetch(`/api/employer?company=${encodeURIComponent(companyParam)}`);
-      if (!res.ok) throw new Error("Failed to load employer workspace");
+      const res = await fetch(`/api/employer?company=${encodeURIComponent(selectedCompany)}`, {
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      });
+      if (res.status === 401) {
+        throw new Error("Please sign in with an authorized employer account.");
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to load employer workspace");
+      }
       return res.json();
     },
   });
+
+  async function handleEmployerAuth(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthLoading(true);
+    try {
+      if (authMode === "register") {
+        if (!regCompany.trim()) {
+          toast.error("Company name is required");
+          setAuthLoading(false);
+          return;
+        }
+        const regRes = await fetch("/api/employer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "register_employer",
+            company_name: regCompany.trim(),
+            email: loginEmail.trim(),
+            password: loginPassword,
+            hr_phone: regPhone.trim() || null,
+          }),
+        });
+        const regData = await regRes.json();
+        if (!regRes.ok) throw new Error(regData.error || "Registration failed");
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginEmail.trim().toLowerCase(),
+        password: loginPassword,
+      });
+      if (error || !data.session) throw new Error(error?.message || "Invalid credentials");
+
+      setSessionToken(data.session.access_token);
+      setUserEmail(data.session.user.email ?? null);
+      toast.success("Signed in to Employer Workspace");
+    } catch (err: any) {
+      toast.error(err?.message || "Authentication failed");
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    setSessionToken(null);
+    setUserEmail(null);
+    qc.clear();
+  }
 
   const updateDecisionMutation = useMutation({
     mutationFn: async (params: {
       id: string;
       outcome_code?: string | null;
       status?: string;
+      attendance?: string;
       outcome_notes?: string | null;
     }) => {
       const res = await fetch("/api/employer", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken}`,
+        },
         body: JSON.stringify(params),
       });
-      if (!res.ok) throw new Error("Failed to update candidate decision");
-      return res.json();
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to update candidate decision");
+      return json;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
-      toast.success("Candidate hiring decision saved successfully!");
+      toast.success("Candidate status updated!");
     },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Failed to record decision");
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Update failed"),
+  });
+
+  const postJobMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken}`,
+        },
+        body: JSON.stringify({
+          action: "post_job",
+          title: jobTitle,
+          category: jobCategory,
+          language: jobLanguage,
+          salary_text: jobSalary,
+          location: jobLocation,
+          shift_type: jobShift,
+          summary: jobSummary,
+          requirements: jobRequirements,
+          benefits: jobBenefits,
+          voice_prompt: jobVoicePrompt,
+          company: selectedCompany !== "all" ? selectedCompany : undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to publish job");
+      return json;
     },
+    onSuccess: (resData) => {
+      toast.success(resData.message || "Job published live!");
+      setJobTitle("");
+      setJobSalary("");
+      setJobSummary("");
+      setJobVoicePrompt("");
+      qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
+      setActiveMainTab("pipeline");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to publish job"),
   });
 
   const signoffPlacementsMutation = useMutation({
     mutationFn: async (candidateIds: string[]) => {
       const res = await fetch("/api/employer", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken}`,
+        },
         body: JSON.stringify({
           action: "signoff_placements",
           candidateIds,
-          company: selectedCompany,
         }),
       });
-      if (!res.ok) throw new Error("Failed to sign off on placements");
-      return res.json();
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Sign-off failed");
+      return json;
     },
-    onSuccess: (data) => {
+    onSuccess: (d) => {
       qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
-      toast.success(data.message || "Placements approved for corporate monthly invoicing!");
+      toast.success(d.message || "Placements signed off!");
     },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Sign-off failed");
-    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Sign-off failed"),
   });
 
   const data = workspaceQuery.data;
+  const isAdminActor = data?.actorRole === "admin";
+  const activeCompanyLabel = data?.employer?.company_name || (selectedCompany === "all" ? "All Partner Accounts" : selectedCompany);
+  const dynamicCompanies: string[] = data?.companies || [];
   const metrics = data?.metrics || {
     totalCandidates: 0,
     scheduledCount: 0,
@@ -112,10 +255,10 @@ function EmployerPortalPage() {
     totalBillableEgp: 0,
     approvedPlacementsCount: 0,
   };
-
   const candidates: any[] = data?.candidates || [];
   const waves: string[] = data?.waves || [];
   const placements: any[] = data?.placements || [];
+  const offers: any[] = data?.offers || [];
 
   const filteredCandidates = useMemo(() => {
     return candidates.filter((c) => {
@@ -129,7 +272,6 @@ function EmployerPortalPage() {
           c.offer?.title?.toLowerCase().includes(q);
         if (!match) return false;
       }
-
       if (statusFilter === "scheduled") return Boolean(c.interview_date);
       if (statusFilter === "hired") return c.status === "hired" || c.outcome_code?.startsWith("passed");
       if (statusFilter === "backup") return c.outcome_code === "passed_backup" || c.status === "shortlisted";
@@ -139,666 +281,724 @@ function EmployerPortalPage() {
   }, [candidates, search, statusFilter]);
 
   function exportBillingCsv() {
-    if (!placements.length) {
-      toast.error("No placements to export");
-      return;
-    }
-
+    if (!placements.length) return toast.error("No placements to export");
     const headers = [
-      "Candidate Name",
-      "Phone",
-      "Email",
-      "Position Title",
-      "Company Account",
-      "Language Tier",
-      "Hire Date",
-      "Interview Wave",
-      "Placement Fee (EGP)",
-      "Fee Tier Category",
-      "Billing Status",
-      "Employer Sign-off Status",
+      "Candidate Name", "Phone", "Email", "Position", "Company", "Language",
+      "Hire Date", "Wave", "Placement Fee (EGP)", "Fee Tier", "Billing Status",
     ];
-
     const rows = placements.map((p) => [
-      `"${p.candidateName}"`,
-      `"${p.candidatePhone}"`,
-      `"${p.candidateEmail}"`,
-      `"${p.offerTitle}"`,
-      `"${p.company}"`,
-      `"${p.language}"`,
-      `"${p.hiredDate?.slice(0, 10) || ""}"`,
-      `"${p.waveTag}"`,
-      `"${p.placementFeeEgp}"`,
-      `"${p.feeTier}"`,
-      `"${p.billingStatus}"`,
-      `"${p.billingStatus === "approved" ? "Signed Off by HR" : "Pending Sign-off"}"`,
+      `"${p.candidateName}"`, `"${p.candidatePhone}"`, `"${p.candidateEmail}"`,
+      `"${p.offerTitle}"`, `"${p.company}"`, `"${p.language}"`,
+      `"${p.hiredDate?.slice(0, 10) || ""}"`, `"${p.waveTag}"`,
+      `"${p.placementFeeEgp}"`, `"${p.feeTier}"`, `"${p.billingStatus}"`,
     ]);
-
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `QuickHire_Corporate_Billing_${selectedCompany.replace(/[^a-zA-Z0-9_-]/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `QuickHire_Billing_${activeCompanyLabel.replace(/[^a-zA-Z0-9_-]/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Billing and placement statement exported!");
+  }
+
+  const previewFee = calculateFixedPlacementFee(jobTitle, jobLanguage);
+
+  // ── Unauthenticated / Employer Login + Transparent Fixed Fee Schedule ──
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!sessionToken || workspaceQuery.isError) {
+    return (
+      <div className="min-h-screen bg-background text-foreground py-16 px-6 md:px-8">
+        <div className="mx-auto max-w-6xl grid gap-12 lg:grid-cols-12 items-start">
+          {/* Left: Transparent Fixed-Fee Pricing */}
+          <div className="lg:col-span-7 space-y-8">
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary">
+                <Sparkles className="size-3.5" /> Transparent Fixed-Fee Hiring
+              </div>
+              <h1 className="font-display text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight">
+                Listen to candidates in 10 seconds. Pay a fixed fee only when you hire.
+              </h1>
+              <p className="text-base text-zinc-300 leading-relaxed">
+                No percentage guesswork. Every candidate arrives with a scored English/language voice recording, verified CV, and Wave Gate Pass logistics. Zero upfront cost.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 md:p-8 space-y-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-white">Published Per-Hire Fee Schedule</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">0 EGP to post jobs · 0 EGP for interviews · Billed only after hire</p>
+                </div>
+                <span className="rounded-full bg-primary/15 border border-primary/30 px-3 py-1 text-xs font-bold text-primary">
+                  Fixed Rate
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {FIXED_FEE_SCHEDULE.map((tier) => (
+                  <div key={tier.id} className="rounded-2xl border border-white/10 bg-surface-2 p-4 space-y-2">
+                    <div className="text-xs font-bold text-primary uppercase tracking-wider">{tier.languages}</div>
+                    <div className="font-display text-2xl font-extrabold text-white">
+                      {tier.feeEgp.toLocaleString()} <span className="text-sm font-semibold text-zinc-400">EGP / hire</span>
+                    </div>
+                    <div className="text-xs text-zinc-300">{tier.label}</div>
+                    <div className="text-[11px] text-emerald-400 flex items-center gap-1 pt-1">
+                      <ShieldCheck className="size-3.5" /> {tier.guaranteeDays}-day free replacement guarantee
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Employer Sign In / Create Company Account */}
+          <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-surface-1 p-7 md:p-8 shadow-2xl space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Lock className="size-4 text-primary" />
+                <h2 className="font-display text-xl font-bold text-white">Employer Portal</h2>
+              </div>
+              <div className="flex rounded-xl border border-white/10 bg-surface-2 p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("login")}
+                  className={cn("px-3 py-1 rounded-lg cursor-pointer transition-colors", authMode === "login" ? "bg-primary text-black font-bold" : "text-zinc-400")}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("register")}
+                  className={cn("px-3 py-1 rounded-lg cursor-pointer transition-colors", authMode === "register" ? "bg-primary text-black font-bold" : "text-zinc-400")}
+                >
+                  New Company
+                </button>
+              </div>
+            </div>
+
+            {workspaceQuery.isError && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-center gap-2">
+                <AlertCircle className="size-4 shrink-0" />
+                <span>{workspaceQuery.error instanceof Error ? workspaceQuery.error.message : "Unauthorized account."}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleEmployerAuth} className="space-y-4">
+              {authMode === "register" && (
+                <>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Company Name *</span>
+                    <input
+                      type="text"
+                      required
+                      value={regCompany}
+                      onChange={(e) => setRegCompany(e.target.value)}
+                      placeholder="e.g. Concentrix, Sutherland, EClerx Egypt"
+                      className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">HR WhatsApp Phone</span>
+                    <input
+                      type="tel"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder="01012345678"
+                      className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
+                    />
+                  </label>
+                </>
+              )}
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Work Email *</span>
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="hr@yourcompany.com"
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Password *</span>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
+                />
+              </label>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-black hover:bg-[#c2ff47] transition-all cursor-pointer disabled:opacity-60"
+              >
+                {authLoading && <Loader2 className="size-4 animate-spin" />}
+                <span>{authMode === "login" ? "Sign In to Employer Pipeline" : "Create Employer Account"}</span>
+              </button>
+            </form>
+
+            {sessionToken && workspaceQuery.isError && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+              >
+                Sign out ({userEmail})
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* ── Top Corporate Header ── */}
+      {/* Header */}
       <header className="border-b border-white/10 bg-surface-1 sticky top-0 z-30 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <QuickHireLogo size={36} className="rounded-xl shadow-[0_0_15px_rgba(182,255,46,0.35)]" />
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-display font-bold text-base text-white tracking-tight">Quick<span className="text-primary">Hire</span></span>
+                <span className="font-display font-bold text-base text-white tracking-tight">
+                  Quick<span className="text-primary">Hire</span>
+                </span>
                 <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-primary">
-                  Corporate Employer Workspace
+                  {activeCompanyLabel}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">Direct Talent Review, Wave Management &amp; Placement Sign-Off</p>
+              <p className="text-xs text-muted-foreground">
+                Signed in as {userEmail} · Scoped Hiring Pipeline &amp; Fixed-Fee Billing
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={() => workspaceQuery.refetch()}
               title="Refresh Workspace"
-              className="rounded-xl border border-white/10 bg-surface-2 p-2 text-zinc-400 hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
+              className="rounded-xl border border-white/10 bg-surface-2 p-2 text-zinc-400 hover:text-white cursor-pointer"
             >
               <RefreshCw className={cn("size-4", workspaceQuery.isFetching && "animate-spin text-primary")} />
             </button>
-            <Link
-              to="/offers"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-surface-3 transition-colors"
+            <button
+              onClick={() => setActiveMainTab("post_job")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
             >
-              <span>View Public Openings</span>
-              <ArrowUpRight className="size-3" />
-            </Link>
+              <Plus className="size-3.5" /> Post a Job
+            </button>
+            <button
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+            >
+              <LogOut className="size-3.5" /> Sign Out
+            </button>
           </div>
         </div>
       </header>
 
-      {/* ── Partner Account Switcher Bar ── */}
-      <div className="border-b border-white/10 bg-surface-2 py-3 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+      {/* Admin-only Dynamic Company Switcher */}
+      {isAdminActor && (
+        <div className="border-b border-white/10 bg-surface-2 py-3 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground shrink-0 flex items-center gap-1.5">
-              <Building2 className="size-3.5 text-primary" /> Hiring Account:
+              <Building2 className="size-3.5 text-primary" /> Admin Company View:
             </span>
-            {PARTNER_COMPANIES.map((company) => (
+            <button
+              onClick={() => setSelectedCompany("all")}
+              className={cn(
+                "rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer border",
+                selectedCompany === "all"
+                  ? "bg-primary text-black border-primary font-bold"
+                  : "bg-surface-1 border-white/5 text-zinc-400 hover:text-white"
+              )}
+            >
+              All Companies ({dynamicCompanies.length})
+            </button>
+            {dynamicCompanies.map((company) => (
               <button
                 key={company}
                 onClick={() => setSelectedCompany(company)}
                 className={cn(
-                  "rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
+                  "rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer border",
                   selectedCompany === company
-                    ? "bg-primary text-black border-primary font-bold shadow-sm"
-                    : "bg-surface-1 border-white/5 text-zinc-400 hover:text-white hover:bg-surface-3"
+                    ? "bg-primary text-black border-primary font-bold"
+                    : "bg-surface-1 border-white/5 text-zinc-400 hover:text-white"
                 )}
               >
                 {company}
               </button>
             ))}
           </div>
-
-          <div className="flex items-center gap-2 text-xs text-zinc-400 shrink-0">
-            <span className="inline-block size-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Active Enterprise Agreement</span>
-          </div>
         </div>
-      </div>
+      )}
 
-      {/* ── Top Main Navigation Tabs ── */}
+      {/* Navigation Tabs */}
       <div className="border-b border-white/10 bg-surface-1">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2">
-          <button
-            onClick={() => setActiveMainTab("pipeline")}
-            className={cn(
-              "py-4 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer",
-              activeMainTab === "pipeline"
-                ? "border-primary text-primary"
-                : "border-transparent text-zinc-400 hover:text-white"
-            )}
-          >
-            <Users className="size-4" />
-            <span>Candidate Pipeline &amp; Review (Phase 1)</span>
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-zinc-300 font-mono">
-              {metrics.totalCandidates}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveMainTab("waves")}
-            className={cn(
-              "py-4 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer",
-              activeMainTab === "waves"
-                ? "border-primary text-primary"
-                : "border-transparent text-zinc-400 hover:text-white"
-            )}
-          >
-            <Calendar className="size-4" />
-            <span>Interview Cohort Waves</span>
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-zinc-300 font-mono">
-              {waves.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveMainTab("billing")}
-            className={cn(
-              "py-4 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer",
-              activeMainTab === "billing"
-                ? "border-primary text-primary"
-                : "border-transparent text-zinc-400 hover:text-white"
-            )}
-          >
-            <Receipt className="size-4" />
-            <span>Placements &amp; Billing Sign-Off (Phase 4)</span>
-            <span className="rounded-full bg-primary/20 text-primary border border-primary/30 px-2 py-0.5 text-[10px] font-mono font-bold">
-              {metrics.totalPlacementsCount} Hired
-            </span>
-          </button>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto">
+          {[
+            { key: "pipeline", label: `Candidate Pipeline (${metrics.totalCandidates})`, icon: Users },
+            { key: "post_job", label: `Post a Job (${offers.length} Active)`, icon: Plus },
+            { key: "waves", label: `Interview Waves (${waves.length})`, icon: Calendar },
+            { key: "billing", label: `Fixed-Fee Billing (${metrics.totalPlacementsCount})`, icon: Receipt },
+          ].map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => setActiveMainTab(key as any)}
+              className={cn(
+                "flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap",
+                activeMainTab === key
+                  ? "border-primary text-primary"
+                  : "border-transparent text-zinc-400 hover:text-white"
+              )}
+            >
+              <Icon className="size-4" />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* ══════════════════════════════════════════════════════════════
-            TAB 1: CANDIDATE PIPELINE & DOSSIER REVIEW (PHASE 1)
-           ══════════════════════════════════════════════════════════════ */}
-        {activeMainTab === "pipeline" && (
-          <div className="space-y-6">
-            {/* KPI Metrics Strip */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Total Applicants in Funnel</span>
-                <div className="font-display text-3xl font-bold text-white mt-1 font-mono">
-                  {metrics.totalCandidates}
-                </div>
-                <div className="text-[11px] text-primary mt-1">Ready for Account Review</div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Scheduled for Wave Interview</span>
-                <div className="font-display text-3xl font-bold text-primary mt-1 font-mono">
-                  {metrics.scheduledCount}
-                </div>
-                <div className="text-[11px] text-zinc-400 mt-1">Confirmed with Gate Passes</div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Offers Extended / Hired</span>
-                <div className="font-display text-3xl font-bold text-emerald-400 mt-1 font-mono">
-                  {metrics.hiredCount}
-                </div>
-                <div className="text-[11px] text-emerald-400/80 mt-1">Confirmed Placements</div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Bench / Wave Backups</span>
-                <div className="font-display text-3xl font-bold text-blue-400 mt-1 font-mono">
-                  {metrics.backupCount}
-                </div>
-                <div className="text-[11px] text-blue-400/80 mt-1">Available for Sudden Call-offs</div>
-              </div>
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Metrics */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { label: "Total Applicants", value: metrics.totalCandidates, cls: "text-white" },
+            { label: "Pending Review", value: metrics.pendingCount, cls: "text-amber-300" },
+            { label: "Wave Scheduled", value: metrics.scheduledCount, cls: "text-indigo-300" },
+            { label: "Hired / Passed", value: metrics.hiredCount, cls: "text-primary" },
+            { label: "Billable Upon Hire", value: `${metrics.totalBillableEgp.toLocaleString()} EGP`, cls: "text-emerald-300" },
+          ].map((m) => (
+            <div key={m.label} className="rounded-2xl border border-white/10 bg-surface-1 p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{m.label}</div>
+              <div className={cn("font-display text-2xl font-bold mt-1", m.cls)}>{m.value}</div>
             </div>
+          ))}
+        </div>
 
-            {/* Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 p-1 bg-surface-1 border border-white/10 rounded-xl overflow-x-auto w-full sm:w-auto">
-                {[
-                  { key: "all", label: `All Candidates (${candidates.length})` },
-                  { key: "scheduled", label: `Wave Scheduled (${metrics.scheduledCount})` },
-                  { key: "hired", label: `Offers Extended (${metrics.hiredCount})` },
-                  { key: "backup", label: `Bench Backups (${metrics.backupCount})` },
-                  { key: "pending", label: `Pending Decision (${metrics.pendingCount})` },
-                ].map((tab) => (
-                  <button
-                    key={tab.key}
-                    onClick={() => setStatusFilter(tab.key)}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer",
-                      statusFilter === tab.key
-                        ? "bg-primary text-black font-bold shadow-sm"
-                        : "text-zinc-400 hover:text-white hover:bg-surface-2"
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full sm:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        {/* TAB 1: CANDIDATE PIPELINE */}
+        {activeMainTab === "pipeline" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <input
                   type="text"
-                  placeholder="Search candidate name, phone, CEFR..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-surface-2 pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:ring-2 focus:ring-primary/30"
+                  placeholder="Search candidates by name, phone, role…"
+                  className="w-full rounded-xl border border-white/10 bg-surface-1 pl-10 pr-4 py-2.5 text-sm text-white outline-none focus:border-primary"
                 />
               </div>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-xl border border-white/10 bg-surface-1 px-4 py-2.5 text-sm text-white outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending Review</option>
+                <option value="scheduled">Wave Scheduled</option>
+                <option value="backup">Shortlisted / Backup</option>
+                <option value="hired">Hired</option>
+              </select>
             </div>
 
-            {/* Candidate Cards Roster */}
-            {workspaceQuery.isLoading ? (
-              <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
-                <RefreshCw className="size-7 animate-spin mx-auto text-primary mb-3" />
-                <p className="text-sm font-medium text-muted-foreground">Loading candidate workspace...</p>
-              </div>
-            ) : filteredCandidates.length === 0 ? (
-              <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
-                <Users className="size-10 text-muted-foreground/30 mx-auto mb-3" />
-                <h3 className="text-base font-semibold text-white">No candidates in this view</h3>
-                <p className="text-xs text-muted-foreground mt-1">Try resetting the status filter or company account.</p>
+            {filteredCandidates.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-surface-1 p-12 text-center space-y-3">
+                <Users className="size-10 mx-auto text-muted-foreground/40" />
+                <h3 className="font-display text-lg font-bold text-white">No candidates in this view yet</h3>
+                <p className="text-xs text-muted-foreground">
+                  Candidates who apply to your active job offers will appear here immediately with voice notes and AI scores.
+                </p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="grid gap-4">
                 {filteredCandidates.map((candidate) => (
-                  <EmployerCandidateCard
-                    key={candidate.id}
-                    candidate={candidate}
-                    onUpdateDecision={(params) => updateDecisionMutation.mutate({ id: candidate.id, ...params })}
-                    isUpdating={updateDecisionMutation.isPending}
-                  />
+                  <div key={candidate.id} className="rounded-2xl border border-white/10 bg-surface-1 p-5 space-y-4 shadow-lg">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-display text-lg font-bold text-white">{candidate.full_name}</h3>
+                          <ScorePill score={candidate.total_score} max={30} label="AI" />
+                          {candidate.outcome_code && (
+                            <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold border", getOutcomeDefinition(candidate.outcome_code)?.badgeStyle)}>
+                              {getOutcomeDefinition(candidate.outcome_code)?.shortLabel || candidate.outcome_code}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                          <span className="text-primary font-semibold">{candidate.offer?.title || "Position"}</span>
+                          <span>·</span>
+                          <span>{candidate.offer?.company}</span>
+                          <span>·</span>
+                          <span className="flex items-center gap-1"><Phone className="size-3" /> {candidate.phone}</span>
+                          <span>·</span>
+                          <span className="flex items-center gap-1"><Mail className="size-3" /> {candidate.email}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-zinc-200">
+                          Eng: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
+                        </span>
+                        <button
+                          onClick={() => openDocumentSafely(candidate.cv_data || candidate.cv_path, candidate.full_name)}
+                          className="rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                        >
+                          View CV
+                        </button>
+                        <Link
+                          to="/c/$id"
+                          params={{ id: candidate.id }}
+                          search={{ code: generateCandidateAccessCode(candidate.id) }}
+                          className="inline-flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/20"
+                        >
+                          Full Dossier <ArrowUpRight className="size-3" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    {/* One-Line AI Reason */}
+                    {(candidate.ai_reason || candidate.ai_notes) && (
+                      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-xs text-zinc-200">
+                        <span className="font-bold text-primary mr-1.5">AI Verdict:</span>
+                        {candidate.ai_reason || candidate.ai_notes}
+                      </div>
+                    )}
+
+                    {/* 10-Second Voice Audio Playback */}
+                    {candidate.voice_notes && candidate.voice_notes.length > 0 && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {candidate.voice_notes.map((vn: any, i: number) => (
+                          <VoiceAudioPlayer
+                            key={vn.path || i}
+                            candidateId={candidate.id}
+                            lang={vn.lang || "English"}
+                            path={vn.path}
+                            data={vn.data}
+                            transcript={vn.transcript || candidate.transcripts?.[vn.lang]}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Employer Decision Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
+                      <div className="text-xs text-muted-foreground">
+                        {candidate.wave_tag ? (
+                          <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                            <Calendar className="size-3.5 text-primary" />
+                            Wave: <b>{candidate.wave_tag}</b> ({candidate.interview_attendance || "pending"})
+                          </span>
+                        ) : (
+                          <span>Direct Application · {new Date(candidate.created_at).toLocaleDateString()}</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {candidate.wave_tag && candidate.interview_attendance !== "attended" && (
+                          <button
+                            onClick={() => updateDecisionMutation.mutate({ id: candidate.id, attendance: "attended" })}
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+                          >
+                            <Check className="size-3" /> Mark Attended
+                          </button>
+                        )}
+                        <button
+                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_offer" })}
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
+                        >
+                          <Award className="size-3" /> Hire / Extend Offer
+                        </button>
+                        <button
+                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_backup" })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                        >
+                          Shortlist
+                        </button>
+                        <button
+                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "rejected_client" })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                        >
+                          <X className="size-3" /> Reject
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
           </div>
         )}
 
-        {/* ══════════════════════════════════════════════════════════════
-            TAB 2: ACTIVE INTERVIEW WAVES
-           ══════════════════════════════════════════════════════════════ */}
-        {activeMainTab === "waves" && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
+        {/* TAB 2: POST A JOB + STATED FIXED FEE */}
+        {activeMainTab === "post_job" && (
+          <div className="grid gap-8 lg:grid-cols-12">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                postJobMutation.mutate();
+              }}
+              className="lg:col-span-8 rounded-3xl border border-white/10 bg-surface-1 p-7 space-y-5 shadow-xl"
+            >
               <div>
-                <h3 className="text-lg font-bold text-white">Assessment Cohort Waves</h3>
-                <p className="text-xs text-muted-foreground">
-                  Interview days and gate pass rosters managed for {selectedCompany}
+                <h2 className="font-display text-2xl font-bold text-white">Post a New Role</h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Published immediately to QuickHire&apos;s job board with built-in AI voice screening.
                 </p>
               </div>
-              <Link
-                to="/wave/$waveTag"
-                params={{ waveTag: "all" }}
-                target="_blank"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all shadow-sm"
-              >
-                <span>Open Master Wave Gate (/wave/all)</span>
-                <ArrowUpRight className="size-3.5" />
-              </Link>
-            </div>
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Job Title *</span>
+                  <input
+                    required
+                    value={jobTitle}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                    placeholder="e.g. English Customer Care Advisor"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Required Language *</span>
+                  <select
+                    value={jobLanguage}
+                    onChange={(e) => setJobLanguage(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none"
+                  >
+                    <option value="English">English (B2/C1) — 5,000 EGP/hire</option>
+                    <option value="German">German (B2/C1) — 22,000 EGP/hire</option>
+                    <option value="Dutch">Dutch (B2/C1) — 22,000 EGP/hire</option>
+                    <option value="French">French (B2/C1) — 14,000 EGP/hire</option>
+                    <option value="Italian">Italian (B2/C1) — 14,000 EGP/hire</option>
+                    <option value="Arabic">Arabic — 3,000 EGP/hire</option>
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Salary Package *</span>
+                  <input
+                    required
+                    value={jobSalary}
+                    onChange={(e) => setJobSalary(e.target.value)}
+                    placeholder="e.g. 18,000 – 22,000 EGP Gross"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Location *</span>
+                  <input
+                    required
+                    value={jobLocation}
+                    onChange={(e) => setJobLocation(e.target.value)}
+                    placeholder="e.g. Cairo – Maadi Tech Park"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Category</span>
+                  <select
+                    value={jobCategory}
+                    onChange={(e) => setJobCategory(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none"
+                  >
+                    <option value="Customer Support">Customer Support</option>
+                    <option value="Sales">Sales &amp; Telesales</option>
+                    <option value="Technical Support">Technical Support</option>
+                    <option value="Business Development">Business Development</option>
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Shift Type</span>
+                  <input
+                    value={jobShift}
+                    onChange={(e) => setJobShift(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase text-zinc-300">Voice Note Prompt for Candidates</span>
+                <input
+                  value={jobVoicePrompt}
+                  onChange={(e) => setJobVoicePrompt(e.target.value)}
+                  placeholder={`Introduce yourself in ${jobLanguage} and tell us about your customer/sales experience (45–60s).`}
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                />
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Requirements (one per line)</span>
+                  <textarea
+                    rows={4}
+                    value={jobRequirements}
+                    onChange={(e) => setJobRequirements(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 p-3 text-xs text-white outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold uppercase text-zinc-300">Benefits (one per line)</span>
+                  <textarea
+                    rows={4}
+                    value={jobBenefits}
+                    onChange={(e) => setJobBenefits(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 p-3 text-xs text-white outline-none focus:border-primary"
+                  />
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={postJobMutation.isPending}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-black hover:bg-[#c2ff47] cursor-pointer disabled:opacity-60"
+              >
+                {postJobMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+                <span>Publish Job Live</span>
+              </button>
+            </form>
+
+            {/* Stated Fixed Fee Summary Card */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="rounded-3xl border border-primary/30 bg-surface-1 p-6 space-y-4 shadow-xl">
+                <div className="text-xs font-bold uppercase tracking-wider text-primary">Stated Fixed Placement Fee</div>
+                <div className="font-display text-4xl font-extrabold text-white">
+                  {previewFee.fee.toLocaleString()} <span className="text-base font-semibold text-zinc-400">EGP</span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Fixed fee for <strong>{previewFee.tier}</strong>. Charged <strong>only</strong> when you mark a candidate as hired and sign off on placement.
+                </p>
+                <div className="border-t border-white/10 pt-3 space-y-2 text-xs text-zinc-300">
+                  <div className="flex items-center gap-2"><CheckCircle2 className="size-3.5 text-primary" /> 0 EGP upfront to post or screen</div>
+                  <div className="flex items-center gap-2"><CheckCircle2 className="size-3.5 text-primary" /> {previewFee.guaranteeDays}-day free replacement guarantee</div>
+                  <div className="flex items-center gap-2"><CheckCircle2 className="size-3.5 text-primary" /> No percentage-of-salary surprises</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: WAVES */}
+        {activeMainTab === "waves" && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {waves.length === 0 ? (
-              <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
-                <Calendar className="size-10 text-muted-foreground/30 mx-auto mb-3" />
-                <h3 className="text-base font-semibold text-white">No interview waves active yet</h3>
-                <p className="text-xs text-muted-foreground mt-1">Wave tags are created when candidates are scheduled for assessment days.</p>
+              <div className="col-span-full rounded-2xl border border-white/10 bg-surface-1 p-12 text-center text-sm text-muted-foreground">
+                No interview waves scheduled for this account yet.
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {waves.map((wave) => {
-                  const waveCandidates = candidates.filter((c) => c.wave_tag === wave);
-                  const attended = waveCandidates.filter((c) => c.interview_attendance === "attended").length;
-                  const hired = waveCandidates.filter((c) => c.status === "hired" || c.outcome_code?.startsWith("passed")).length;
-
-                  return (
-                    <div key={wave} className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm space-y-4 hover:border-white/20 transition-all">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-primary bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-lg">
-                          {wave}
-                        </span>
-                        <span className="text-xs font-semibold text-zinc-300">
-                          {waveCandidates.length} Candidates
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="bg-surface-2 p-2.5 rounded-xl border border-white/5">
-                          <span className="text-muted-foreground block text-[10px]">Checked-in</span>
-                          <strong className="text-emerald-400 font-mono text-base">{attended}</strong>
-                        </div>
-                        <div className="bg-surface-2 p-2.5 rounded-xl border border-white/5">
-                          <span className="text-muted-foreground block text-[10px]">Offers</span>
-                          <strong className="text-primary font-mono text-base">{hired}</strong>
-                        </div>
-                      </div>
-
-                      <Link
-                        to="/wave/$waveTag"
-                        params={{ waveTag: wave }}
-                        target="_blank"
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-3 py-2 text-xs font-semibold text-white hover:bg-surface-3 transition-colors"
-                      >
-                        <span>Open Wave Assessment Gate</span>
-                        <ExternalLink className="size-3 text-primary" />
-                      </Link>
+              waves.map((waveTag) => {
+                const waveCandidates = candidates.filter((c) => c.wave_tag === waveTag);
+                const confirmed = waveCandidates.filter((c) => c.interview_attendance === "confirmed" || c.interview_attendance === "attended").length;
+                return (
+                  <div key={waveTag} className="rounded-2xl border border-white/10 bg-surface-1 p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="font-display font-bold text-white">{waveTag}</span>
+                      <span className="rounded-full bg-primary/15 border border-primary/30 px-2.5 py-0.5 text-xs font-bold text-primary">
+                        {waveCandidates.length} Candidates
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="text-xs text-zinc-300">
+                      Confirmed / Attended: <b className="text-white">{confirmed}/{waveCandidates.length}</b>
+                    </div>
+                    <Link
+                      to="/wave/$waveTag"
+                      params={{ waveTag }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-surface-2 border border-white/10 px-4 py-2 text-xs font-bold text-white hover:border-primary/40"
+                    >
+                      Open Wave Check-In Roster <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  </div>
+                );
+              })
             )}
           </div>
         )}
 
-        {/* ══════════════════════════════════════════════════════════════
-            TAB 3: PLACEMENTS & BILLING SIGN-OFF (PHASE 4)
-           ══════════════════════════════════════════════════════════════ */}
+        {/* TAB 4: BILLING */}
         {activeMainTab === "billing" && (
-          <div className="space-y-6">
-            {/* Billing Stats Strip */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Total Hired Placements</span>
-                <div className="font-display text-3xl font-bold text-white mt-1 font-mono">
-                  {metrics.totalPlacementsCount}
-                </div>
-                <div className="text-[11px] text-primary mt-1">Confirmed Starters</div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Total Billable Fee Value</span>
-                <div className="font-display text-3xl font-bold text-emerald-400 mt-1 font-mono">
-                  {metrics.totalBillableEgp.toLocaleString()} <span className="text-sm font-sans">EGP</span>
-                </div>
-                <div className="text-[11px] text-zinc-400 mt-1">Based on Contract Tiers</div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Approved for Invoicing</span>
-                <div className="font-display text-3xl font-bold text-primary mt-1 font-mono">
-                  {metrics.approvedPlacementsCount} / {metrics.totalPlacementsCount}
-                </div>
-                <div className="text-[11px] text-primary/80 mt-1">Signed Off by Company HR</div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
-                <span className="text-xs font-medium text-zinc-400">Pending HR Sign-off</span>
-                <div className="font-display text-3xl font-bold text-amber-400 mt-1 font-mono">
-                  {metrics.totalPlacementsCount - metrics.approvedPlacementsCount}
-                </div>
-                <div className="text-[11px] text-amber-400/80 mt-1">Awaiting Monthly Sign-off</div>
-              </div>
-            </div>
-
-            {/* Corporate Actions Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5">
               <div>
-                <h4 className="text-base font-bold text-white">Monthly Cohort Placement Approval</h4>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Review and sign off on hired candidates for {selectedCompany}. Once approved, QuickHire Finance will generate the official tax invoice.
+                <h3 className="font-display text-lg font-bold text-white">Fixed-Fee Placements Statement</h3>
+                <p className="text-xs text-muted-foreground">
+                  Total billable: <strong className="text-primary">{metrics.totalBillableEgp.toLocaleString()} EGP</strong> ({metrics.approvedPlacementsCount}/{metrics.totalPlacementsCount} signed off)
                 </p>
               </div>
-
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex gap-2">
                 <button
-                  type="button"
                   onClick={exportBillingCsv}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-3.5 py-2 text-xs font-semibold text-white hover:bg-surface-3 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-bold text-white cursor-pointer"
                 >
-                  <Download className="size-3.5 text-primary" />
-                  Export Signed CSV
+                  <Download className="size-3.5" /> Export CSV
                 </button>
-
-                <button
-                  type="button"
-                  disabled={
-                    signoffPlacementsMutation.isPending ||
-                    placements.filter((p) => p.billingStatus !== "approved").length === 0
-                  }
-                  onClick={() => {
-                    const pendingIds = placements
-                      .filter((p) => p.billingStatus !== "approved")
-                      .map((p) => p.candidateId);
-                    signoffPlacementsMutation.mutate(pendingIds);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] disabled:opacity-50 transition-all cursor-pointer shadow-sm"
-                >
-                  <Check className="size-4" />
-                  <span>Approve All ({placements.filter((p) => p.billingStatus !== "approved").length}) for Invoicing</span>
-                </button>
+                {placements.some((p) => p.billingStatus !== "approved") && (
+                  <button
+                    onClick={() =>
+                      signoffPlacementsMutation.mutate(
+                        placements.filter((p) => p.billingStatus !== "approved").map((p) => p.candidateId)
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black cursor-pointer"
+                  >
+                    <CheckCircle2 className="size-3.5" /> Sign Off All Pending
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Placements Table */}
-            {placements.length === 0 ? (
-              <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
-                <Receipt className="size-10 text-muted-foreground/30 mx-auto mb-3" />
-                <h3 className="text-base font-semibold text-white">No billable placements recorded</h3>
-                <p className="text-xs text-muted-foreground mt-1">When an applicant is marked as "Offer Extended / Hired", they will appear here.</p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-white/10 bg-surface-1 overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-white/10 bg-surface-2 text-zinc-400 uppercase font-mono text-[10px]">
-                      <tr>
-                        <th className="p-3.5">Candidate</th>
-                        <th className="p-3.5">Hired Position</th>
-                        <th className="p-3.5">Language Tier</th>
-                        <th className="p-3.5">Placement Date</th>
-                        <th className="p-3.5">Agreed Fee (EGP)</th>
-                        <th className="p-3.5">Sign-Off Status</th>
-                        <th className="p-3.5 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 text-zinc-300">
-                      {placements.map((p) => (
-                        <tr key={p.candidateId} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="p-3.5">
-                            <div className="font-bold text-white">{p.candidateName}</div>
-                            <div className="text-[11px] font-mono text-zinc-400">{p.candidatePhone}</div>
-                          </td>
-                          <td className="p-3.5 font-medium text-white">{p.offerTitle}</td>
-                          <td className="p-3.5">
-                            <span className="rounded-md bg-surface-3 border border-white/10 px-2 py-0.5 text-[11px] text-zinc-200">
-                              {p.language}
-                            </span>
-                          </td>
-                          <td className="p-3.5 font-mono text-zinc-400">
-                            {p.hiredDate ? new Date(p.hiredDate).toLocaleDateString("en-GB") : "—"}
-                          </td>
-                          <td className="p-3.5 font-mono font-bold text-primary">
-                            {p.placementFeeEgp.toLocaleString()} EGP
-                          </td>
-                          <td className="p-3.5">
-                            {p.billingStatus === "approved" ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold">
-                                <Check className="size-3" /> Approved by HR
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold">
-                                <Clock className="size-3" /> Pending Sign-Off
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-3.5 text-right">
-                            {p.billingStatus !== "approved" && (
-                              <button
-                                type="button"
-                                onClick={() => signoffPlacementsMutation.mutate([p.candidateId])}
-                                className="rounded-lg bg-surface-2 hover:bg-surface-3 border border-white/10 px-2.5 py-1 text-xs font-semibold text-primary transition-colors cursor-pointer"
-                              >
-                                Sign Off
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+            <div className="rounded-2xl border border-white/10 bg-surface-1 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/10 text-muted-foreground uppercase">
+                  <tr>
+                    <th className="px-4 py-3">Candidate</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Tier</th>
+                    <th className="px-4 py-3">Fixed Fee</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {placements.map((p) => (
+                    <tr key={p.candidateId}>
+                      <td className="px-4 py-3 font-bold text-white">{p.candidateName}</td>
+                      <td className="px-4 py-3 text-zinc-300">{p.offerTitle}</td>
+                      <td className="px-4 py-3 text-zinc-400">{p.feeTier}</td>
+                      <td className="px-4 py-3 font-mono font-bold text-primary">{p.placementFeeEgp.toLocaleString()} EGP</td>
+                      <td className="px-4 py-3">
+                        <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase", p.billingStatus === "approved" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300")}>
+                          {p.billingStatus}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {placements.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No hired placements recorded yet.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </main>
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────
-   Employer Candidate Review Card Component (Phase 1)
-   ───────────────────────────────────────────────────────────── */
-function EmployerCandidateCard({
-  candidate,
-  onUpdateDecision,
-  isUpdating,
-}: {
-  candidate: any;
-  onUpdateDecision: (params: {
-    outcome_code?: string | null;
-    status?: string;
-    outcome_notes?: string | null;
-  }) => void;
-  isUpdating: boolean;
-}) {
-  const [notes, setNotes] = useState(candidate.outcome_notes || "");
-  const [showNotesInput, setShowNotesInput] = useState(false);
-
-  const activeOutcome = candidate.outcome_code ? getOutcomeDefinition(candidate.outcome_code) : null;
-  const accessCode = generateCandidateAccessCode(candidate.id);
-  const dossierUrl = `/c/${candidate.id}?code=${accessCode}`;
-  const cvTarget = (candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data) || "/placeholder-cv.pdf";
-
-  return (
-    <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm hover:border-white/20 transition-all space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-        {/* Candidate Summary */}
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-base font-bold text-white tracking-tight">{candidate.full_name}</h4>
-            {candidate.english_level && (
-              <span className="rounded-full bg-primary/10 text-primary border border-primary/30 px-2.5 py-0.5 text-xs font-bold">
-                {candidate.english_level}
-              </span>
-            )}
-            {candidate.total_score != null && (
-              <span className="rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2 py-0.5 text-xs font-semibold">
-                AI Score: {candidate.total_score}/30
-              </span>
-            )}
-            {activeOutcome && (
-              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold border", activeOutcome.badgeStyle)}>
-                {activeOutcome.shortLabel}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span>💼 <strong className="text-white">{candidate.offer?.title || "Customer Specialist"}</strong></span>
-            <span>📱 <span className="font-mono text-zinc-300">{candidate.phone}</span></span>
-            {candidate.location && <span>📍 {candidate.location}</span>}
-            {candidate.experience_years != null && <span>⌛ {candidate.experience_years}y Exp</span>}
-          </div>
-
-          {/* Voice Notes Audio Player */}
-          {candidate.voice_notes && candidate.voice_notes.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {candidate.voice_notes.map((vn: any, i: number) => (
-                <div key={vn.path || i} className="inline-flex items-center gap-2 rounded-lg bg-surface-2 border border-white/10 px-3 py-1.5 text-xs">
-                  <Volume2 className="size-3.5 text-primary" />
-                  <span className="font-bold text-white">{vn.lang?.toUpperCase()} Audio</span>
-                  <audio src={vn.path?.startsWith("http") ? vn.path : vn.data || "/placeholder-audio.mp3"} controls className="h-6 w-36 ml-1" />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* CV Action Buttons */}
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => openDocumentSafely(cvTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-white hover:bg-surface-3 transition-colors cursor-pointer"
-            >
-              <FileText className="size-3.5 text-primary" />
-              <span>Preview Resume (PDF)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => downloadDocumentSafely(cvTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
-              title="Download CV"
-            >
-              <Download className="size-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Employer Decision Panel Column */}
-        <div className="lg:w-80 shrink-0 space-y-2.5 border-t lg:border-t-0 lg:border-l border-white/10 pt-4 lg:pt-0 lg:pl-5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-            Employer Hiring Action
-          </span>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => onUpdateDecision({ outcome_code: "passed_offer", status: "hired" })}
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 transition-colors shadow-sm cursor-pointer"
-            >
-              <ThumbsUp className="size-3.5" /> Extend Offer 🎉
-            </button>
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => onUpdateDecision({ outcome_code: "passed_backup", status: "shortlisted" })}
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs py-2 px-3 transition-colors shadow-sm cursor-pointer"
-            >
-              <Clock className="size-3.5" /> Bench Backup ⏳
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <Link
-              to="/c/$id"
-              params={{ id: candidate.id }}
-              search={{ code: accessCode }}
-              target="_blank"
-              className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer"
-            >
-              <span>Full Dossier &amp; Scorecard</span>
-              <ExternalLink className="size-3" />
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setShowNotesInput(!showNotesInput)}
-              className="text-xs text-zinc-400 hover:text-white cursor-pointer underline"
-            >
-              {showNotesInput ? "Hide Notes" : "Add Note"}
-            </button>
-          </div>
-
-          {showNotesInput && (
-            <div className="flex gap-1.5 pt-1">
-              <input
-                type="text"
-                placeholder="Write interviewer feedback..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="flex-1 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-white outline-none focus:ring-1 focus:ring-primary"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  onUpdateDecision({ outcome_notes: notes });
-                  toast.success("Feedback note saved");
-                }}
-                className="rounded-lg bg-primary px-3 py-1 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
-              >
-                Save
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

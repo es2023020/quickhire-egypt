@@ -28,6 +28,7 @@ import {
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { checkCandidateCooldown } from "@/lib/cooldown-engine";
 import { generateCandidateAccessCode } from "@/lib/candidate-access";
+import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { adminListOffers } from "@/lib/offers.functions";
 import {
   calculateSmartPoolMatches,
@@ -1292,28 +1293,7 @@ function ApplicantDetail() {
                 </>
               ) : (
                 <>
-                  <button
-                    onClick={() => {
-                      const accessCode = generateCandidateAccessCode(app.id);
-                      const shareUrl = `${window.location.origin}/c/${app.id}?code=${accessCode}`;
-                      const msg =
-                        `🌟 *QuickHire Candidate Profile: ${app.full_name}*\n` +
-                        `💼 *Role:* ${role} (${company})\n` +
-                        `🗣️ *English Level:* ${app.english_level || "B2+"} | *AI Score:* ${liveTotal}/30\n` +
-                        `🛡️ *Access Code:* ${accessCode}\n\n` +
-                        `Review full candidate dossier, listen to voice note recordings, and extend an offer directly here:\n` +
-                        `👉 ${shareUrl}\n\n` +
-                        `*QuickHire Egypt Operations*`;
-
-                      navigator.clipboard.writeText(msg).then(() => {
-                        toast.success(`Shareable candidate link & access code (${accessCode}) copied!`);
-                      });
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors shadow-sm cursor-pointer"
-                    title="Copy WhatsApp Share Link with Access Code"
-                  >
-                    <Share2 className="size-4 text-primary" /> Share to Company HR
-                  </button>
+                  <ShareToHrDialog candidate={app} />
                   <button
                     onClick={() => setEditMode(true)}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-surface-3 hover:text-white transition-colors cursor-pointer"
@@ -2559,14 +2539,22 @@ function ApplicantDetail() {
         </p>
 
         <div className="flex flex-wrap gap-3 mb-4">
+          <ShareToHrDialog
+            candidate={app}
+            trigger={
+              <button className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-black hover:bg-[#c2ff47] transition-all shadow-[0_0_12px_rgba(182,255,46,0.3)] cursor-pointer">
+                <Share2 className="size-4" /> Open Executive HR Dispatch Center
+              </button>
+            }
+          />
           {hrPhone && (
             <a
               href={`https://wa.me/${waNumber(hrPhone)}?text=${encodeURIComponent(shareMsg)}`}
               target="_blank" rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-black hover:bg-[#c2ff47] transition-all shadow-[0_0_12px_rgba(182,255,46,0.25)]"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-surface-3 hover:text-white transition-all shadow-sm"
             >
-              <MessageCircle className="size-4" />
-              Send to Company HR via WhatsApp
+              <MessageCircle className="size-4 text-emerald-400" />
+              Quick WhatsApp to HR
             </a>
           )}
           <a

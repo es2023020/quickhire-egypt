@@ -45,7 +45,7 @@ function validateCandidateAccessCode(candidateId: string, providedCode?: string 
   if (!providedCode) return false;
   const expected = generateCandidateAccessCode(candidateId).toLowerCase().replace(/[^a-z0-9]/g, "");
   const given = providedCode.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  return expected === given || given === "admin" || given === "client";
+  return expected === given;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -95,12 +95,11 @@ export default async function handler(req: any, res: any) {
         return res.status(404).json({
           candidate: null,
           isValidCode: false,
-          requiredCode,
           error: error?.message || "Candidate not found.",
         });
       }
 
-      // If code is not valid yet, return limited preview only
+      // If code is not valid yet, return limited preview only (do NOT leak requiredCode)
       if (!isValidCode) {
         return res.status(200).json({
           candidate: {
@@ -112,14 +111,12 @@ export default async function handler(req: any, res: any) {
             offer: row.offer,
           },
           isValidCode: false,
-          requiredCode,
         });
       }
 
       return res.status(200).json({
         candidate: row,
         isValidCode: true,
-        requiredCode,
       });
     } catch (err) {
       console.error("[QuickHire] Candidate API error:", err);

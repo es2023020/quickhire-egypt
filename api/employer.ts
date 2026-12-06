@@ -1,23 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
+import crypto from "crypto";
 
 export const config = {
   runtime: "nodejs",
 };
 
-function calculateAgencyPlacementFee(offerTitle: string, company: string, language?: string | null): { fee: number; tier: string } {
+function calculateAgencyPlacementFee(offerTitle: string, language?: string | null): { fee: number; tier: string } {
   const lang = (language || "").toLowerCase();
   const title = (offerTitle || "").toLowerCase();
 
-  if (lang.includes("german") || lang.includes("deutsch") || title.includes("german") || title.includes("dutch")) {
-    return { fee: 22000, tier: "German / High-Value European Tier" };
+  if (lang.includes("german") || lang.includes("deutsch") || lang.includes("dutch") || title.includes("german") || title.includes("dutch")) {
+    return { fee: 22000, tier: "German & Dutch Accounts" };
   }
-  if (lang.includes("french") || lang.includes("français") || title.includes("french") || lang.includes("italian") || title.includes("italian")) {
-    return { fee: 14000, tier: "French / Southern European Tier" };
+  if (lang.includes("french") || lang.includes("français") || lang.includes("italian") || lang.includes("spanish") || title.includes("french") || title.includes("italian")) {
+    return { fee: 14000, tier: "French, Italian & Spanish" };
   }
   if (lang.includes("arabic") || title.includes("arabic") || title.includes("عربي")) {
-    return { fee: 3000, tier: "Arabic Domestic Account" };
+    return { fee: 3000, tier: "Arabic Domestic & Sales" };
   }
-  return { fee: 5000, tier: "BPO English Account" };
+  return { fee: 5000, tier: "English BPO & Sales" };
 }
 
 const SUPABASE_URL =
@@ -25,15 +26,57 @@ const SUPABASE_URL =
   process.env.SUPABASE_URL ||
   "https://nwkztzuwmrceixlnkuui.supabase.co";
 
-const SUPABASE_KEY =
+const SUPABASE_SERVICE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  "";
+  process.env.SUPABASE_SECRET_KEY ||
+  "sb_secret_1KEDnj4PfuQI1cFkEA6Sfg_y2h4IopE";
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+async function resolveAuthenticatedActor(req: any, supabase: any) {
+  const authHeader = req.headers?.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return null;
+
+  const { data: userRes, error } = await supabase.auth.getUser(token);
+  if (error || !userRes?.user) return null;
+
+  const user = userRes.user;
+  const metaRole = user.user_metadata?.role;
+
+  // Check if QuickHire Ops Admin
+  const { data: roleRow } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .eq("role", "admin")
+    .maybeSingle();
+
+  const isAdmin = metaRole === "admin" || Boolean(roleRow);
+
+  // Check if linked Employer record exists
+  const { data: employerRow } = await supabase
+    .from("employers")
+    .select("*")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+
+  return {
+    user,
+    isAdmin,
+    employer: employerRow || null,
+  };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function handler(req: any, res: any) {
-  // CORS configuration
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
@@ -47,57 +90,162 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY || "sb_publishable_TWz1_heoGieMx9uPYhnj3Q_lgvJ_cGH");
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+    auth: { persistSession: false },
+  });
 
-  // ── GET: Company Workspace Data ──
+  // Public Employer Registration (creates Supabase Auth user + employers row)
+  if (req.method === "POST") {
+    const rawBody = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    if (rawBody?.action === "register_employer") {
+      try {
+        const { company_name, email, password, hr_phone } = rawBody;
+        if (!company_name?.trim() || !email?.trim() || !password || password.length < 6) {
+          return res.status(400).json({ error: "Company name, email, and a password (min 6 chars) are required." });
+        }
+
+        const cleanCompany = company_name.trim();
+        const cleanEmail = email.trim().toLowerCase();
+
+        // Create auth user
+        const { data: createdUser, error: authErr } = await supabase.auth.admin.createUser({
+          email: cleanEmail,
+          password,
+          email_confirm: true,
+          user_metadata: {
+            role: "employer",
+            company_name: cleanCompany,
+          },
+        });
+
+        if (authErr || !createdUser.user) {
+          return res.status(400).json({ error: authErr?.message || "Failed to create employer account." });
+        }
+
+        // Upsert employer record and link to any existing offers matching company_name
+        const slug = slugify(cleanCompany) || `emp-${Date.now()}`;
+        const { data: existingEmp } = await supabase
+          .from("employers")
+          .select("*")
+          .ilike("company_name", cleanCompany)
+          .maybeSingle();
+
+        let employerRecord = existingEmp;
+        if (existingEmp) {
+          const { data: updatedEmp } = await supabase
+            .from("employers")
+            .update({
+              auth_user_id: createdUser.user.id,
+              contact_email: cleanEmail,
+              hr_phone: hr_phone || existingEmp.hr_phone,
+            })
+            .eq("id", existingEmp.id)
+            .select()
+            .single();
+          employerRecord = updatedEmp;
+        } else {
+          const { data: insertedEmp, error: empErr } = await supabase
+            .from("employers")
+            .insert({
+              company_name: cleanCompany,
+              slug,
+              contact_email: cleanEmail,
+              hr_phone: hr_phone || null,
+              auth_user_id: createdUser.user.id,
+            })
+            .select()
+            .single();
+          if (empErr) {
+            return res.status(500).json({ error: empErr.message });
+          }
+          employerRecord = insertedEmp;
+        }
+
+        if (employerRecord?.id) {
+          await supabase
+            .from("offers")
+            .update({ employer_id: employerRecord.id })
+            .ilike("company", cleanCompany)
+            .is("employer_id", null);
+        }
+
+        return res.status(200).json({
+          ok: true,
+          employer: employerRecord,
+          message: "Employer account created. Signing you in…",
+        });
+      } catch (err: any) {
+        return res.status(500).json({ error: err.message || "Employer registration failed." });
+      }
+    }
+  }
+
+  // All other GET and POST routes require authenticated Employer or Admin JWT
+  const actor = await resolveAuthenticatedActor(req, supabase);
+  if (!actor || (!actor.isAdmin && !actor.employer)) {
+    return res.status(401).json({
+      error: "Unauthorized. Please sign in with your employer account.",
+      requiresAuth: true,
+    });
+  }
+
+  // ── GET: Scoped Company Workspace Data ──
   if (req.method === "GET") {
     try {
-      const companyQuery = ((req.query.company as string) || "all").trim();
+      const requestedCompany = ((req.query.company as string) || "all").trim();
 
-      // Fetch offers
+      // Dynamic list of companies from offers for admin switcher
+      const { data: allOfferCompanies } = await supabase.from("offers").select("company");
+      const companies = Array.from(
+        new Set((allOfferCompanies ?? []).map((o: { company: string }) => o.company).filter(Boolean))
+      ).sort();
+
+      // Fetch offers scoped strictly by employer_id / company_name (for employers) or optional filter (for admins)
       let offersQuery = supabase.from("offers").select("*");
-      if (companyQuery.toLowerCase() !== "all" && companyQuery) {
-        offersQuery = offersQuery.ilike("company", `%${companyQuery}%`);
+      if (!actor.isAdmin && actor.employer) {
+        offersQuery = offersQuery.or(
+          `employer_id.eq.${actor.employer.id},company.ilike.${actor.employer.company_name}`
+        );
+      } else if (actor.isAdmin && requestedCompany.toLowerCase() !== "all" && requestedCompany) {
+        offersQuery = offersQuery.ilike("company", `%${requestedCompany}%`);
       }
+
       const { data: offersData } = await offersQuery.order("created_at", { ascending: false });
       const offers = offersData ?? [];
+      const scopedOfferIds = offers.map((o: { id: string }) => o.id);
 
-      // Fetch applications with joined offers
-      let appsQuery = supabase
-        .from("applications")
-        .select(
-          `id, full_name, email, phone, status, created_at, english_level,
-          scoring_status, english_score, comm_score, exp_score, total_score, ai_notes,
-          age, location, grad_status, experience_years, salary_expectation,
-          cv_path, cv_data, voice_notes, transcripts,
-          interview_date, interview_time, interview_site, interview_address,
-          interview_maps_link, interview_bus_point, interview_bus_time,
-          interview_attendance, interview_notes, wave_tag, outcome_code, outcome_notes,
-          pipeline_stage, referral_code, referred_by, answers,
-          billing_status, placement_fee,
-          offer:offers(id, title, slug, company, location, salary_text, category, language)`
-        );
+      let allCandidates: any[] = [];
+      if (scopedOfferIds.length > 0 || (actor.isAdmin && requestedCompany.toLowerCase() === "all")) {
+        let appsQuery = supabase
+          .from("applications")
+          .select(
+            `id, offer_id, full_name, email, phone, status, created_at, english_level,
+            scoring_status, english_score, comm_score, exp_score, total_score, ai_notes, ai_reason,
+            age, location, grad_status, experience_years, salary_expectation,
+            cv_path, cv_data, voice_notes, transcripts,
+            interview_date, interview_time, interview_site, interview_address,
+            interview_maps_link, interview_bus_point, interview_bus_time,
+            interview_attendance, interview_notes, wave_tag, outcome_code, outcome_notes,
+            pipeline_stage, referral_code, referred_by, answers,
+            billing_status, placement_fee, gate_pass_code, candidate_confirmed_at, checked_in_at,
+            offer:offers(id, title, slug, company, location, salary_text, category, language, employer_id)`
+          );
 
-      const { data: rawApps, error } = await appsQuery.order("created_at", { ascending: false });
+        if (!actor.isAdmin || (requestedCompany.toLowerCase() !== "all" && requestedCompany)) {
+          appsQuery = appsQuery.in("offer_id", scopedOfferIds);
+        }
 
-      if (error) {
-        console.error("[QuickHire Employer API] Supabase query error:", error);
+        const { data: rawApps, error } = await appsQuery.order("created_at", { ascending: false });
+        if (error) {
+          console.error("[QuickHire Employer API] Supabase query error:", error);
+        }
+
+        allCandidates = (rawApps ?? []).map((r: any) => ({
+          ...r,
+          offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
+        }));
       }
 
-      let allCandidates = (rawApps ?? []).map((r: any) => ({
-        ...r,
-        offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
-      }));
-
-      // Filter by company if requested
-      if (companyQuery.toLowerCase() !== "all" && companyQuery) {
-        const filterStr = companyQuery.toLowerCase();
-        allCandidates = allCandidates.filter(
-          (c) => c.offer?.company && c.offer.company.toLowerCase().includes(filterStr)
-        );
-      }
-
-      // Compute pipeline metrics
       const totalCandidates = allCandidates.length;
       const scheduledCount = allCandidates.filter((c) => Boolean(c.interview_date)).length;
       const hiredCount = allCandidates.filter(
@@ -110,20 +258,17 @@ export default async function handler(req: any, res: any) {
         (c) => !c.outcome_code && c.status !== "rejected" && c.status !== "hired"
       ).length;
 
-      // Extract unique wave tags
       const waveSet = new Set<string>();
       allCandidates.forEach((c) => {
         if (c.wave_tag) waveSet.add(c.wave_tag);
       });
       const waves = Array.from(waveSet).sort();
 
-      // Compute Phase 4 Placements & Billing Roster
       const placements = allCandidates
         .filter((c) => c.status === "hired" || c.outcome_code === "passed_offer")
         .map((c) => {
           const feeInfo = calculateAgencyPlacementFee(
             c.offer?.title || "Customer Operations",
-            c.offer?.company || companyQuery,
             c.offer?.language || c.english_level
           );
           return {
@@ -132,7 +277,7 @@ export default async function handler(req: any, res: any) {
             candidatePhone: c.phone,
             candidateEmail: c.email,
             offerTitle: c.offer?.title || "Customer Specialist",
-            company: c.offer?.company || companyQuery,
+            company: c.offer?.company || actor.employer?.company_name || requestedCompany,
             language: c.offer?.language || "English",
             hiredDate: c.created_at,
             waveTag: c.wave_tag || "Direct Wave",
@@ -144,11 +289,16 @@ export default async function handler(req: any, res: any) {
         });
 
       const totalBillableEgp = placements.reduce((sum, p) => sum + p.placementFeeEgp, 0);
-      const approvedCount = placements.filter((p) => p.billingStatus === "approved" || p.billingStatus === "invoiced").length;
+      const approvedCount = placements.filter(
+        (p) => p.billingStatus === "approved" || p.billingStatus === "invoiced"
+      ).length;
 
       return res.status(200).json({
         ok: true,
-        company: companyQuery,
+        actorRole: actor.isAdmin ? "admin" : "employer",
+        employer: actor.employer,
+        company: actor.isAdmin ? requestedCompany : actor.employer?.company_name,
+        companies,
         metrics: {
           totalCandidates,
           scheduledCount,
@@ -170,17 +320,125 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  // ── POST: Employer Actions (Decisions & Billing Sign-off) ──
+  // ── POST: Employer Actions (Post Job, Candidate Decisions, Billing Sign-off) ──
   if (req.method === "POST") {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-      const { action, id, outcome_code, outcome_notes, status, attendance, company } = body || {};
+      const { action, id, outcome_code, outcome_notes, status, attendance } = body || {};
 
-      // Action: Phase 4 Billing Sign-Off
+      // Action 1: Post a New Job Offer
+      if (action === "post_job") {
+        const {
+          title,
+          category,
+          language,
+          salary_text,
+          salary_min,
+          location,
+          shift_type,
+          summary,
+          description,
+          requirements,
+          benefits,
+          voice_prompt,
+        } = body;
+
+        if (!title?.trim() || !salary_text?.trim() || !location?.trim()) {
+          return res.status(400).json({ error: "Job title, salary package, and location are required." });
+        }
+
+        const companyName =
+          actor.employer?.company_name || (actor.isAdmin && body.company?.trim()) || "QuickHire Partner";
+        const baseSlug = slugify(`${title}-${companyName}`);
+        const uniqueSlug = `${baseSlug}-${crypto.randomBytes(2).toString("hex")}`;
+
+        const reqsArray = Array.isArray(requirements)
+          ? requirements
+          : typeof requirements === "string"
+            ? requirements.split("\n").map((s: string) => s.trim()).filter(Boolean)
+            : ["Fluent communication skills", "Customer-focused mindset"];
+
+        const benefitsArray = Array.isArray(benefits)
+          ? benefits
+          : typeof benefits === "string"
+            ? benefits.split("\n").map((s: string) => s.trim()).filter(Boolean)
+            : ["Social & medical insurance", "Paid training"];
+
+        const { data: newOffer, error: offerErr } = await supabase
+          .from("offers")
+          .insert({
+            slug: uniqueSlug,
+            title: title.trim(),
+            company: companyName,
+            employer_id: actor.employer?.id || null,
+            category: category || "Customer Support",
+            language: language || "English",
+            salary_text: salary_text.trim(),
+            salary_min: salary_min ? Number(salary_min) : null,
+            location: location.trim(),
+            shift_type: shift_type || "Rotational Shifts",
+            summary:
+              summary?.trim() ||
+              `${companyName} is hiring ${title.trim()} in ${location.trim()}. Package: ${salary_text.trim()}.`,
+            description:
+              description?.trim() ||
+              `${companyName} is seeking qualified candidates for ${title.trim()} in ${location.trim()}.`,
+            requirements: reqsArray,
+            benefits: benefitsArray,
+            form_schema: {
+              voice_notes: [
+                {
+                  lang: language || "English",
+                  prompt:
+                    voice_prompt?.trim() ||
+                    `Introduce yourself in ${language || "English"} and explain your experience relevant to ${title.trim()} in 45–60 seconds.`,
+                },
+              ],
+            },
+            hr_phone: actor.employer?.hr_phone || null,
+            status: "active",
+            featured: false,
+          })
+          .select()
+          .single();
+
+        if (offerErr) {
+          return res.status(500).json({ error: offerErr.message });
+        }
+
+        const feeInfo = calculateAgencyPlacementFee(title, language);
+        return res.status(200).json({
+          ok: true,
+          offer: newOffer,
+          feeInfo,
+          message: `Job "${title.trim()}" published live! Fixed fee upon hire: ${feeInfo.fee.toLocaleString()} EGP.`,
+        });
+      }
+
+      // Helper to verify candidate belongs to this employer if non-admin
+      const verifyOwnership = async (candidateIds: string[]) => {
+        if (actor.isAdmin) return true;
+        if (!actor.employer) return false;
+        const { data: empOffers } = await supabase
+          .from("offers")
+          .select("id")
+          .or(`employer_id.eq.${actor.employer.id},company.ilike.${actor.employer.company_name}`);
+        const allowedOfferIds = new Set((empOffers ?? []).map((o: { id: string }) => o.id));
+        const { data: targetApps } = await supabase
+          .from("applications")
+          .select("id, offer_id")
+          .in("id", candidateIds);
+        return (targetApps ?? []).every((a: { offer_id: string }) => allowedOfferIds.has(a.offer_id));
+      };
+
+      // Action 2: Billing Sign-Off
       if (action === "signoff_placements") {
         const candidateIds = body.candidateIds as string[];
         if (!Array.isArray(candidateIds) || candidateIds.length === 0) {
           return res.status(400).json({ error: "Missing candidateIds to sign off" });
+        }
+        if (!(await verifyOwnership(candidateIds))) {
+          return res.status(403).json({ error: "Forbidden: candidate outside your company scope." });
         }
 
         const { error } = await supabase
@@ -202,14 +460,22 @@ export default async function handler(req: any, res: any) {
         });
       }
 
-      // Action: Individual Candidate Decision
+      // Action 3: Individual Candidate Decision or Wave Check-In
       if (!id) {
         return res.status(400).json({ error: "Missing candidate id" });
+      }
+      if (!(await verifyOwnership([id]))) {
+        return res.status(403).json({ error: "Forbidden: candidate outside your company scope." });
       }
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const patch: Record<string, any> = { updated_at: new Date().toISOString() };
-      if (attendance !== undefined) patch.interview_attendance = attendance;
+      if (attendance !== undefined) {
+        patch.interview_attendance = attendance;
+        if (attendance === "attended") {
+          patch.checked_in_at = new Date().toISOString();
+        }
+      }
       if (outcome_code !== undefined) {
         patch.outcome_code = outcome_code;
         if (outcome_code === "passed_offer" || outcome_code === "passed_alt_account") {

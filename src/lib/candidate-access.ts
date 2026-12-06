@@ -24,5 +24,5 @@ export function validateCandidateAccessCode(candidateId: string, providedCode: s
   if (!providedCode) return false;
   const expected = generateCandidateAccessCode(candidateId).toLowerCase().replace(/[^a-z0-9]/g, "");
   const given = providedCode.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  return expected === given || given === "admin" || given === "client";
+  return expected === given;
 }

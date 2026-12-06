@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as ReferralsRouteImport } from './routes/referrals'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PrepRouteImport } from './routes/prep'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as EmployerRouteImport } from './routes/employer'
@@ -41,6 +42,11 @@ const TrackRoute = TrackRouteImport.update({
 const ReferralsRoute = ReferralsRouteImport.update({
   id: '/referrals',
   path: '/referrals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrepRoute = PrepRouteImport.update({
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/employer': typeof EmployerRoute
   '/how-it-works': typeof HowItWorksRoute
   '/prep': typeof PrepRoute
+  '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/employer': typeof EmployerRoute
   '/how-it-works': typeof HowItWorksRoute
   '/prep': typeof PrepRoute
+  '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
   '/track': typeof TrackRoute
   '/c/$id': typeof CIdRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/employer': typeof EmployerRoute
   '/how-it-works': typeof HowItWorksRoute
   '/prep': typeof PrepRoute
+  '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/employer'
     | '/how-it-works'
     | '/prep'
+    | '/privacy'
     | '/referrals'
     | '/track'
     | '/admin'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/employer'
     | '/how-it-works'
     | '/prep'
+    | '/privacy'
     | '/referrals'
     | '/track'
     | '/c/$id'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/employer'
     | '/how-it-works'
     | '/prep'
+    | '/privacy'
     | '/referrals'
     | '/track'
     | '/_authenticated/admin'
@@ -309,6 +321,7 @@ export interface RootRouteChildren {
   EmployerRoute: typeof EmployerRoute
   HowItWorksRoute: typeof HowItWorksRoute
   PrepRoute: typeof PrepRoute
+  PrivacyRoute: typeof PrivacyRoute
   ReferralsRoute: typeof ReferralsRoute
   TrackRoute: typeof TrackRoute
   CIdRoute: typeof CIdRoute
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: '/referrals'
       fullPath: '/referrals'
       preLoaderRoute: typeof ReferralsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prep': {
@@ -546,6 +566,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmployerRoute: EmployerRoute,
   HowItWorksRoute: HowItWorksRoute,
   PrepRoute: PrepRoute,
+  PrivacyRoute: PrivacyRoute,
   ReferralsRoute: ReferralsRoute,
   TrackRoute: TrackRoute,
   CIdRoute: CIdRoute,

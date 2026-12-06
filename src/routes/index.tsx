@@ -29,14 +29,14 @@ export const Route = createFileRoute("/")({
           "sales jobs Egypt, call center jobs Cairo, وظائف مصر, telesales jobs, customer service jobs Egypt, recruitment Egypt, job vacancies Cairo",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-eg.com/" },
+      { property: "og:url", content: "https://quickhire-egypt.vercel.app/" },
       { property: "og:title", content: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
       {
         property: "og:description",
         content:
           "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
       },
-      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -46,9 +46,9 @@ export const Route = createFileRoute("/")({
         content:
           "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
       },
-      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-eg.com/" }],
+    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/" }],
   }),
   component: Home,
 });
@@ -86,27 +86,21 @@ const ROLE_CATEGORIES = [
   },
 ];
 
-const TESTIMONIALS = [
+const PLATFORM_PILLARS = [
   {
-    name: "Ahmed Khaled",
-    role: "Sales Representative at Vodafone",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&q=80",
-    text: "Applied on Monday, recorded my voice pitch, had an interview on Wednesday, and signed an offer the next week. QuickHire cuts out all the recruiter runaround.",
-    score: "28/30",
+    title: "Transparent /30 Rubric",
+    badge: "10 · 10 · 10",
+    text: "Every voice note is graded on English fluency (/10), communication clarity (/10), and relevant experience (/10)—with a clear 1-line reason and direct audio playback for the hiring manager.",
   },
   {
-    name: "Nour Mahmoud",
-    role: "Call Center Agent at Teleperformance",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&q=80",
-    text: "The voice recording feature made me stand out immediately. HR told me they could verify my English fluency before the first screening call.",
-    score: "26/30",
+    title: "Wave Gate-Pass Logistics",
+    badge: "Anti-No-Show",
+    text: "Confirmed candidates receive a verified Assessment Gate Pass with Google Maps pin, shuttle pickup point, and 1-tap attendance confirmation so interview days run on time.",
   },
   {
-    name: "Omar Samir",
-    role: "SDR at Flat6Labs",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&q=80",
-    text: "Finally a platform built for Egypt with real companies and real salary packages. Zero ghost listings, fast updates, and direct hiring manager contact.",
-    score: "30/30",
+    title: "Zero Candidate Fees · Fixed Employer Fee",
+    badge: "100% Clear",
+    text: "Candidates never pay a single pound. Employers see a published fixed fee per successful hire by language tier—zero surprises on your invoice.",
   },
 ];
 
@@ -171,57 +165,54 @@ function Home() {
             </div>
           </div>
 
-          {/* Right Column: Layered Live Activity Cards with Obsidian Depth */}
-          <div className="relative hidden md:flex md:col-span-5 flex-col justify-center gap-6">
+          {/* Right Column: Honest Scoring Rubric & Live Platform Overview */}
+          <div className="relative hidden md:flex md:col-span-5 flex-col justify-center gap-5">
             <div className="relative rounded-3xl border border-white/10 bg-surface-1 p-7 shadow-2xl shadow-black/80 backdrop-blur-md">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-primary animate-pulse" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">Live AI Matcher</span>
+                  <span className="size-2.5 rounded-full bg-primary" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">Scoring Rubric</span>
                 </div>
                 <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                  Score 28/30
+                  30-Point Scale
                 </span>
               </div>
-              <div className="font-display text-xl font-bold text-white">Senior Sales Executive</div>
-              <div className="mt-1 text-sm text-muted-foreground">Concentrix Egypt · Enterprise Hub</div>
+              <div className="font-display text-xl font-bold text-white">Voice + CV Screening</div>
+              <div className="mt-1 text-sm text-muted-foreground">Evaluated automatically from your 60s recording</div>
 
               <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="rounded-xl border border-white/10 bg-surface-2 p-2.5">
-                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Fluency</div>
-                  <div className="text-white font-bold mt-0.5">9.5 / 10</div>
+                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Language</div>
+                  <div className="text-white font-bold mt-0.5">/ 10</div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-surface-2 p-2.5">
                   <div className="text-muted-foreground text-[10px] uppercase font-semibold">Clarity</div>
-                  <div className="text-white font-bold mt-0.5">9.2 / 10</div>
+                  <div className="text-white font-bold mt-0.5">/ 10</div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-surface-2 p-2.5">
-                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Track Record</div>
-                  <div className="text-white font-bold mt-0.5">9.0 / 10</div>
+                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Experience</div>
+                  <div className="text-white font-bold mt-0.5">/ 10</div>
                 </div>
               </div>
 
               <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4 text-xs">
-                <span className="text-zinc-300 font-medium">Auto-Shortlisted to HR</span>
-                <span className="font-semibold text-primary">Interview Scheduled →</span>
+                <span className="text-zinc-300 font-medium">Direct Employer Audio Review</span>
+                <span className="font-semibold text-primary">{offers.length} Active Roles →</span>
               </div>
             </div>
 
-            {/* Floating Testimonial Micro-Card */}
-            <div className="ml-8 -mt-2 rounded-2xl border border-white/10 bg-surface-2 p-5 shadow-2xl">
-              <div className="flex items-center gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=80&q=80"
-                  alt="Sarah M."
-                  className="size-9 rounded-full object-cover ring-1 ring-white/20"
-                />
-                <div>
-                  <div className="text-xs font-bold text-white">Sarah Mansour</div>
-                  <div className="text-[10px] text-muted-foreground">HR Lead · Cairo Tech Park</div>
+            <div className="ml-8 -mt-1 rounded-2xl border border-white/10 bg-surface-2 p-5 shadow-2xl">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-bold text-white flex items-center gap-2">
+                  <Shield className="size-4 text-primary" />
+                  <span>Privacy &amp; Gate-Pass Protection</span>
                 </div>
+                <Link to="/privacy" className="text-[11px] font-semibold text-primary hover:underline">
+                  Privacy Policy →
+                </Link>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-[#E4E4E7]/90">
-                "We reviewed 12 voice recordings and scheduled 5 interviews within 3 hours. QuickHire saves days of initial phone screening."
+              <p className="mt-2.5 text-xs leading-relaxed text-[#E4E4E7]/90">
+                Your CV and voice note are shared only with the hiring team for the role you apply to—plus a verified Gate Pass if invited to an interview wave.
               </p>
             </div>
           </div>
@@ -379,51 +370,35 @@ function Home() {
         </div>
       </section>
 
-      {/* ── TESTIMONIALS (Obsidian Layer Cards) ── */}
+      {/* ── PLATFORM GUARANTEES ── */}
       <section className="border-t border-white/[0.06] bg-surface-1/30 py-24 md:py-32">
         <div className="mx-auto max-w-7xl px-6 md:px-8">
           <div className="mb-16 text-center max-w-2xl mx-auto space-y-4">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface-2 px-3.5 py-1 text-xs font-semibold tracking-wider uppercase text-zinc-300">
-              Verified Candidate Outcomes
+              Built For Transparency
             </span>
             <h2 className="font-display text-3xl md:text-5xl font-bold text-white tracking-tight">
-              Real Candidates Placed in Top Roles
+              Why Candidates &amp; Employers Use QuickHire
             </h2>
             <p className="text-base text-muted-foreground leading-relaxed">
-              Read how job seekers in Egypt landed fast placements through AI-scored voice screening.
+              Clear scoring criteria, real audio playback, and verified interview-day logistics—with zero guesswork.
             </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
-            {TESTIMONIALS.map((t) => (
+            {PLATFORM_PILLARS.map((p) => (
               <div
-                key={t.name}
+                key={p.title}
                 className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-surface-1 p-7 shadow-xl shadow-black/40 transition-all duration-300 hover:border-white/20"
               >
-                <div>
-                  <div className="flex items-center gap-1 mb-4">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="size-4 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
+                <div className="space-y-4">
+                  <span className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                    {p.badge}
+                  </span>
+                  <h3 className="font-display text-xl font-bold text-white">{p.title}</h3>
                   <p className="text-sm leading-relaxed text-[#E4E4E7]/90 font-normal">
-                    "{t.text}"
+                    {p.text}
                   </p>
-                </div>
-
-                <div className="mt-6 flex items-center gap-3 border-t border-white/[0.06] pt-5">
-                  <img
-                    src={t.avatar}
-                    alt={t.name}
-                    className="size-11 rounded-full object-cover ring-1 ring-white/20"
-                  />
-                  <div>
-                    <div className="text-sm font-bold text-white">{t.name}</div>
-                    <div className="text-xs text-muted-foreground">{t.role}</div>
-                  </div>
-                  <div className="ml-auto rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-                    {t.score}
-                  </div>
                 </div>
               </div>
             ))}

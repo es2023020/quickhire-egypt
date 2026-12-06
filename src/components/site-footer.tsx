@@ -101,13 +101,19 @@ export function SiteFooter() {
             <div className="mb-4 text-xs font-bold uppercase tracking-wider text-white">Company</div>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li>
-                <span className="hover:text-white cursor-pointer transition-colors">About Us</span>
+                <Link to="/how-it-works" className="hover:text-white transition-colors">
+                  About Us
+                </Link>
               </li>
               <li>
-                <span className="hover:text-white cursor-pointer transition-colors">For Employers</span>
+                <Link to="/employer" className="hover:text-white transition-colors">
+                  For Employers &amp; Pricing
+                </Link>
               </li>
               <li>
-                <span className="hover:text-white cursor-pointer transition-colors">Privacy & Terms</span>
+                <Link to="/privacy" className="hover:text-white transition-colors">
+                  Privacy &amp; Terms
+                </Link>
               </li>
             </ul>
           </div>

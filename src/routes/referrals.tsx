@@ -37,14 +37,14 @@ export const Route = createFileRoute("/referrals")({
           "referral program Egypt, earn money referring jobs Cairo, vodafone cash referral, job referral bounty Egypt",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-eg.com/referrals" },
+      { property: "og:url", content: "https://quickhire-egypt.vercel.app/referrals" },
       { property: "og:title", content: "QuickHire Referral Program – Earn up to 3,500 EGP" },
       {
         property: "og:description",
         content:
           "Turn your network into cash. Direct payouts via Vodafone Cash or InstaPay when your friends get hired.",
       },
-      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,9 +54,9 @@ export const Route = createFileRoute("/referrals")({
         content:
           "Turn your network into cash. Direct payouts via Vodafone Cash or InstaPay when your friends get hired.",
       },
-      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-eg.com/referrals" }],
+    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/referrals" }],
   }),
   component: ReferralsPage,
 });
@@ -179,7 +179,7 @@ function ReferralsPage() {
   const currentAmbassador = activeAmbassador || dashboardQuery.data?.ambassador;
   const currentShareUrl = currentAmbassador
     ? buildCandidateShareUrl(currentAmbassador.referral_code)
-    : "https://quickhire-eg.com/offers";
+    : "https://quickhire-egypt.vercel.app/offers";
   const currentShareMsg = currentAmbassador
     ? buildCandidateReferralShareMessage({
         referrerName: currentAmbassador.name,

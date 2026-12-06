@@ -113,6 +113,7 @@ function ApplyPage() {
   const [voiceBlobs, setVoiceBlobs] = useState<Record<string, Blob | null>>({});
   const [voiceMetas, setVoiceMetas] = useState<Record<string, VoiceNoteMeta>>({});
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
 
   // Questions
   const [workedBefore, setWorkedBefore] = useState("");
@@ -192,6 +193,9 @@ function ApplyPage() {
     }
     for (const v of voiceReqs) {
       if (!voiceBlobs[v.lang]) return toast.error(`Please provide your ${v.lang} voice note`);
+    }
+    if (!privacyConsent) {
+      return toast.error("Please agree to the Privacy Policy before submitting.");
     }
     setSubmitting(true);
     try {
@@ -636,6 +640,22 @@ function ApplyPage() {
             </div>
           </div>
         )}
+
+        {/* Privacy Consent */}
+        <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5 cursor-pointer hover:border-white/20 transition-colors">
+          <input
+            type="checkbox"
+            checked={privacyConsent}
+            onChange={(e) => setPrivacyConsent(e.target.checked)}
+            className="mt-0.5 size-4 rounded border-white/20 accent-primary cursor-pointer shrink-0"
+          />
+          <span className="text-xs leading-relaxed text-zinc-300">
+            I consent to QuickHire collecting and evaluating my CV, phone number, and voice recording for this role and sharing my dossier with the hiring employer in accordance with the{" "}
+            <Link to="/privacy" target="_blank" className="text-primary font-semibold hover:underline">
+              Privacy Policy &amp; Terms
+            </Link>.
+          </span>
+        </label>
 
         {/* Submit (1 Primary Lime Action) */}
         <div className="space-y-4 pt-2">

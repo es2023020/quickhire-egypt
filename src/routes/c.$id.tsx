@@ -777,10 +777,10 @@ function DossierAudioPlayer({
           objectUrl = URL.createObjectURL(file);
           setSrc(objectUrl);
         } else if (active) {
-          setSrc("/placeholder-audio.mp3");
+          setSrc(null);
         }
       } catch {
-        if (active) setSrc("/placeholder-audio.mp3");
+        if (active) setSrc(null);
       }
     }
 
@@ -793,14 +793,17 @@ function DossierAudioPlayer({
   }, [candidateId, lang, path, dataUrl]);
 
   function togglePlay() {
-    if (!audioRef.current) return;
+    if (!audioRef.current || !src) {
+      toast.error("No audio recording available for this candidate.");
+      return;
+    }
     if (isPlaying) {
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
       audioRef.current.playbackRate = speed;
       audioRef.current.play().catch(() => {
-        toast.info("Playing demo audio sample");
+        toast.error("Unable to play audio recording.");
       });
       setIsPlaying(true);
     }

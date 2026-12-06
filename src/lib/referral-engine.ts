@@ -113,7 +113,7 @@ export function generateCandidateReferralCode(
 }
 
 export function buildCandidateShareUrl(code: string, offerSlug?: string): string {
-  const base = typeof window !== "undefined" ? window.location.origin : "https://quickhire-eg.com";
+  const base = typeof window !== "undefined" ? window.location.origin : "https://quickhire-egypt.vercel.app";
   if (offerSlug) {
     return `${base}/offers/${offerSlug}/apply?ref=${encodeURIComponent(code)}`;
   }
@@ -176,7 +176,7 @@ export function buildAdminReferralRequestWhatsApp({
 
 كودك الخاص للترشيح: *${code}*
 خليهم يدخلوا يسجلوا من الرابط ده ويكتبوا كودك:
-https://quickhire-eg.com/offers?ref=${encodeURIComponent(code)}
+https://quickhire-egypt.vercel.app/offers?ref=${encodeURIComponent(code)}
 
 المكافأة بتتحولك على فودافون كاش أو إنستاباي فور تعيينهم! 🎉`;
 

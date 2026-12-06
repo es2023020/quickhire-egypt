@@ -37,14 +37,14 @@ export const Route = createFileRoute("/track")({
         content: "track job application Egypt, interview status Cairo, QuickHire candidate portal",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-eg.com/track" },
+      { property: "og:url", content: "https://quickhire-egypt.vercel.app/track" },
       { property: "og:title", content: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
       {
         property: "og:description",
         content:
           "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
       },
-      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,9 +54,9 @@ export const Route = createFileRoute("/track")({
         content:
           "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
       },
-      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-eg.com/track" }],
+    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/track" }],
   }),
   component: TrackApplicationPage,
 });
@@ -346,19 +346,27 @@ function TrackApplicationPage() {
                       {/* GATE PASS CARD (if wave scheduled) */}
                       {hasInterview && (
                         <div className="rounded-2xl border border-primary/30 bg-surface-2 p-6 shadow-xl space-y-5">
-                          <div className="flex items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary shadow-[0_0_10px_rgba(182,255,46,0.2)]">
-                              <ShieldCheck className="size-4" /> Assessment Center Gate Pass
+                              <ShieldCheck className="size-4" /> Assessment Center Gate Pass · {(app as any).gate_pass_code || `QH-${app.id.slice(0, 6).toUpperCase()}`}
                             </div>
                             <span
                               className={cn(
                                 "text-[11px] font-bold px-3 py-1 rounded-full border",
-                                app.interview_attendance === "confirmed"
+                                app.interview_attendance === "confirmed" || app.interview_attendance === "attended"
                                   ? "bg-primary/15 text-primary border-primary/30"
+                                  : app.interview_attendance === "reschedule_requested"
+                                  ? "bg-sky-500/15 text-sky-300 border-sky-500/30"
                                   : "bg-amber-400/15 text-amber-300 border-amber-400/30"
                               )}
                             >
-                              {app.interview_attendance === "confirmed" ? "Arrival Confirmed ✓" : "Pending Arrival"}
+                              {app.interview_attendance === "confirmed"
+                                ? "Arrival Confirmed ✓"
+                                : app.interview_attendance === "attended"
+                                ? "Checked In ✓"
+                                : app.interview_attendance === "reschedule_requested"
+                                ? "Reschedule Requested"
+                                : "Pending Confirmation"}
                             </span>
                           </div>
 
@@ -377,8 +385,8 @@ function TrackApplicationPage() {
                               <div className="flex items-center gap-2 text-xs text-muted-foreground font-semibold">
                                 <MapPin className="size-4 text-primary" /> Assessment Location
                               </div>
-                              <div className="text-sm font-bold text-white">{app.interview_site || "Concentrix Smart Village"}</div>
-                              <div className="text-xs text-muted-foreground truncate">{app.interview_address || "Smart Village B12"}</div>
+                              <div className="text-sm font-bold text-white">{app.interview_site || "Assessment Center (TBD)"}</div>
+                              <div className="text-xs text-muted-foreground truncate">{app.interview_address || "Confirmed address sent via WhatsApp"}</div>
                             </div>
                           </div>
 
@@ -397,19 +405,40 @@ function TrackApplicationPage() {
                           )}
 
                           <div className="flex flex-wrap gap-3 pt-2">
+                            {app.interview_attendance !== "confirmed" && app.interview_attendance !== "attended" && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch("/api/track", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ id: app.id, query: submittedQuery, action: "confirm" }),
+                                  });
+                                  if (res.ok) {
+                                    toast.success("Attendance confirmed! Show your Gate Pass at reception.");
+                                    tracker.refetch();
+                                  } else {
+                                    toast.error("Could not confirm attendance. Please message coordinator.");
+                                  }
+                                }}
+                                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all cursor-pointer"
+                              >
+                                <CheckCircle2 className="size-3.5" /> Confirm My Attendance
+                              </button>
+                            )}
                             {app.interview_maps_link && (
                               <a
                                 href={app.interview_maps_link}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-[0_0_12px_rgba(182,255,46,0.3)] hover:shadow-[0_0_18px_rgba(182,255,46,0.55)] hover:bg-[#c2ff47] transition-all"
+                                className="inline-flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-5 py-2.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all"
                               >
-                                <Navigation className="size-3.5" /> Open Google Maps Direction
+                                <Navigation className="size-3.5" /> Open Google Maps
                               </a>
                             )}
                             <a
                               href={`https://wa.me/201029324783?text=${encodeURIComponent(
-                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. I have a question about my gate pass.`
+                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. Gate Pass: ${(app as any).gate_pass_code || app.id}`
                               )}`}
                               target="_blank"
                               rel="noreferrer"

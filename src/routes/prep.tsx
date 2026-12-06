@@ -23,14 +23,14 @@ export const Route = createFileRoute("/prep")({
           "interview prep Egypt, English fluency drills, call center interview tips, sales interview Egypt, teleperformance interview questions",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-eg.com/prep" },
+      { property: "og:url", content: "https://quickhire-egypt.vercel.app/prep" },
       { property: "og:title", content: "Free Interview Prep for Sales & Call Center Jobs | QuickHire Egypt" },
       {
         property: "og:description",
         content:
           "Free interview scripts, English fluency drills, and call-center know-how curated for Egyptian job seekers.",
       },
-      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -40,9 +40,9 @@ export const Route = createFileRoute("/prep")({
         content:
           "Free interview scripts, English fluency drills, and call-center know-how curated for Egyptian job seekers.",
       },
-      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-eg.com/prep" }],
+    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/prep" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(studyQO),
   component: PrepPage,

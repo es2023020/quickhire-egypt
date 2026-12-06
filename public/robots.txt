@@ -5,7 +5,7 @@ Disallow: /auth
 Disallow: /api/
 
 # Sitemaps
-Sitemap: https://quickhire-eg.com/sitemap.xml
+Sitemap: https://quickhire-egypt.vercel.app/sitemap.xml
 
 # Crawl-delay for polite bots
 Crawl-delay: 10

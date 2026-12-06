@@ -73,6 +73,31 @@ export default async function handler(req: any, res: any) {
       mimeType = bucket === "resumes" ? "application/pdf" : "audio/webm";
     }
 
+    // Validate MIME types
+    const ALLOWED_RESUME_MIMES = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+    const ALLOWED_AUDIO_MIMES = [
+      "audio/webm",
+      "audio/ogg",
+      "audio/wav",
+      "audio/mpeg",
+      "audio/mp3",
+      "audio/mp4",
+      "audio/x-m4a",
+      "video/webm",
+    ];
+
+    if (bucket === "resumes" && !ALLOWED_RESUME_MIMES.includes(mimeType.toLowerCase())) {
+      return res.status(400).json({ error: "Invalid resume format. Only PDF and Word documents are permitted." });
+    }
+
+    if (bucket === "voice-notes" && !ALLOWED_AUDIO_MIMES.includes(mimeType.toLowerCase())) {
+      return res.status(400).json({ error: "Invalid audio format. Only audio/webm, ogg, wav, or mp3 are permitted." });
+    }
+
     const buffer = Buffer.from(base64Content, "base64");
     if (buffer.length === 0) {
       return res.status(400).json({ error: "Decoded file buffer is empty." });

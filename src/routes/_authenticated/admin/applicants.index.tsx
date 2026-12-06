@@ -22,6 +22,7 @@ import {
 import { adminListOffers } from "@/lib/offers.functions";
 import { exportClientRosterCsv } from "@/lib/client-roster-export";
 import { ScorePill } from "@/components/score-pill";
+import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -685,6 +686,18 @@ function Applicants() {
                             </select>
 
                             <div className="flex items-center gap-1">
+                              <ShareToHrDialog
+                                candidate={a}
+                                trigger={
+                                  <button
+                                    type="button"
+                                    className="grid size-6 place-items-center rounded-md bg-primary/20 text-primary hover:bg-primary/30 border border-primary/30 transition-colors cursor-pointer"
+                                    title="Share to Company HR"
+                                  >
+                                    <Share2 className="size-3" />
+                                  </button>
+                                }
+                              />
                               <a
                                 href={waLink(a.phone, a.full_name, a.offer?.title ?? "the role")}
                                 target="_blank"
@@ -944,6 +957,18 @@ function Applicants() {
                     </td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-1.5">
+                        <ShareToHrDialog
+                          candidate={a}
+                          trigger={
+                            <button
+                              type="button"
+                              title="Share Candidate to Company HR"
+                              className="grid size-7 place-items-center rounded-xl border border-primary/40 bg-primary/10 text-primary hover:bg-primary hover:text-black transition-all cursor-pointer"
+                            >
+                              <Share2 className="size-3.5" />
+                            </button>
+                          }
+                        />
                         <Link
                           to="/admin/applicants/$id"
                           params={{ id: a.id }}

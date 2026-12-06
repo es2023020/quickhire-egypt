@@ -16,14 +16,14 @@ export const Route = createFileRoute("/how-it-works")({
           "how to apply jobs Egypt, voice note recruitment, AI hiring Egypt, fast hiring process Cairo, recruitment platform Egypt",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-eg.com/how-it-works" },
+      { property: "og:url", content: "https://quickhire-egypt.vercel.app/how-it-works" },
       { property: "og:title", content: "How QuickHire Works – Apply Once, Get Hired Fast" },
       {
         property: "og:description",
         content:
           "One application. AI-graded shortlist. Direct HR handoff within 48 hours. No recruiter ghosting.",
       },
-      { property: "og:image", content: "https://quickhire-eg.com/og-image.png" },
+      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -33,9 +33,9 @@ export const Route = createFileRoute("/how-it-works")({
         content:
           "One application. AI-graded shortlist. Direct HR handoff within 48 hours. No recruiter ghosting.",
       },
-      { name: "twitter:image", content: "https://quickhire-eg.com/og-image.png" },
+      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-eg.com/how-it-works" }],
+    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/how-it-works" }],
   }),
   component: HowItWorks,
 });

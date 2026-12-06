@@ -38,7 +38,7 @@ export type AdminApplicationRow = {
   interview_bus_point?: string | null;
   interview_bus_time?: string | null;
   interview_notes?: string | null;
-  interview_attendance?: "pending" | "confirmed" | "attended" | "no_show" | null;
+  interview_attendance?: "pending" | "confirmed" | "attended" | "no_show" | "reschedule_requested" | null;
   wave_tag?: string | null;
   referred_by?: string | null;
   referral_code?: string | null;
@@ -267,8 +267,34 @@ export async function submitApplication({ data }: {
     referred_by?: string | null;
   };
 }): Promise<{ id: string; referral_code: string }> {
-  // Limiting the person who has submitted once on a specific offer.
-  // He can apply for a different offer, but not the same one.
+  // 1. Try secure serverless submission (/api/apply)
+  try {
+    const res = await fetch("/api/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data }),
+    });
+
+    if (res.status === 409) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(
+        errJson.error ||
+          "You have already applied for this specific position. You can apply for other available offers, but only one application is permitted per offer."
+      );
+    }
+
+    if (res.ok) {
+      const resJson = await res.json();
+      if (resJson && resJson.id && resJson.referral_code) {
+        return { id: resJson.id, referral_code: resJson.referral_code };
+      }
+    }
+  } catch (err: any) {
+    if (err?.message?.includes("already applied")) throw err;
+    console.warn("[QuickHire] /api/apply fetch error, trying direct submission:", err);
+  }
+
+  // 2. Client-side fallback
   const duplicateCheck = await checkApplicationExists({
     offer_id: data.offer_id,
     email: data.email,
@@ -281,7 +307,10 @@ export async function submitApplication({ data }: {
     );
   }
 
-  const id = `app-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const id =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-0000-4000-8000-000000000000`;
   const now = new Date().toISOString();
 
   // Consolidate transcripts
@@ -841,7 +870,7 @@ export type TrackedApplication = {
   interview_maps_link?: string | null;
   interview_bus_point?: string | null;
   interview_bus_time?: string | null;
-  interview_attendance?: "pending" | "confirmed" | "attended" | "no_show" | null;
+  interview_attendance?: "pending" | "confirmed" | "attended" | "no_show" | "reschedule_requested" | null;
   interview_notes?: string | null;
   referral_code?: string | null;
   referred_by?: string | null;
@@ -872,7 +901,20 @@ export async function trackApplicationByPhone({ data }: {
   const q = data.query.trim().toLowerCase();
   if (!q) return { applications: [] };
 
-  // 1. Try secure RPC function first (enables tracking even when applications table is locked down with strict RLS)
+  // 1. Try /api/track endpoint first (works for anonymous candidates under strict RLS)
+  try {
+    const res = await fetch(`/api/track?q=${encodeURIComponent(data.query.trim())}`);
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.ok && Array.isArray(json.applications)) {
+        return { applications: json.applications as TrackedApplication[] };
+      }
+    }
+  } catch (_) {
+    // fallback below
+  }
+
+  // 2. Try secure RPC function
   try {
     const { data: rpcRows, error: rpcErr } = await supabase.rpc("track_candidate_status", {
       query_text: q,
