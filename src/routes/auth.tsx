@@ -55,8 +55,19 @@ function AuthPage() {
   const [failedAttempts, setFailedAttempts] = useState(0);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session?.user) return;
+      let isAdmin = session.user.user_metadata?.role === "admin";
+      if (!isAdmin) {
+        const { data: roleRow } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        isAdmin = Boolean(roleRow);
+      }
+      if (isAdmin) {
         localStorage.setItem("qh_admin", "1");
         navigate({ to: "/admin" });
       }
@@ -77,9 +88,28 @@ function AuthPage() {
         password: password.trim(),
       });
 
-      if (authError || !authData.session) {
+      if (authError || !authData.session?.user) {
         setFailedAttempts((prev) => prev + 1);
         toast.error(authError?.message || "Invalid authentication credentials. Access denied.");
+        setLoading(false);
+        return;
+      }
+
+      let isAdmin = authData.session.user.user_metadata?.role === "admin";
+      if (!isAdmin) {
+        const { data: roleRow } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", authData.session.user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        isAdmin = Boolean(roleRow);
+      }
+
+      if (!isAdmin) {
+        await supabase.auth.signOut();
+        setFailedAttempts((prev) => prev + 1);
+        toast.error("Access denied. This gateway is restricted to QuickHire Operations Admins.");
         setLoading(false);
         return;
       }
