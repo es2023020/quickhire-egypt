@@ -73,7 +73,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const cleanPhone = normalizePhone(q);
 
     // 1. Find ambassador in `ambassadors` table
-    const { data: ambList } = await supabase.from("ambassadors").select("*");
+    const { data: ambList, error: ambErr } = await supabase.from("ambassadors").select("*");
+    if (ambErr) {
+      return res.status(500).json({ error: ambErr.message });
+    }
     let amb = (ambList ?? []).find((a: any) => {
       const aPhone = normalizePhone(a.phone || "");
       return (
