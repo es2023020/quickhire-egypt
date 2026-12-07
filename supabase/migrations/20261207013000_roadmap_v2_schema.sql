@@ -1,5 +1,4 @@
--- QuickHire Egypt V2 Roadmap Schema Migration
--- Covers: Employers, Waves, Gate Pass, Real AI Reason, and Supabase-backed Ambassador Program
+-- QuickHire Egypt V2 Roadmap Schema Migration (Additive & Idempotent)
 
 -- 1. Employers table
 CREATE TABLE IF NOT EXISTS public.employers (
@@ -16,22 +15,24 @@ GRANT SELECT ON public.employers TO authenticated;
 GRANT ALL ON public.employers TO service_role;
 ALTER TABLE public.employers ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "employers read own record" ON public.employers;
-CREATE POLICY "employers read own record" ON public.employers
-  FOR SELECT TO authenticated
-  USING (auth.uid() = auth_user_id OR public.has_role(auth.uid(), 'admin'));
-
-DROP POLICY IF EXISTS "admin manage employers" ON public.employers;
-CREATE POLICY "admin manage employers" ON public.employers
-  FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'));
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employers' AND policyname = 'employers read own record') THEN
+    CREATE POLICY "employers read own record" ON public.employers
+      FOR SELECT TO authenticated
+      USING (auth.uid() = auth_user_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employers' AND policyname = 'admin manage employers') THEN
+    CREATE POLICY "admin manage employers" ON public.employers
+      FOR ALL TO authenticated
+      USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+      WITH CHECK ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+  END IF;
+END $$;
 
 -- Link offers -> employers
 ALTER TABLE public.offers ADD COLUMN IF NOT EXISTS employer_id uuid REFERENCES public.employers(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_offers_employer_id ON public.offers(employer_id);
 
--- Backfill employers from existing offers
 INSERT INTO public.employers (company_name, slug)
 SELECT DISTINCT
   TRIM(company) AS company_name,
@@ -66,21 +67,24 @@ GRANT SELECT ON public.waves TO authenticated;
 GRANT ALL ON public.waves TO service_role;
 ALTER TABLE public.waves ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "admin manage waves" ON public.waves;
-CREATE POLICY "admin manage waves" ON public.waves
-  FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'));
-
-DROP POLICY IF EXISTS "employer read own waves" ON public.waves;
-CREATE POLICY "employer read own waves" ON public.waves
-  FOR SELECT TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.employers e
-      WHERE e.id = waves.employer_id AND e.auth_user_id = auth.uid()
-    )
-  );
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'waves' AND policyname = 'admin manage waves') THEN
+    CREATE POLICY "admin manage waves" ON public.waves
+      FOR ALL TO authenticated
+      USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+      WITH CHECK ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'waves' AND policyname = 'employer read own waves') THEN
+    CREATE POLICY "employer read own waves" ON public.waves
+      FOR SELECT TO authenticated
+      USING (
+        EXISTS (
+          SELECT 1 FROM public.employers e
+          WHERE e.id = waves.employer_id AND e.auth_user_id = auth.uid()
+        )
+      );
+  END IF;
+END $$;
 
 -- 3. Applications additions for Gate Pass, Check-in, and AI Reason
 ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS gate_pass_code text;
@@ -88,7 +92,7 @@ ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS candidate_confirmed_at 
 ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS checked_in_at timestamptz;
 ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS ai_reason text;
 
--- 4. Ambassadors & Referral Payouts tables (replaces localStorage)
+-- 4. Ambassadors & Referral Payouts tables
 CREATE TABLE IF NOT EXISTS public.ambassadors (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
@@ -103,11 +107,14 @@ CREATE TABLE IF NOT EXISTS public.ambassadors (
 GRANT ALL ON public.ambassadors TO service_role;
 ALTER TABLE public.ambassadors ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "admin manage ambassadors" ON public.ambassadors;
-CREATE POLICY "admin manage ambassadors" ON public.ambassadors
-  FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'));
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ambassadors' AND policyname = 'admin manage ambassadors') THEN
+    CREATE POLICY "admin manage ambassadors" ON public.ambassadors
+      FOR ALL TO authenticated
+      USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+      WITH CHECK ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS public.referral_payouts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -126,8 +133,11 @@ CREATE TABLE IF NOT EXISTS public.referral_payouts (
 GRANT ALL ON public.referral_payouts TO service_role;
 ALTER TABLE public.referral_payouts ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "admin manage referral_payouts" ON public.referral_payouts;
-CREATE POLICY "admin manage referral_payouts" ON public.referral_payouts
-  FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'));
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'referral_payouts' AND policyname = 'admin manage referral_payouts') THEN
+    CREATE POLICY "admin manage referral_payouts" ON public.referral_payouts
+      FOR ALL TO authenticated
+      USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+      WITH CHECK ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+  END IF;
+END $$;
