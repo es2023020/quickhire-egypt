@@ -1,6 +1,10 @@
 // Shared candidate scoring engine.
-// Kept outside the route files so serverless functions can import it: a Vercel function that
-// imports another file under /api is treated as a separate entrypoint and fails to start.
+//
+// It lives outside /api on purpose. A module under api/ is treated as a function entrypoint,
+// and one whose name starts with an underscore is left out of the deployed function bundle
+// altogether, so importing it from api/apply.ts and api/score.ts crashed both functions at
+// load time: the import resolved at build time and there was no file to load at runtime. From
+// src/lib the build traces it as an ordinary dependency of the two functions.
 
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";

@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import { evaluateCandidateWithModel } from "./_lib/scoring";
+import { evaluateCandidateWithModel } from "../src/lib/candidate-scoring";
 
 export const config = {
   runtime: "nodejs",
