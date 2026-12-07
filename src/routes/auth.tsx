@@ -57,6 +57,16 @@ function AuthPage() {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user) return;
+      const startedAt = localStorage.getItem("qh_admin_session");
+      const elapsed = startedAt ? Date.now() - new Date(startedAt).getTime() : Infinity;
+      if (!startedAt || Number.isNaN(elapsed) || elapsed >= 6 * 60 * 60 * 1000) {
+        await supabase.auth.signOut();
+        localStorage.removeItem("qh_admin");
+        localStorage.removeItem("qh_admin_email");
+        localStorage.removeItem("qh_admin_session");
+        return;
+      }
+
       let isAdmin = session.user.user_metadata?.role === "admin";
       if (!isAdmin) {
         const { data: roleRow } = await supabase
