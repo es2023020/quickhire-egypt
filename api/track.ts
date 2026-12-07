@@ -14,7 +14,7 @@ const SUPABASE_SERVICE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_SECRET_KEY ||
-  "sb_secret_1KEDnj4PfuQI1cFkEA6Sfg_y2h4IopE";
+  "";
 
 function normalizePhone(raw: string): string {
   const digits = (raw || "").replace(/[^0-9]/g, "");
