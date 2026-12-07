@@ -5,7 +5,7 @@ import {
   Building2, Users, CheckCircle2, Clock, Download, MapPin, Search,
   Sparkles, RefreshCw, Calendar, ShieldCheck, ArrowUpRight, DollarSign,
   Receipt, Check, X, Briefcase, Phone, Mail, Lock, LogOut, Plus,
-  AlertCircle, Loader2, Award,
+  AlertCircle, Loader2, Award, Settings, Copy, ExternalLink, ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QuickHireLogo } from "@/components/logo";
@@ -55,9 +55,15 @@ function EmployerPortalPage() {
 
   // Workspace state
   const [selectedCompany, setSelectedCompany] = useState<string>("all");
-  const [activeMainTab, setActiveMainTab] = useState<"pipeline" | "post_job" | "waves" | "billing">("pipeline");
+  const [activeMainTab, setActiveMainTab] = useState<"pipeline" | "post_job" | "waves" | "billing" | "settings">("pipeline");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // Company profile state (Settings tab)
+  const [profileCompany, setProfileCompany] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   // Post Job form state
   const [jobTitle, setJobTitle] = useState("");
@@ -206,19 +212,18 @@ function EmployerPortalPage() {
       return json;
     },
     onSuccess: (resData) => {
-      toast.success(resData.message || "Job published live!");
+      toast.success(resData.message || "Job is live");
       setJobTitle("");
       setJobSalary("");
       setJobSummary("");
       setJobVoicePrompt("");
       qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
-      setActiveMainTab("pipeline");
+      setActiveMainTab("post_job");
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to publish job"),
   });
 
-  const signoffPlacementsMutation = useMutation({
-    mutationFn: async (candidateIds: string[]) => {
+  const signoffPlacementsMutation = useMutation({    mutationFn: async (candidateIds: string[]) => {
       const res = await fetch("/api/employer", {
         method: "POST",
         headers: {
@@ -241,9 +246,62 @@ function EmployerPortalPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Sign-off failed"),
   });
 
+  const profileMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken}`,
+        },
+        body: JSON.stringify({
+          action: "update_employer_profile",
+          company_name: profileCompany,
+          contact_email: profileEmail,
+          hr_phone: profilePhone,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not save the company profile");
+      return json;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
+      toast.success("Company profile saved");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not save the company profile"),
+  });
+
+  const offerStatusMutation = useMutation({
+    mutationFn: async (params: { offerId: string; status: "active" | "on_hold" | "closed" }) => {
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken}`,
+        },
+        body: JSON.stringify({ action: "set_offer_status", offer_id: params.offerId, status: params.status }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not update the role");
+      return json;
+    },
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
+      toast.success(d.message || "Role updated");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not update the role"),
+  });
+
   const data = workspaceQuery.data;
   const isAdminActor = data?.actorRole === "admin";
-  const activeCompanyLabel = data?.employer?.company_name || (selectedCompany === "all" ? "All Partner Accounts" : selectedCompany);
+  const activeCompanyLabel =
+    data?.employer?.company_name ||
+    (isAdminActor
+      ? selectedCompany === "all"
+        ? "All Partner Accounts"
+        : selectedCompany
+      : "Your company");
   const dynamicCompanies: string[] = data?.companies || [];
   const metrics = data?.metrics || {
     totalCandidates: 0,
@@ -259,6 +317,28 @@ function EmployerPortalPage() {
   const waves: string[] = data?.waves || [];
   const placements: any[] = data?.placements || [];
   const offers: any[] = data?.offers || [];
+
+  useEffect(() => {
+    const emp = data?.employer;
+    if (emp && !profileLoaded) {
+      setProfileCompany(emp.company_name || "");
+      setProfileEmail(emp.contact_email || "");
+      setProfilePhone(emp.hr_phone || "");
+      setProfileLoaded(true);
+    }
+  }, [data?.employer, profileLoaded]);
+
+  const liveRoles = offers.filter((o) => o.status === "active" || o.status === "on_hold");
+  const applicantsForOffer = (offerId: string) =>
+    candidates.filter((c) => c.offer_id === offerId).length;
+  const roleStatusLabel = (status: string) =>
+    status === "closed" ? "Closed" : status === "on_hold" ? "On hold" : "Live";
+  const roleStatusClass = (status: string) =>
+    status === "closed"
+      ? "bg-zinc-500/15 text-zinc-300 border-zinc-500/30"
+      : status === "on_hold"
+        ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+        : "bg-primary/15 text-primary border-primary/30";
 
   const filteredCandidates = useMemo(() => {
     return candidates.filter((c) => {
@@ -303,6 +383,16 @@ function EmployerPortalPage() {
   }
 
   const previewFee = calculateFixedPlacementFee(jobTitle, jobLanguage);
+
+  async function copyRoleLink(slug: string) {
+    const url = `${window.location.origin}/offers/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Apply link copied. Send it to candidates or post it in your hiring group.");
+    } catch {
+      toast.message("Copy this apply link", { description: url });
+    }
+  }
 
   // ── Unauthenticated / Employer Login + Transparent Fixed Fee Schedule ──
   if (!authReady) {
@@ -555,9 +645,10 @@ function EmployerPortalPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto">
           {[
             { key: "pipeline", label: `Candidate Pipeline (${metrics.totalCandidates})`, icon: Users },
-            { key: "post_job", label: `Post a Job (${offers.length} Active)`, icon: Plus },
+            { key: "post_job", label: `Roles & Post a Job (${liveRoles.length} live)`, icon: Plus },
             { key: "waves", label: `Interview Waves (${waves.length})`, icon: Calendar },
             { key: "billing", label: `Fixed-Fee Billing (${metrics.totalPlacementsCount})`, icon: Receipt },
+            { key: "settings", label: "Company Settings", icon: Settings },
           ].map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -622,12 +713,81 @@ function EmployerPortalPage() {
             </div>
 
             {filteredCandidates.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-surface-1 p-12 text-center space-y-3">
+              <div className="rounded-2xl border border-white/10 bg-surface-1 p-10 text-center space-y-4">
                 <Users className="size-10 mx-auto text-muted-foreground/40" />
-                <h3 className="font-display text-lg font-bold text-white">No candidates in this view yet</h3>
-                <p className="text-xs text-muted-foreground">
-                  Candidates who apply to your active job offers will appear here immediately with voice notes and AI scores.
-                </p>
+                {liveRoles.length === 0 ? (
+                  <>
+                    <h3 className="font-display text-lg font-bold text-white">
+                      Your pipeline is empty because you have no live role yet
+                    </h3>
+                    <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
+                      Candidates can only apply to a role you have published. Post your first role (title, language,
+                      salary and location), then share its apply link. Every application lands here within seconds with
+                      the candidate&apos;s name, phone, AI screening score, their voice note and their CV.
+                    </p>
+                    <button
+                      onClick={() => setActiveMainTab("post_job")}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
+                    >
+                      <Plus className="size-3.5" /> Post your first role
+                    </button>
+                  </>
+                ) : candidates.length === 0 ? (
+                  <>
+                    <h3 className="font-display text-lg font-bold text-white">No one has applied yet</h3>
+                    <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
+                      Your role is live on the QuickHire job board. Applications appear here automatically, newest
+                      first, each with the candidate&apos;s voice note, AI screening score and CV. To speed it up, share
+                      the apply link directly:
+                    </p>
+                    <div className="mx-auto max-w-xl space-y-2">
+                      {liveRoles.slice(0, 4).map((role) => (
+                        <div
+                          key={role.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-surface-2 px-3 py-2 text-left"
+                        >
+                          <span className="text-xs font-semibold text-white truncate max-w-[45%]">{role.title}</span>
+                          <span className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => copyRoleLink(role.slug)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-1 px-2 py-1 text-[11px] font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                            >
+                              <Copy className="size-3" /> Copy apply link
+                            </button>
+                            <Link
+                              to="/offers/$slug"
+                              params={{ slug: role.slug }}
+                              target="_blank"
+                              className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] font-bold text-primary"
+                            >
+                              View listing <ExternalLink className="size-3" />
+                            </Link>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Nothing to chase on our side: applications are never filtered out of this view.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="font-display text-lg font-bold text-white">No candidates match this view</h3>
+                    <p className="text-xs text-muted-foreground">
+                      You have {candidates.length} applicant{candidates.length === 1 ? "" : "s"} in total. Clear the
+                      search box or set the status filter back to All Statuses to see them.
+                    </p>
+                    <button
+                      onClick={() => {
+                        setSearch("");
+                        setStatusFilter("all");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  </>
+                )}
               </div>
             ) : (
               <div className="grid gap-4">
@@ -659,12 +819,18 @@ function EmployerPortalPage() {
                         <span className="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-zinc-200">
                           Eng: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
                         </span>
-                        <button
-                          onClick={() => openDocumentSafely(candidate.cv_data || candidate.cv_path, candidate.full_name)}
-                          className="rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
-                        >
-                          View CV
-                        </button>
+                        {candidate.cv_data || candidate.cv_path ? (
+                          <button
+                            onClick={() => openDocumentSafely(candidate.cv_data || candidate.cv_path, candidate.full_name)}
+                            className="rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                          >
+                            View CV
+                          </button>
+                        ) : (
+                          <span className="rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs text-muted-foreground">
+                            No CV attached
+                          </span>
+                        )}
                         <Link
                           to="/c/$id"
                           params={{ id: candidate.id }}
@@ -750,6 +916,7 @@ function EmployerPortalPage() {
 
         {/* TAB 2: POST A JOB + STATED FIXED FEE */}
         {activeMainTab === "post_job" && (
+          <div className="space-y-6">
           <div className="grid gap-8 lg:grid-cols-12">
             <form
               onSubmit={(e) => {
@@ -893,14 +1060,118 @@ function EmployerPortalPage() {
               </div>
             </div>
           </div>
+
+          {/* The employer's own roles: what is live, how many applied, and how to close one */}
+          <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-4 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl font-bold text-white">Your roles</h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {offers.length === 0
+                    ? "You have not published a role yet."
+                    : `${liveRoles.length} live, ${offers.length - liveRoles.length} closed. Applicants per role are shown next to it.`}
+                </p>
+              </div>
+              {offers.length > 0 && (
+                <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary">
+                  {metrics.totalCandidates} applicant{metrics.totalCandidates === 1 ? "" : "s"} in total
+                </span>
+              )}
+            </div>
+
+            {offers.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-surface-2 p-8 text-center space-y-2">
+                <Briefcase className="size-9 mx-auto text-muted-foreground/40" />
+                <p className="text-sm font-bold text-white">Publish your first role above</p>
+                <p className="text-xs text-muted-foreground max-w-lg mx-auto leading-relaxed">
+                  Fill in the title, language, salary and location, then press Publish Job Live. The role goes on the
+                  QuickHire board immediately with your voice-note prompt, and the apply link appears here so you can
+                  share it directly.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {offers.map((role) => (
+                  <div
+                    key={role.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-surface-2 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-sm font-bold text-white truncate">{role.title}</span>
+                        <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase", roleStatusClass(role.status))}>
+                          {roleStatusLabel(role.status)}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <span>{role.language || "English"}</span>
+                        <span>·</span>
+                        <span>{role.salary_text}</span>
+                        <span>·</span>
+                        <span>{role.location}</span>
+                        <span>·</span>
+                        <span className="text-zinc-300">
+                          {applicantsForOffer(role.id)} applicant{applicantsForOffer(role.id) === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => copyRoleLink(role.slug)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-1 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                      >
+                        <Copy className="size-3" /> Copy apply link
+                      </button>
+                      {role.status !== "closed" && (
+                        <Link
+                          to="/offers/$slug"
+                          params={{ slug: role.slug }}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[11px] font-bold text-primary"
+                        >
+                          View listing <ExternalLink className="size-3" />
+                        </Link>
+                      )}
+                      <button
+                        onClick={() =>
+                          offerStatusMutation.mutate({
+                            offerId: role.id,
+                            status: role.status === "closed" ? "active" : "closed",
+                          })
+                        }
+                        disabled={offerStatusMutation.isPending}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-1 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-60"
+                      >
+                        {role.status === "closed" ? "Reopen role" : "Close role"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          </div>
         )}
 
         {/* TAB 3: WAVES */}
         {activeMainTab === "waves" && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {waves.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-white/10 bg-surface-1 p-12 text-center text-sm text-muted-foreground">
-                No interview waves scheduled for this account yet.
+              <div className="col-span-full rounded-2xl border border-white/10 bg-surface-1 p-10 text-center space-y-4">
+                <Calendar className="size-10 mx-auto text-muted-foreground/40" />
+                <h3 className="font-display text-lg font-bold text-white">No interview wave yet</h3>
+                <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
+                  A wave is one interview day: a batch of your candidates booked into the same date, time and site, each
+                  with a check-in pass and transport details. A wave appears here once QuickHire books candidates for
+                  you. Until then, work the Candidate Pipeline: listen to the voice notes and mark the people you want to
+                  interview.
+                </p>
+                <button
+                  onClick={() => setActiveMainTab("pipeline")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                >
+                  <Users className="size-3.5" /> Go to the pipeline
+                </button>
               </div>
             ) : (
               waves.map((waveTag) => {
@@ -934,6 +1205,29 @@ function EmployerPortalPage() {
         {/* TAB 4: BILLING */}
         {activeMainTab === "billing" && (
           <div className="space-y-4">
+            <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-primary" />
+                <h3 className="font-display text-sm font-bold text-white">What you will be charged</h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                One fixed fee per hire, by the language of the role. Zero upfront: no charge to post, screen, send voice
+                notes or interview. A fee is raised only when you mark someone as Hired, and it is invoiced only after you
+                sign it off below.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {FIXED_FEE_SCHEDULE.map((tier) => (
+                  <div key={tier.id} className="rounded-xl border border-white/10 bg-surface-2 p-3 space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-primary">{tier.languages}</div>
+                    <div className="font-display text-lg font-extrabold text-white">
+                      {tier.feeEgp.toLocaleString()} <span className="text-[11px] font-semibold text-zinc-400">EGP / hire</span>
+                    </div>
+                    <div className="text-[10px] text-emerald-400">{tier.guaranteeDays}-day free replacement</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5">
               <div>
                 <h3 className="font-display text-lg font-bold text-white">Fixed-Fee Placements Statement</h3>
@@ -963,8 +1257,7 @@ function EmployerPortalPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-surface-1 overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="rounded-2xl border border-white/10 bg-surface-1 overflow-x-auto">              <table className="w-full text-left text-xs">
                 <thead className="border-b border-white/10 text-muted-foreground uppercase">
                   <tr>
                     <th className="px-4 py-3">Candidate</th>
@@ -982,19 +1275,144 @@ function EmployerPortalPage() {
                       <td className="px-4 py-3 text-zinc-400">{p.feeTier}</td>
                       <td className="px-4 py-3 font-mono font-bold text-primary">{p.placementFeeEgp.toLocaleString()} EGP</td>
                       <td className="px-4 py-3">
-                        <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase", p.billingStatus === "approved" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300")}>
-                          {p.billingStatus}
+                        <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase", p.billingStatus === "approved" || p.billingStatus === "invoiced" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300")}>
+                          {p.billingStatus === "approved"
+                            ? "Signed off"
+                            : p.billingStatus === "invoiced"
+                              ? "Invoiced"
+                              : p.billingStatus === "pending_signoff"
+                                ? "Pending sign-off"
+                                : p.billingStatus}
                         </span>
                       </td>
                     </tr>
                   ))}
                   {placements.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No hired placements recorded yet.</td>
+                      <td colSpan={5} className="px-4 py-10 text-center">
+                        <div className="mx-auto max-w-2xl space-y-3">
+                          <Receipt className="size-9 mx-auto text-muted-foreground/40" />
+                          <p className="text-sm font-bold text-white">Nothing to bill yet, and nothing owed</p>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Posting, screening, voice notes and interviews are free. A fixed fee appears here only when you
+                            mark a candidate as Hired in the pipeline, and it is charged only after you sign it off on
+                            this page. Each row will show the candidate, the role, the fee tier and the exact EGP amount.
+                          </p>
+                        </div>
+                      </td>
                     </tr>
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+        {/* TAB 5: COMPANY SETTINGS */}
+        {activeMainTab === "settings" && (
+          <div className="grid gap-6 lg:grid-cols-12">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                profileMutation.mutate();
+              }}
+              className="lg:col-span-7 rounded-3xl border border-white/10 bg-surface-1 p-7 space-y-5 shadow-xl"
+            >
+              <div>
+                <h2 className="font-display text-xl font-bold text-white">Company profile</h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  This is the name candidates see on your roles, and the contact we use for your placements.
+                </p>
+              </div>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Company name</span>
+                <input
+                  value={profileCompany}
+                  onChange={(e) => setProfileCompany(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">HR contact email</span>
+                <input
+                  type="email"
+                  value={profileEmail}
+                  onChange={(e) => setProfileEmail(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">HR WhatsApp phone</span>
+                <input
+                  type="tel"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-sm text-white outline-none focus:border-primary"
+                />
+              </label>
+
+              <button
+                type="submit"
+                disabled={profileMutation.isPending}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-black hover:bg-[#c2ff47] cursor-pointer disabled:opacity-60"
+              >
+                {profileMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+                Save company profile
+              </button>
+              <p className="text-[11px] text-muted-foreground">
+                Changing the company name also renames it on the roles you have already posted.
+              </p>
+            </form>
+
+            <div className="lg:col-span-5 space-y-4">
+              <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-3">
+                <h3 className="font-display text-sm font-bold text-white">Sign-in</h3>
+                <p className="text-xs text-zinc-300 break-all">{userEmail}</p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Your company account is the only way into this workspace. Anyone with this login sees every candidate
+                  in your pipeline, including CVs and voice notes, so keep it with HR only.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+                >
+                  <LogOut className="size-3.5" /> Sign out
+                </button>
+              </div>
+
+              <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-2">
+                <h3 className="font-display text-sm font-bold text-white">What this account costs</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  0 EGP to register, post roles, screen, or interview. You pay a fixed fee per hire, by role language, and
+                  only after you mark someone hired and sign it off.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveMainTab("billing")}
+                  className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                >
+                  Open the fee schedule →
+                </button>
+              </div>
+
+              <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-2">
+                <h3 className="font-display text-sm font-bold text-white">Need something changed?</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Password resets, extra seats and account merges are handled by QuickHire directly. Message us on
+                  WhatsApp and we will do it for you.
+                </p>
+                <a
+                  href="https://wa.me/201029324783"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                >
+                  +20 102 932 4783 <ExternalLink className="size-3" />
+                </a>
+              </div>
             </div>
           </div>
         )}

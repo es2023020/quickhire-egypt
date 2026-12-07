@@ -40,6 +40,28 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// Escape PostgREST LIKE wildcards so a company name can never widen its own filter.
+function likeLiteral(text: string): string {
+  return (text || "").replace(/[\\%_]/g, (m) => `\\${m}`);
+}
+
+/**
+ * Every offer that belongs to one employer: linked by employer_id, plus the
+ * legacy rows that only carry the company name. Two plain queries, merged here,
+ * so a company name containing a comma or a bracket can never break the filter.
+ */
+async function fetchEmployerOffers(supabase: any, employer: { id: string; company_name: string }) {
+  const [byId, byName] = await Promise.all([
+    supabase.from("offers").select("*").eq("employer_id", employer.id),
+    supabase.from("offers").select("*").ilike("company", likeLiteral(employer.company_name)),
+  ]);
+  const merged = new Map<string, any>();
+  [...(byId.data ?? []), ...(byName.data ?? [])].forEach((o: any) => merged.set(o.id, o));
+  return Array.from(merged.values()).sort((a: any, b: any) =>
+    String(b.created_at || "").localeCompare(String(a.created_at || ""))
+  );
+}
+
 async function resolveAuthenticatedActor(req: any, supabase: any) {
   const authHeader = req.headers?.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -108,6 +130,20 @@ export default async function handler(req: any, res: any) {
         const cleanEmail = email.trim().toLowerCase();
 
         // Create auth user
+        // A company profile that already has an owner must never be re-claimed by a
+        // second registration: that would hand one employer another's candidates.
+        const { data: existingEmp } = await supabase
+          .from("employers")
+          .select("*")
+          .ilike("company_name", likeLiteral(cleanCompany))
+          .maybeSingle();
+
+        if (existingEmp?.auth_user_id) {
+          return res.status(409).json({
+            error: `"${cleanCompany}" already has an employer account on QuickHire. Sign in with that account, or register under a different company name.`,
+          });
+        }
+
         const { data: createdUser, error: authErr } = await supabase.auth.admin.createUser({
           email: cleanEmail,
           password,
@@ -119,16 +155,14 @@ export default async function handler(req: any, res: any) {
         });
 
         if (authErr || !createdUser.user) {
-          return res.status(400).json({ error: authErr?.message || "Failed to create employer account." });
+          const message = /already\s+(registered|exists)/i.test(authErr?.message || "")
+            ? "An account with this email already exists. Use Sign In instead."
+            : authErr?.message || "Failed to create employer account.";
+          return res.status(400).json({ error: message });
         }
 
         // Upsert employer record and link to any existing offers matching company_name
         const slug = slugify(cleanCompany) || `emp-${Date.now()}`;
-        const { data: existingEmp } = await supabase
-          .from("employers")
-          .select("*")
-          .ilike("company_name", cleanCompany)
-          .maybeSingle();
 
         let employerRecord = existingEmp;
         if (existingEmp) {
@@ -165,7 +199,7 @@ export default async function handler(req: any, res: any) {
           await supabase
             .from("offers")
             .update({ employer_id: employerRecord.id })
-            .ilike("company", cleanCompany)
+            .ilike("company", likeLiteral(cleanCompany))
             .is("employer_id", null);
         }
 
@@ -194,24 +228,33 @@ export default async function handler(req: any, res: any) {
     try {
       const requestedCompany = ((req.query.company as string) || "all").trim();
 
-      // Dynamic list of companies from offers for admin switcher
-      const { data: allOfferCompanies } = await supabase.from("offers").select("company");
-      const companies = Array.from(
-        new Set((allOfferCompanies ?? []).map((o: { company: string }) => o.company).filter(Boolean))
-      ).sort();
-
-      // Fetch offers scoped strictly by employer_id / company_name (for employers) or optional filter (for admins)
-      let offersQuery = supabase.from("offers").select("*");
-      if (!actor.isAdmin && actor.employer) {
-        offersQuery = offersQuery.or(
-          `employer_id.eq.${actor.employer.id},company.ilike.${actor.employer.company_name}`
-        );
-      } else if (actor.isAdmin && requestedCompany.toLowerCase() !== "all" && requestedCompany) {
-        offersQuery = offersQuery.ilike("company", `%${requestedCompany}%`);
+      // Admin-only company switcher. An employer never sees the other companies on the platform.
+      let companies: string[] = [];
+      if (actor.isAdmin) {
+        const { data: allOfferCompanies } = await supabase.from("offers").select("company");
+        companies = Array.from(
+          new Set((allOfferCompanies ?? []).map((o: { company: string }) => o.company).filter(Boolean))
+        ).sort();
       }
 
-      const { data: offersData } = await offersQuery.order("created_at", { ascending: false });
-      const offers = offersData ?? [];
+      // Fetch offers scoped strictly by employer_id / company_name (for employers) or optional filter (for admins)
+      let offers: any[] = [];
+      if (!actor.isAdmin && actor.employer) {
+        offers = await fetchEmployerOffers(supabase, actor.employer);
+      } else if (actor.isAdmin && requestedCompany.toLowerCase() !== "all" && requestedCompany) {
+        const { data: offersData } = await supabase
+          .from("offers")
+          .select("*")
+          .ilike("company", `%${requestedCompany}%`)
+          .order("created_at", { ascending: false });
+        offers = offersData ?? [];
+      } else {
+        const { data: offersData } = await supabase
+          .from("offers")
+          .select("*")
+          .order("created_at", { ascending: false });
+        offers = offersData ?? [];
+      }
       const scopedOfferIds = offers.map((o: { id: string }) => o.id);
 
       let allCandidates: any[] = [];
@@ -411,7 +454,95 @@ export default async function handler(req: any, res: any) {
           ok: true,
           offer: newOffer,
           feeInfo,
-          message: `Job "${title.trim()}" published live! Fixed fee upon hire: ${feeInfo.fee.toLocaleString()} EGP.`,
+          publicPath: `/offers/${newOffer.slug}`,
+          message: `Job "${title.trim()}" is live. Fixed fee upon hire: ${feeInfo.fee.toLocaleString()} EGP.`,
+        });
+      }
+
+      // Action 4: Update the employer's own company profile
+      if (action === "update_employer_profile") {
+        if (!actor.employer) {
+          return res.status(403).json({ error: "Only an employer account can update a company profile." });
+        }
+        const patch: Record<string, string | null> = {};
+        if (typeof body.company_name === "string" && body.company_name.trim()) {
+          patch.company_name = body.company_name.trim();
+        }
+        if (typeof body.contact_email === "string" && body.contact_email.trim()) {
+          patch.contact_email = body.contact_email.trim().toLowerCase();
+        }
+        if (typeof body.hr_phone === "string") {
+          patch.hr_phone = body.hr_phone.trim() || null;
+        }
+        if (Object.keys(patch).length === 0) {
+          return res.status(400).json({ error: "Nothing to update." });
+        }
+
+        const { data: updated, error } = await supabase
+          .from("employers")
+          .update(patch)
+          .eq("id", actor.employer.id)
+          .select()
+          .maybeSingle();
+
+        if (error) {
+          const duplicate = /duplicate key|unique/i.test(error.message || "");
+          return res.status(duplicate ? 409 : 500).json({
+            error: duplicate
+              ? "Another employer already uses that company name."
+              : error.message,
+          });
+        }
+
+        // Keep the company name on this employer's roles in step with the profile.
+        if (patch.company_name && patch.company_name !== actor.employer.company_name) {
+          await supabase
+            .from("offers")
+            .update({ company: patch.company_name })
+            .eq("employer_id", actor.employer.id);
+        }
+
+        return res.status(200).json({ ok: true, employer: updated, message: "Company profile updated." });
+      }
+
+      // Action 5: Open or close one of the employer's own roles
+      if (action === "set_offer_status") {
+        const offerId = body.offer_id as string;
+        const nextStatus = body.status as string;
+        const allowedStatuses = ["active", "on_hold", "closed"];
+        if (!offerId || !allowedStatuses.includes(nextStatus)) {
+          return res.status(400).json({ error: "offer_id and a status of active, on_hold or closed are required." });
+        }
+        if (!actor.isAdmin) {
+          if (!actor.employer) {
+            return res.status(403).json({ error: "Only an employer account can change a role." });
+          }
+          const ownOffers = await fetchEmployerOffers(supabase, actor.employer);
+          if (!ownOffers.some((o: { id: string }) => o.id === offerId)) {
+            return res.status(403).json({ error: "That role does not belong to your company." });
+          }
+        }
+
+        const { data: updatedOffer, error } = await supabase
+          .from("offers")
+          .update({ status: nextStatus, updated_at: new Date().toISOString() })
+          .eq("id", offerId)
+          .select()
+          .maybeSingle();
+
+        if (error) {
+          return res.status(500).json({ error: error.message });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          offer: updatedOffer,
+          message:
+            nextStatus === "closed"
+              ? "Role closed. It is no longer on the public job board; candidates who already applied stay in your pipeline."
+              : nextStatus === "on_hold"
+                ? "Role paused. It stays on the board marked as on hold."
+                : "Role is live again.",
         });
       }
 
@@ -419,11 +550,8 @@ export default async function handler(req: any, res: any) {
       const verifyOwnership = async (candidateIds: string[]) => {
         if (actor.isAdmin) return true;
         if (!actor.employer) return false;
-        const { data: empOffers } = await supabase
-          .from("offers")
-          .select("id")
-          .or(`employer_id.eq.${actor.employer.id},company.ilike.${actor.employer.company_name}`);
-        const allowedOfferIds = new Set((empOffers ?? []).map((o: { id: string }) => o.id));
+        const empOffers = await fetchEmployerOffers(supabase, actor.employer);
+        const allowedOfferIds = new Set(empOffers.map((o: { id: string }) => o.id));
         const { data: targetApps } = await supabase
           .from("applications")
           .select("id, offer_id")

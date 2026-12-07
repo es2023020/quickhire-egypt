@@ -1,7 +1,6 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import { evaluateCandidateWithModel } from "./score";
+import { evaluateCandidateWithModel } from "./_lib/scoring";
 
 export const config = {
   runtime: "nodejs",
@@ -49,7 +48,8 @@ function generateGatePassCode(): string {
   return `QH-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export default async function handler(req: any, res: any) {
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
@@ -65,6 +65,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed. Use POST." });
+  }
+
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("[QuickHire Apply] SUPABASE_SERVICE_ROLE_KEY is not set on the server.");
+    return res.status(500).json({ error: "Applications are temporarily unavailable. Please try again shortly." });
   }
 
   try {
