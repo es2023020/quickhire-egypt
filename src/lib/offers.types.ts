@@ -21,7 +21,7 @@ export type Offer = {
   created_at: string;
 };
 
-export type OfferWithPhone = Offer & { hr_phone: string | null };
+export type OfferWithPhone = Offer & { hr_phone?: string | null };
 
 export type Application = {
   id: string;

@@ -4,8 +4,39 @@ import { BUILT_IN_OFFERS } from "./data";
 
 // ─── Company / Location anonymisation helpers ───────────────────────────────
 
+// Listing copy is stored with neutral labels already applied. These values are
+// returned untouched so a re-scrub cannot turn one neutral label into another.
+const NEUTRAL_COMPANY_LABELS = [
+  "Leading Global Bank",
+  "Major Telecom Multinational",
+  "Top BPO Multinational",
+  "Leading Fintech Company",
+  "Leading German Tech Company",
+  "Global Outsourcing Leader",
+  "Confidential Company",
+];
+
+const NEUTRAL_LOCATION_LABELS = [
+  "Giza – Smart Village",
+  "Cairo – Maadi",
+  "Cairo – Maadi or Giza – Smart Village",
+  "Cairo – New Cairo",
+  "Cairo – Nasr City",
+  "Cairo – Shobra",
+  "Cairo – Heliopolis",
+  "Giza – 6th of October",
+  "Giza – Sheikh Zayed",
+  "Alexandria",
+  "Work From Home",
+  "Egypt (Remote)",
+  "Cairo",
+  "Egypt",
+];
+
 function anonymizeCompany(company: string): string {
-  const c = company.toLowerCase().trim();
+  const trimmed = company.trim();
+  if (NEUTRAL_COMPANY_LABELS.includes(trimmed)) return trimmed;
+  const c = trimmed.toLowerCase();
   if (c.includes("hsbc") || c.includes("bank")) return "Leading Global Bank";
   if (c.includes("vodafone") || c.includes("e&") || c.includes("telecom") || c.includes("orange") || c.includes("etisalat")) return "Major Telecom Multinational";
   if (
@@ -31,7 +62,9 @@ function anonymizeCompany(company: string): string {
 
 function anonymizeLocation(loc: string): string {
   if (!loc) return "Egypt";
-  const l = loc.toLowerCase();
+  const trimmed = loc.trim();
+  if (NEUTRAL_LOCATION_LABELS.includes(trimmed)) return trimmed;
+  const l = trimmed.toLowerCase();
   if (l.includes("smart village")) return "Giza – Smart Village";
   if (l.includes("maadi")) return "Cairo – Maadi";
   if (l.includes("new cairo") || l.includes("5th settlement") || l.includes("plaza") || l.includes("katamya") || l.includes("kattameya") || l.includes("tagamoa")) return "Cairo – New Cairo";
@@ -232,7 +265,7 @@ export async function upsertOffer({ data }: {
       requirements: data.requirements ?? [],
       benefits: data.benefits ?? [],
       form_schema: data.form_schema ?? {},
-      hr_phone: data.hr_phone ?? "+201029324783",
+      hr_phone: data.hr_phone ?? null,
       status: data.status ?? "active",
       featured: data.featured ?? false,
     })

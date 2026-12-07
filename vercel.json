@@ -1,22 +1,525 @@
 {
+  "redirects": [
+    {
+      "source": "/offers/english-speaking-customer-care-representative-hsbc-bank-1",
+      "destination": "/offers/customer-care-representative-english",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-hsbc-bank-1/apply",
+      "destination": "/offers/customer-care-representative-english/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-teleperformance-1",
+      "destination": "/offers/customer-care-representative-english-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-teleperformance-1/apply",
+      "destination": "/offers/customer-care-representative-english-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-speaking-customer-care-representative-teleperformance-2",
+      "destination": "/offers/customer-care-representative-german",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-speaking-customer-care-representative-teleperformance-2/apply",
+      "destination": "/offers/customer-care-representative-german/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/italian-speaking-customer-care-representative-teleperformance-3",
+      "destination": "/offers/customer-care-representative-italian",
+      "permanent": true
+    },
+    {
+      "source": "/offers/italian-speaking-customer-care-representative-teleperformance-3/apply",
+      "destination": "/offers/customer-care-representative-italian/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-speaking-customer-care-representative-teleperformance-4",
+      "destination": "/offers/customer-care-representative-spanish",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-speaking-customer-care-representative-teleperformance-4/apply",
+      "destination": "/offers/customer-care-representative-spanish/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-speaking-customer-care-representative-teleperformance-5",
+      "destination": "/offers/customer-care-representative-french",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-speaking-customer-care-representative-teleperformance-5/apply",
+      "destination": "/offers/customer-care-representative-french/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-speaking-customer-care-representative-teleperformance-6",
+      "destination": "/offers/customer-care-representative-dutch",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-speaking-customer-care-representative-teleperformance-6/apply",
+      "destination": "/offers/customer-care-representative-dutch/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-eclerx-egypt-1",
+      "destination": "/offers/customer-care-executive-english-sales-and-upselling",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-eclerx-egypt-1/apply",
+      "destination": "/offers/customer-care-executive-english-sales-and-upselling/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-igt-1",
+      "destination": "/offers/customer-care-representative-english-3",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-igt-1/apply",
+      "destination": "/offers/customer-care-representative-english-3/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-speaking-customer-care-representative-igt-2",
+      "destination": "/offers/customer-care-representative-german-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-speaking-customer-care-representative-igt-2/apply",
+      "destination": "/offers/customer-care-representative-german-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/italian-speaking-customer-care-representative-igt-3",
+      "destination": "/offers/customer-care-representative-italian-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/italian-speaking-customer-care-representative-igt-3/apply",
+      "destination": "/offers/customer-care-representative-italian-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-speaking-customer-care-representative-igt-4",
+      "destination": "/offers/customer-care-representative-spanish-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-speaking-customer-care-representative-igt-4/apply",
+      "destination": "/offers/customer-care-representative-spanish-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-speaking-customer-care-representative-igt-5",
+      "destination": "/offers/customer-care-representative-french-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-speaking-customer-care-representative-igt-5/apply",
+      "destination": "/offers/customer-care-representative-french-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-speaking-customer-care-representative-igt-6",
+      "destination": "/offers/customer-care-representative-dutch-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-speaking-customer-care-representative-igt-6/apply",
+      "destination": "/offers/customer-care-representative-dutch-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/portuguese-speaking-customer-care-representative-igt-7",
+      "destination": "/offers/customer-care-representative-portuguese",
+      "permanent": true
+    },
+    {
+      "source": "/offers/portuguese-speaking-customer-care-representative-igt-7/apply",
+      "destination": "/offers/customer-care-representative-portuguese/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-online-interviews-speaking-customer-care-representative-alorica-1",
+      "destination": "/offers/customer-care-representative-spanish-online-interviews",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-online-interviews-speaking-customer-care-representative-alorica-1/apply",
+      "destination": "/offers/customer-care-representative-spanish-online-interviews/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-airline-us-market-travel-agent--alorica-2",
+      "destination": "/offers/travel-agent-english-us-airline-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-airline-us-market-travel-agent--alorica-2/apply",
+      "destination": "/offers/travel-agent-english-us-airline-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-airline-irish-speaking-customer-care-representative-alorica-3",
+      "destination": "/offers/customer-care-representative-english-airline-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-airline-irish-speaking-customer-care-representative-alorica-3/apply",
+      "destination": "/offers/customer-care-representative-english-airline-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-online-marketplace-us-market-speaking-customer-care-representative-alorica-4",
+      "destination": "/offers/customer-care-representative-english-online-marketplace-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-online-marketplace-us-market-speaking-customer-care-representative-alorica-4/apply",
+      "destination": "/offers/customer-care-representative-english-online-marketplace-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-medical-speaking-customer-care-representative-alorica-5",
+      "destination": "/offers/customer-care-representative-english-medical-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-medical-speaking-customer-care-representative-alorica-5/apply",
+      "destination": "/offers/customer-care-representative-english-medical-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-telesales-us-accounts-speaking-customer-care-representative-ttc-1",
+      "destination": "/offers/telesales-agent-english-us-accounts",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-telesales-us-accounts-speaking-customer-care-representative-ttc-1/apply",
+      "destination": "/offers/telesales-agent-english-us-accounts/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-account-online-interview-speaking-customer-care-representative-vxi-global-1",
+      "destination": "/offers/customer-care-representative-english-night-shifts",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-account-online-interview-speaking-customer-care-representative-vxi-global-1/apply",
+      "destination": "/offers/customer-care-representative-english-night-shifts/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-chat-and-emails-and-outbound-calls-speaking-customer-care-representative-innovative-work-solutions-1",
+      "destination": "/offers/back-office-representative-spanish-chat-email-and-outbound-calls",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-chat-and-emails-and-outbound-calls-speaking-customer-care-representative-innovative-work-solutions-1/apply",
+      "destination": "/offers/back-office-representative-spanish-chat-email-and-outbound-calls/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-chat-and-emails-and-outbound-calls-speaking-customer-care-representative-innovative-work-solutions-2",
+      "destination": "/offers/back-office-representative-english-chat-email-and-outbound-calls",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-chat-and-emails-and-outbound-calls-speaking-customer-care-representative-innovative-work-solutions-2/apply",
+      "destination": "/offers/back-office-representative-english-chat-email-and-outbound-calls/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-hotel-survey-specialist-usa-account--lts-1",
+      "destination": "/offers/hotel-survey-specialist-english-us-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-hotel-survey-specialist-usa-account--lts-1/apply",
+      "destination": "/offers/hotel-survey-specialist-english-us-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-monolingual-speaking-customer-care-representative-enable-outsourcing-1",
+      "destination": "/offers/customer-care-representative-dutch-3",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-monolingual-speaking-customer-care-representative-enable-outsourcing-1/apply",
+      "destination": "/offers/customer-care-representative-dutch-3/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-monolingual-speaking-customer-care-representative-enable-outsourcing-2",
+      "destination": "/offers/customer-care-representative-french-fixed-morning-shift",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-monolingual-speaking-customer-care-representative-enable-outsourcing-2/apply",
+      "destination": "/offers/customer-care-representative-french-fixed-morning-shift/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-monolingual-speaking-customer-care-representative-enable-outsourcing-3",
+      "destination": "/offers/customer-care-representative-german-fixed-morning-shift",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-monolingual-speaking-customer-care-representative-enable-outsourcing-3/apply",
+      "destination": "/offers/customer-care-representative-german-fixed-morning-shift/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/portuguese-monolingual-speaking-customer-care-representative-enable-outsourcing-4",
+      "destination": "/offers/customer-care-representative-portuguese-2",
+      "permanent": true
+    },
+    {
+      "source": "/offers/portuguese-monolingual-speaking-customer-care-representative-enable-outsourcing-4/apply",
+      "destination": "/offers/customer-care-representative-portuguese-2/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-monolingual-speaking-customer-care-representative-enable-outsourcing-5",
+      "destination": "/offers/customer-care-representative-spanish-3",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-monolingual-speaking-customer-care-representative-enable-outsourcing-5/apply",
+      "destination": "/offers/customer-care-representative-spanish-3/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-account-speaking-customer-care-representative-ttec-1",
+      "destination": "/offers/customer-care-representative-english-4",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-account-speaking-customer-care-representative-ttec-1/apply",
+      "destination": "/offers/customer-care-representative-english-4/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-account-bilingual-speaking-customer-care-representative-ttec-2",
+      "destination": "/offers/customer-care-representative-french-bilingual",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-account-bilingual-speaking-customer-care-representative-ttec-2/apply",
+      "destination": "/offers/customer-care-representative-french-bilingual/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-account-bilingual-speaking-customer-care-representative-ttec-3",
+      "destination": "/offers/customer-care-representative-german-bilingual",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-account-bilingual-speaking-customer-care-representative-ttec-3/apply",
+      "destination": "/offers/customer-care-representative-german-bilingual/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-account-bilingual-speaking-customer-care-representative-ttec-4",
+      "destination": "/offers/customer-care-representative-dutch-bilingual",
+      "permanent": true
+    },
+    {
+      "source": "/offers/dutch-account-bilingual-speaking-customer-care-representative-ttec-4/apply",
+      "destination": "/offers/customer-care-representative-dutch-bilingual/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-account-bilingual-speaking-customer-care-representative-ttec-5",
+      "destination": "/offers/customer-care-representative-spanish-bilingual",
+      "permanent": true
+    },
+    {
+      "source": "/offers/spanish-account-bilingual-speaking-customer-care-representative-ttec-5/apply",
+      "destination": "/offers/customer-care-representative-spanish-bilingual/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/italian-account-bilingual-speaking-customer-care-representative-ttec-6",
+      "destination": "/offers/customer-care-representative-italian-bilingual",
+      "permanent": true
+    },
+    {
+      "source": "/offers/italian-account-bilingual-speaking-customer-care-representative-ttec-6/apply",
+      "destination": "/offers/customer-care-representative-italian-bilingual/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-technical-support-sutherland-1",
+      "destination": "/offers/technical-support-representative-english",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-technical-support-sutherland-1/apply",
+      "destination": "/offers/technical-support-representative-english/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-retention-specialist-bmlg-sutherland-2",
+      "destination": "/offers/retention-specialist-english",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-retention-specialist-bmlg-sutherland-2/apply",
+      "destination": "/offers/retention-specialist-english/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/101-account-inbound-calls-speaking-customer-care-representative-e-egypt-1",
+      "destination": "/offers/customer-care-representative-english-inbound-calls",
+      "permanent": true
+    },
+    {
+      "source": "/offers/101-account-inbound-calls-speaking-customer-care-representative-e-egypt-1/apply",
+      "destination": "/offers/customer-care-representative-english-inbound-calls/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/ts-eng-account-outbound-calls-speaking-customer-care-representative-e-egypt-2",
+      "destination": "/offers/outbound-sales-representative-english",
+      "permanent": true
+    },
+    {
+      "source": "/offers/ts-eng-account-outbound-calls-speaking-customer-care-representative-e-egypt-2/apply",
+      "destination": "/offers/outbound-sales-representative-english/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/non-voice-chat-calls-outbound-speaking-customer-care-representative-e-egypt-3",
+      "destination": "/offers/customer-care-representative-english-chat-and-outbound-calls",
+      "permanent": true
+    },
+    {
+      "source": "/offers/non-voice-chat-calls-outbound-speaking-customer-care-representative-e-egypt-3/apply",
+      "destination": "/offers/customer-care-representative-english-chat-and-outbound-calls/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/retention-account-inbound-calls-speaking-customer-care-representative-e-egypt-4",
+      "destination": "/offers/retention-representative-english-inbound-calls",
+      "permanent": true
+    },
+    {
+      "source": "/offers/retention-account-inbound-calls-speaking-customer-care-representative-e-egypt-4/apply",
+      "destination": "/offers/retention-representative-english-inbound-calls/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/smb-intbound-calls-speaking-customer-care-representative-e-egypt-5",
+      "destination": "/offers/customer-care-representative-english-small-business-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/smb-intbound-calls-speaking-customer-care-representative-e-egypt-5/apply",
+      "destination": "/offers/customer-care-representative-english-small-business-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/e-money-speaking-customer-care-representative-e-egypt-6",
+      "destination": "/offers/customer-care-representative-english-mobile-wallet-account",
+      "permanent": true
+    },
+    {
+      "source": "/offers/e-money-speaking-customer-care-representative-e-egypt-6/apply",
+      "destination": "/offers/customer-care-representative-english-mobile-wallet-account/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-concentrix-1",
+      "destination": "/offers/customer-care-representative-english-5",
+      "permanent": true
+    },
+    {
+      "source": "/offers/english-speaking-customer-care-representative-concentrix-1/apply",
+      "destination": "/offers/customer-care-representative-english-5/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-speaking-customer-care-representative-concentrix-2",
+      "destination": "/offers/customer-care-representative-german-rotational-shifts",
+      "permanent": true
+    },
+    {
+      "source": "/offers/german-speaking-customer-care-representative-concentrix-2/apply",
+      "destination": "/offers/customer-care-representative-german-rotational-shifts/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-speaking-customer-care-representative-concentrix-3",
+      "destination": "/offers/customer-care-representative-french-rotational-shifts",
+      "permanent": true
+    },
+    {
+      "source": "/offers/french-speaking-customer-care-representative-concentrix-3/apply",
+      "destination": "/offers/customer-care-representative-french-rotational-shifts/apply",
+      "permanent": true
+    },
+    {
+      "source": "/offers/conditions-speaking-customer-care-representative-concentrix-4",
+      "destination": "/offers/customer-care-representative-english-remote",
+      "permanent": true
+    },
+    {
+      "source": "/offers/conditions-speaking-customer-care-representative-concentrix-4/apply",
+      "destination": "/offers/customer-care-representative-english-remote/apply",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]
