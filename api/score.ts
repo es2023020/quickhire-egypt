@@ -3,7 +3,7 @@ export const config = {
 };
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "google/gemini-2.5-flash";
+const DEFAULT_MODEL = "google/gemini-3.8-flash";
 
 export interface VoiceNoteInput {
   lang?: string;
@@ -285,8 +285,10 @@ ${voiceNoteDescriptions.length > 0 ? voiceNoteDescriptions.join("\n\n") : "No vo
       },
       body: JSON.stringify({
         model,
-        max_tokens: 450,
+        max_tokens: 1000,
         temperature: 0.1,
+        reasoning: { effort: "minimal" },
+        response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: contentPayload },
