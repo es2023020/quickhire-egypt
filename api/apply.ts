@@ -142,47 +142,75 @@ ${args.requiredLanguage}
 Listen to the attached recording and answer with the JSON object described in your instructions.`;
 
   if (args.model !== freeAudioModel() || !args.model) return { ok: false, error: "Free audio model is not configured.", retryable: false };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), free_REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(free_CHAT_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${args.apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://quickhire-egypt.vercel.app",
-        "X-Title": "QuickHire voice screening",
-      },
-      body: JSON.stringify({
-        model: args.model,
-        provider: {
-          only: ["google-vertex/global"],
-          order: ["google-vertex/global"],
-          allow_fallbacks: false,
-          max_price: { prompt: 0, completion: 0 },
+
+  const audioPart = {
+    type: "input_audio" as const,
+    input_audio: {
+      data: Buffer.from(args.bytes).toString("base64"),
+      format: args.format,
+    },
+  };
+
+  const send = async (withAudio: boolean, maxTokens: number) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), withAudio ? free_REQUEST_TIMEOUT_MS : 5_000);
+    try {
+      const res = await fetch(free_CHAT_ENDPOINT, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${args.apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://quickhire-egypt.vercel.app",
+          "X-Title": "QuickHire voice screening",
         },
-        response_format: { type: "json_object" },
-        temperature: 0.1,
-        max_tokens: 1200,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: userText },
-              {
-                type: "input_audio",
-                input_audio: {
-                  data: Buffer.from(args.bytes).toString("base64"),
-                  format: args.format,
-                },
-              },
-            ],
+        body: JSON.stringify({
+          model: args.model,
+          provider: {
+            only: ["google-vertex/global"],
+            order: ["google-vertex/global"],
+            allow_fallbacks: false,
+            max_price: { prompt: 0, completion: 0 },
           },
-        ],
-      }),
-      signal: controller.signal,
-    });
+          temperature: 0.1,
+          max_tokens: maxTokens,
+          messages: withAudio ? [
+            { role: "system", content: SYSTEM_PROMPT },
+            {
+              role: "user",
+              content: [{ type: "text", text: userText }, audioPart],
+            },
+          ] : [{ role: "user", content: "Reply with the single word ready." }],
+        }),
+        signal: controller.signal,
+      });
+      return { res, timer };
+    } catch (err) {
+      clearTimeout(timer);
+      throw err;
+    }
+  };
+
+  let mainTimer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // Attempt 1: the real request with the audio, and none of the optional
+    // routing or output constraints that can narrow the endpoint list to nothing.
+    const first = await send(true, 1200);
+    const res = first.res;
+    mainTimer = first.timer;
+
+    // A 404 means no endpoint matched. Re-asking the same pinned model without
+    // the audio separates "the route is closed" from "the audio part closed it",
+    // and the answer travels back in the error text so it is visible without
+    // reading logs.
+    let probeStatus: number | null = null;
+    if (res.status === 404) {
+      const probe = await send(false, 8).catch(() => null);
+      if (probe) {
+        probeStatus = probe.res.status;
+        clearTimeout(probe.timer);
+        void probe.res.body?.cancel().catch(() => {});
+      }
+    }
 
     if (!res.ok) {
       // Do not log the provider message or metadata. Either can echo candidate data.
@@ -193,10 +221,12 @@ Listen to the attached recording and answer with the JSON object described in yo
       console.error("[QuickHire free audio] provider error", {
         status: res.status,
         providerCode,
+        probeStatus,
         failure: res.status === 404 ? "no_matching_endpoint" : res.status === 429 ? "rate_limited" : "request_rejected",
       });
       const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
-      return { ok: false, error: `Listening failed (HTTP ${res.status}).`, retryable };
+      const detail = probeStatus === null ? "" : `, text-only probe HTTP ${probeStatus}`;
+      return { ok: false, error: `Listening failed (HTTP ${res.status}${detail}).`, retryable };
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -278,7 +308,7 @@ Listen to the attached recording and answer with the JSON object described in yo
       retryable: true,
     };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(mainTimer);
   }
 }
 
