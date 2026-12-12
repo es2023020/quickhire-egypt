@@ -45,11 +45,8 @@ function EmployerPortalPage() {
   const [authReady, setAuthReady] = useState(false);
 
   // Auth form state
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-  const [regCompany, setRegCompany] = useState("");
-  const [regPhone, setRegPhone] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
   // Workspace state
@@ -112,27 +109,6 @@ function EmployerPortalPage() {
     e.preventDefault();
     setAuthLoading(true);
     try {
-      if (authMode === "register") {
-        if (!regCompany.trim()) {
-          toast.error("Company name is required");
-          setAuthLoading(false);
-          return;
-        }
-        const regRes = await fetch("/api/employer", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "register_employer",
-            company_name: regCompany.trim(),
-            email: loginEmail.trim(),
-            password: loginPassword,
-            hr_phone: regPhone.trim() || null,
-          }),
-        });
-        const regData = await regRes.json();
-        if (!regRes.ok) throw new Error(regData.error || "Registration failed");
-      }
-
       const { data, error } = await supabase.auth.signInWithPassword({
         email: loginEmail.trim().toLowerCase(),
         password: loginPassword,
@@ -455,23 +431,8 @@ function EmployerPortalPage() {
                 <Lock className="size-4 text-primary" />
                 <h2 className="font-display text-xl font-bold text-white">Employer Portal</h2>
               </div>
-              <div className="flex rounded-xl border border-white/10 bg-surface-2 p-1 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setAuthMode("login")}
-                  className={cn("px-3 py-1 rounded-lg cursor-pointer transition-colors", authMode === "login" ? "bg-primary text-black font-bold" : "text-zinc-400")}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthMode("register")}
-                  className={cn("px-3 py-1 rounded-lg cursor-pointer transition-colors", authMode === "register" ? "bg-primary text-black font-bold" : "text-zinc-400")}
-                >
-                  New Company
-                </button>
-              </div>
             </div>
+            <p className="text-xs text-muted-foreground">New employer signups are temporarily closed. Existing accounts can still sign in.</p>
 
             {workspaceQuery.isError && (
               <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-center gap-2">
@@ -481,32 +442,6 @@ function EmployerPortalPage() {
             )}
 
             <form onSubmit={handleEmployerAuth} className="space-y-4">
-              {authMode === "register" && (
-                <>
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Company Name *</span>
-                    <input
-                      type="text"
-                      required
-                      value={regCompany}
-                      onChange={(e) => setRegCompany(e.target.value)}
-                      placeholder="e.g. Concentrix, Sutherland, EClerx Egypt"
-                      className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
-                    />
-                  </label>
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">HR WhatsApp Phone</span>
-                    <input
-                      type="tel"
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder="01012345678"
-                      className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
-                    />
-                  </label>
-                </>
-              )}
-
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Work Email *</span>
                 <input
@@ -538,7 +473,7 @@ function EmployerPortalPage() {
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-black hover:bg-[#c2ff47] transition-all cursor-pointer disabled:opacity-60"
               >
                 {authLoading && <Loader2 className="size-4 animate-spin" />}
-                <span>{authMode === "login" ? "Sign In to Employer Pipeline" : "Create Employer Account"}</span>
+                <span>Sign In to Employer Pipeline</span>
               </button>
             </form>
 

@@ -42,25 +42,12 @@ function slugify(text: string): string {
 }
 
 // Escape PostgREST LIKE wildcards so a company name can never widen its own filter.
-function likeLiteral(text: string): string {
-  return (text || "").replace(/[\\%_]/g, (m) => `\\${m}`);
-}
-
-/**
- * Every offer that belongs to one employer: linked by employer_id, plus the
- * legacy rows that only carry the company name. Two plain queries, merged here,
- * so a company name containing a comma or a bracket can never break the filter.
- */
-async function fetchEmployerOffers(supabase: any, employer: { id: string; company_name: string }) {
-  const [byId, byName] = await Promise.all([
-    supabase.from("offers").select("*").eq("employer_id", employer.id),
-    supabase.from("offers").select("*").ilike("company", likeLiteral(employer.company_name)),
-  ]);
-  const merged = new Map<string, any>();
-  [...(byId.data ?? []), ...(byName.data ?? [])].forEach((o: any) => merged.set(o.id, o));
-  return Array.from(merged.values()).sort((a: any, b: any) =>
-    String(b.created_at || "").localeCompare(String(a.created_at || ""))
-  );
+// A display name never establishes ownership of a job or its candidates.
+async function fetchEmployerOffers(supabase: any, employer: { id: string }) {
+  const { data, error } = await supabase.from("offers").select("*")
+    .eq("employer_id", employer.id).order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
 }
 
 // Only sign object keys already attached to an authorized candidate record.
@@ -136,101 +123,10 @@ export default async function handler(req: any, res: any) {
     auth: { persistSession: false },
   });
 
-  // Public Employer Registration (creates Supabase Auth user + employers row)
   if (req.method === "POST") {
-    const rawBody = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    if (rawBody?.action === "register_employer") {
-      try {
-        const { company_name, email, password, hr_phone } = rawBody;
-        if (!company_name?.trim() || !email?.trim() || !password || password.length < 6) {
-          return res.status(400).json({ error: "Company name, email, and a password (min 6 chars) are required." });
-        }
-
-        const cleanCompany = company_name.trim();
-        const cleanEmail = email.trim().toLowerCase();
-
-        // Create auth user
-        // A company profile that already has an owner must never be re-claimed by a
-        // second registration: that would hand one employer another's candidates.
-        const { data: existingEmp } = await supabase
-          .from("employers")
-          .select("*")
-          .ilike("company_name", likeLiteral(cleanCompany))
-          .maybeSingle();
-
-        if (existingEmp?.auth_user_id) {
-          return res.status(409).json({
-            error: `"${cleanCompany}" already has an employer account on QuickHire. Sign in with that account, or register under a different company name.`,
-          });
-        }
-
-        const { data: createdUser, error: authErr } = await supabase.auth.admin.createUser({
-          email: cleanEmail,
-          password,
-          email_confirm: true,
-          user_metadata: {
-            role: "employer",
-            company_name: cleanCompany,
-          },
-        });
-
-        if (authErr || !createdUser.user) {
-          const message = /already\s+(registered|exists)/i.test(authErr?.message || "")
-            ? "An account with this email already exists. Use Sign In instead."
-            : authErr?.message || "Failed to create employer account.";
-          return res.status(400).json({ error: message });
-        }
-
-        // Upsert employer record and link to any existing offers matching company_name
-        const slug = slugify(cleanCompany) || `emp-${Date.now()}`;
-
-        let employerRecord = existingEmp;
-        if (existingEmp) {
-          const { data: updatedEmp } = await supabase
-            .from("employers")
-            .update({
-              auth_user_id: createdUser.user.id,
-              contact_email: cleanEmail,
-              hr_phone: hr_phone || existingEmp.hr_phone,
-            })
-            .eq("id", existingEmp.id)
-            .select()
-            .single();
-          employerRecord = updatedEmp;
-        } else {
-          const { data: insertedEmp, error: empErr } = await supabase
-            .from("employers")
-            .insert({
-              company_name: cleanCompany,
-              slug,
-              contact_email: cleanEmail,
-              hr_phone: hr_phone || null,
-              auth_user_id: createdUser.user.id,
-            })
-            .select()
-            .single();
-          if (empErr) {
-            return res.status(500).json({ error: empErr.message });
-          }
-          employerRecord = insertedEmp;
-        }
-
-        if (employerRecord?.id) {
-          await supabase
-            .from("offers")
-            .update({ employer_id: employerRecord.id })
-            .ilike("company", likeLiteral(cleanCompany))
-            .is("employer_id", null);
-        }
-
-        return res.status(200).json({
-          ok: true,
-          employer: employerRecord,
-          message: "Employer account created. Signing you in…",
-        });
-      } catch (err: any) {
-        return res.status(500).json({ error: err.message || "Employer registration failed." });
-      }
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    if (body?.action === "register_employer") {
+      return res.status(403).json({ error: "New employer signups are temporarily closed." });
     }
   }
 
@@ -257,7 +153,7 @@ export default async function handler(req: any, res: any) {
         ).sort();
       }
 
-      // Fetch offers scoped strictly by employer_id / company_name (for employers) or optional filter (for admins)
+      // Employers see only offers explicitly linked to their profile.
       let offers: any[] = [];
       if (!actor.isAdmin && actor.employer) {
         offers = await fetchEmployerOffers(supabase, actor.employer);
@@ -303,15 +199,8 @@ export default async function handler(req: any, res: any) {
           console.error("[QuickHire Employer API] Supabase query error:", error);
         }
 
-          const accessCodes = new Map<string, string>();
-        const candidateIds = (rawApps ?? []).map((row: any) => row.id);
-        for (let i = 0; i < candidateIds.length; i += 100) {
-          const { data: codes } = await supabase.from("applications").select("id,dossier_access_code").in("id", candidateIds.slice(i, i + 100));
-          for (const row of codes ?? []) accessCodes.set(row.id, row.dossier_access_code);
-        }
         allCandidates = await Promise.all((rawApps ?? []).map(async (r: any) => ({
           ...r,
-          dossier_access_code: accessCodes.get(r.id) ?? null,
           voice_notes: await signVoiceNotes(supabase, r.id, r.voice_notes),
           offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
         })));
@@ -580,11 +469,12 @@ export default async function handler(req: any, res: any) {
         if (!actor.employer) return false;
         const empOffers = await fetchEmployerOffers(supabase, actor.employer);
         const allowedOfferIds = new Set(empOffers.map((o: { id: string }) => o.id));
-        const { data: targetApps } = await supabase
+        const { data: targetApps, error } = await supabase
           .from("applications")
           .select("id, offer_id")
           .in("id", candidateIds);
-        return (targetApps ?? []).every((a: { offer_id: string }) => allowedOfferIds.has(a.offer_id));
+        return !error && targetApps?.length === new Set(candidateIds).size &&
+          targetApps.every((a: { offer_id: string }) => allowedOfferIds.has(a.offer_id));
       };
 
       // Action 2: Billing Sign-Off
