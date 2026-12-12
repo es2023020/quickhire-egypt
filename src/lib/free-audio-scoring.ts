@@ -7,7 +7,10 @@
 // 10 dollars of credit has ever been purchased), so that cap is the ceiling on
 // how many candidates can be scored in a day.
 
-const CHAT_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+// OpenRouter serves multimodal audio input through the Responses API, which takes
+// only wav or mp3. The recorder converts to wav before upload, so this file always
+// sends wav.
+const RESPONSES_ENDPOINT = "https://openrouter.ai/api/v1/responses";
 const REQUEST_TIMEOUT_MS = 120_000;
 
 const LANGUAGE_CODES: Record<string, string> = {
@@ -78,9 +81,30 @@ Rules:
 - transcript must be what you actually heard, not a cleaned-up or translated version.`;
 
 function clamp10(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
   return Math.round(Math.min(10, Math.max(0, n)) * 10) / 10;
+}
+
+// The Responses API returns an output array of items whose content holds text
+// parts. Some providers also expose a flat output_text, so both are checked.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractOutputText(json: any): string {
+  if (typeof json?.output_text === "string" && json.output_text.trim()) return json.output_text;
+  const parts: string[] = [];
+  if (Array.isArray(json?.output)) {
+    for (const item of json.output) {
+      if (Array.isArray(item?.content)) {
+        for (const part of item.content) {
+          if (typeof part?.text === "string" && part.text.trim()) parts.push(part.text);
+        }
+      }
+    }
+  }
+  if (parts.length > 0) return parts.join("\n");
+  const choice = json?.choices?.[0]?.message?.content;
+  return typeof choice === "string" ? choice : "";
 }
 
 export async function evaluateWithAudioModel(args: {
@@ -104,6 +128,15 @@ Listen to the attached recording and answer with the JSON object described in yo
 
   if (args.model !== freeAudioModel() || !args.model) return { ok: false, error: "Free audio model is not configured.", retryable: false };
 
+  const acceptedFormats = ["wav", "mp3"];
+  if (!acceptedFormats.includes(args.format)) {
+    return {
+      ok: false,
+      error: `The recording is ${args.format}, which the model cannot take; it needs wav or mp3.`,
+      retryable: false,
+    };
+  }
+
   const audioPart = {
     type: "input_audio" as const,
     input_audio: {
@@ -112,11 +145,11 @@ Listen to the attached recording and answer with the JSON object described in yo
     },
   };
 
-  const send = async (withAudio: boolean, maxTokens: number) => {
+  const send = async (withAudio: boolean) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), withAudio ? REQUEST_TIMEOUT_MS : 5_000);
     try {
-      const res = await fetch(CHAT_ENDPOINT, {
+      const res = await fetch(RESPONSES_ENDPOINT, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${args.apiKey}`,
@@ -126,21 +159,25 @@ Listen to the attached recording and answer with the JSON object described in yo
         },
         body: JSON.stringify({
           model: args.model,
+          stream: false,
+          ...(withAudio ? { instructions: SYSTEM_PROMPT, max_output_tokens: 1200 } : {}),
           provider: {
             only: ["google-vertex/global"],
             order: ["google-vertex/global"],
             allow_fallbacks: false,
             max_price: { prompt: 0, completion: 0 },
           },
-          temperature: 0.1,
-          max_tokens: maxTokens,
-          messages: withAudio ? [
-            { role: "system", content: SYSTEM_PROMPT },
+          input: [
             {
               role: "user",
-              content: [{ type: "text", text: userText }, audioPart],
+              content: withAudio
+                ? [
+                    { type: "input_text", text: userText },
+                    audioPart,
+                  ]
+                : [{ type: "input_text", text: "Reply with the single word ready." }],
             },
-          ] : [{ role: "user", content: "Reply with the single word ready." }],
+          ],
         }),
         signal: controller.signal,
       });
@@ -153,19 +190,13 @@ Listen to the attached recording and answer with the JSON object described in yo
 
   let mainTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    // Attempt 1: the real request with the audio, and none of the optional
-    // routing or output constraints that can narrow the endpoint list to nothing.
-    const first = await send(true, 1200);
-    const res = first.res;
+    const first = await send(true);
     mainTimer = first.timer;
+    const res = first.res;
 
-    // A 404 means no endpoint matched. Re-asking the same pinned model without
-    // the audio separates "the route is closed" from "the audio part closed it",
-    // and the answer travels back in the error text so it is visible without
-    // reading logs.
     let probeStatus: number | null = null;
     if (res.status === 404) {
-      const probe = await send(false, 8).catch(() => null);
+      const probe = await send(false).catch(() => null);
       if (probe) {
         probeStatus = probe.res.status;
         clearTimeout(probe.timer);
@@ -192,7 +223,7 @@ Listen to the attached recording and answer with the JSON object described in yo
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const json: any = await res.json();
-    const raw = String(json?.choices?.[0]?.message?.content || "")
+    const raw = String(extractOutputText(json) || "")
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
       .replace(/\s*```$/i, "")
@@ -262,7 +293,7 @@ Listen to the attached recording and answer with the JSON object described in yo
     };
   } catch (err: unknown) {
     const aborted = err instanceof Error && err.name === "AbortError";
-    console.error("[QuickHire free audio] request failed", aborted ? "timeout" : err);
+    console.error("[QuickHire free audio] request failed", aborted ? "timeout" : "request_or_response_error");
     return {
       ok: false,
       error: aborted ? "Listening timed out." : "The listening model could not be reached.",

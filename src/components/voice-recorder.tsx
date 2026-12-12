@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square, RotateCcw, Upload, CheckCircle2, AlertCircle, Clock, Volume2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toWav } from "@/lib/audio-wav";
 
 const MIN_SECONDS = 30;   // minimum recording length
 const MAX_SECONDS = 120;  // maximum recording length (2 minutes)
@@ -103,11 +104,14 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       rec.ondataavailable = (e) => e.data.size > 0 && chunksRef.current.push(e.data);
       
       const startedAt = performance.now();
-      rec.onstop = () => {
+      rec.onstop = async () => {
         const duration = Math.round((performance.now() - startedAt) / 1000);
         if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
 
-        const blob = new Blob(chunksRef.current, { type: mime });
+        const recorded = new Blob(chunksRef.current, { type: mime });
+        stream.getTracks().forEach((t) => t.stop());
+        // The model's audio path takes wav or mp3, so the note is converted here.
+        const blob = await toWav(recorded).catch(() => recorded);
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
 
@@ -125,7 +129,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
         setRecordedMeta(meta);
         onChange(blob, meta);
         setState("done");
-        streamRef.current?.getTracks().forEach((t) => t.stop());
       };
 
       rec.start();
@@ -137,7 +140,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
           const next = s + 1;
           if (next >= MAX_SECONDS) {
             clearInterval(timerRef.current!);
-            recRef.current?.stop();
+            if (recRef.current?.state === "recording") recRef.current.stop();
           }
           return next;
         });
@@ -154,12 +157,12 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       return;
     }
     if (timerRef.current) clearInterval(timerRef.current);
-    recRef.current?.stop();
+    if (recRef.current?.state === "recording") recRef.current.stop();
   }
 
   function forceStop() {
     if (timerRef.current) clearInterval(timerRef.current);
-    recRef.current?.stop();
+    if (recRef.current?.state === "recording") recRef.current.stop();
     setTooShort(false);
   }
 
@@ -219,7 +222,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
     }
 
     const audio = new Audio();
-    const finishUpload = (duration: number) => {
+    const finishUpload = async (duration: number) => {
       if (!Number.isFinite(duration) || duration <= 0) {
         setError("Could not read the audio duration. Try an MP3, M4A, WAV, or record again.");
         URL.revokeObjectURL(objectUrl);
@@ -236,6 +239,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
         return;
       }
 
+      const uploadedBlob = await toWav(file).catch(() => file);
       setAudioUrl(objectUrl);
       setUploadedName(file.name);
 
@@ -247,15 +251,15 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       };
 
       setRecordedMeta(meta);
-      onChange(file, meta);
+      onChange(uploadedBlob, meta);
       setState("done");
     };
 
     if (decodedDuration !== null) {
-      finishUpload(decodedDuration);
+      await finishUpload(decodedDuration);
     } else {
-      audio.onloadedmetadata = () => finishUpload(audio.duration);
-      audio.onerror = () => finishUpload(NaN);
+      audio.onloadedmetadata = () => void finishUpload(audio.duration);
+      audio.onerror = () => void finishUpload(NaN);
       audio.src = objectUrl;
     }
   }
