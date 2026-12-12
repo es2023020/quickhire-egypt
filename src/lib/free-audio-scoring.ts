@@ -120,7 +120,6 @@ Listen to the attached recording and answer with the JSON object described in yo
           only: ["google-vertex/global"],
           order: ["google-vertex/global"],
           allow_fallbacks: false,
-          zdr: true,
           max_price: { prompt: 0, completion: 0 },
         },
         response_format: { type: "json_object" },
@@ -147,7 +146,16 @@ Listen to the attached recording and answer with the JSON object described in yo
     });
 
     if (!res.ok) {
-      console.error("[QuickHire free audio] provider error", res.status);
+      // Do not log the provider message or metadata. Either can echo candidate data.
+      const errorBody: unknown = await res.json().catch(() => null);
+      const candidateCode = (errorBody as { error?: { code?: unknown } } | null)?.error?.code;
+      const providerCode = typeof candidateCode === "number" && Number.isInteger(candidateCode)
+        && candidateCode >= 100 && candidateCode <= 599 ? candidateCode : null;
+      console.error("[QuickHire free audio] provider error", {
+        status: res.status,
+        providerCode,
+        failure: res.status === 404 ? "no_matching_endpoint" : res.status === 429 ? "rate_limited" : "request_rejected",
+      });
       const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
       return { ok: false, error: `Listening failed (HTTP ${res.status}).`, retryable };
     }
