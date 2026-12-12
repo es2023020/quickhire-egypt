@@ -57,20 +57,14 @@ export async function uploadCandidateAsset({
   return null;
 }
 
-export async function resolveAdminVoiceUrl(path?: string | null): Promise<string | null> {
-  if (!path) return null;
-  let key = "";
-  if (path.startsWith("voice-notes:")) key = path.slice("voice-notes:".length);
-  else {
-    try {
-      const url = new URL(path);
-      const prefix = "/storage/v1/object/public/voice-notes/";
-      if (url.origin === new URL(import.meta.env.VITE_SUPABASE_URL || "https://nwkztzuwmrceixlnkuui.supabase.co").origin && url.pathname.startsWith(prefix)) {
-        key = decodeURIComponent(url.pathname.slice(prefix.length));
-      }
-    } catch { return null; }
-  }
-  if (!key) return null;
-  const { data } = await supabase.storage.from("voice-notes").createSignedUrl(key, 600);
-  return data?.signedUrl ?? null;
+export async function resolveAdminVoiceUrls(candidateId: string): Promise<Array<string | null>> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Admin sign-in required.");
+  const res = await fetch(`/api/wave?candidate_id=${encodeURIComponent(candidateId)}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("Recordings temporarily unavailable.");
+  const body = await res.json();
+  return Array.isArray(body.urls) ? body.urls : [];
 }

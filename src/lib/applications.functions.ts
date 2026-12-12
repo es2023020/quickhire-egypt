@@ -791,114 +791,17 @@ export type WaveRosterResponse = {
 };
 
 export async function getWaveRoster({ data }: { data: { waveTag: string } }): Promise<WaveRosterResponse> {
-  const targetTag = (data.waveTag || "").trim();
-
-  // 1. Try serverless API first (securely bypasses client-side RLS for external corporate HR)
-  if (typeof window !== "undefined") {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`/api/wave?tag=${encodeURIComponent(targetTag)}`, { headers: session ? { Authorization: `Bearer ${session.access_token}` } : {} });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.ok && Array.isArray(json.candidates)) {
-          return {
-            waveTag: json.waveTag,
-            totalCandidates: json.totalCandidates,
-            confirmedCount: json.confirmedCount,
-            attendedCount: json.attendedCount,
-            passedCount: json.passedCount,
-            noShowCount: json.noShowCount,
-            siteName: json.siteName,
-            siteAddress: json.siteAddress,
-            mapsLink: json.mapsLink,
-            companyName: json.companyName,
-            interviewDate: json.interviewDate,
-            candidates: json.candidates,
-            allAvailableWaves: json.allAvailableWaves || [],
-          };
-        }
-      }
-    } catch (apiErr) {
-      console.warn("[QuickHire] /api/wave fallback to direct supabase query:", apiErr);
-    }
-  }
-
-  // 2. Direct Supabase query fallback (when user is authenticated admin)
-  // Collect all unique wave tags
-  const { data: waveRows } = await supabase
-    .from("applications")
-    .select("wave_tag")
-    .not("wave_tag", "is", null);
-
-  const waveSet = new Set<string>();
-  (waveRows ?? []).forEach((r: { wave_tag: string | null }) => { if (r.wave_tag) waveSet.add(r.wave_tag); });
-  const allAvailableWaves = Array.from(waveSet).sort();
-
-  let query = supabase.from("applications").select(`${APP_SELECT_ROW}, answers`);
-
-  if (targetTag.toLowerCase() === "all" || !targetTag) {
-    query = query.or("wave_tag.not.is.null,interview_date.not.is.null");
-  } else {
-    query = query.or(`wave_tag.ilike.%${targetTag}%`);
-  }
-
-  const { data: rows } = await query.order("created_at", { ascending: false });
-
-  // If no matches, fetch recent 10
-  let matched = rows ?? [];
-  if (matched.length === 0) {
-    const { data: fallback } = await supabase
-      .from("applications")
-      .select(`${APP_SELECT_ROW}, answers`)
-      .order("created_at", { ascending: false })
-      .limit(10);
-    matched = fallback ?? [];
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const enrichedCandidates: WaveRosterApplicant[] = matched.map((r: any) => ({
-    ...rowToAdminRow(r),
-    answers: (r.answers as Record<string, string | number | boolean | null>) ?? {},
-  }));
-
-  let confirmedCount = 0;
-  let attendedCount = 0;
-  let passedCount = 0;
-  let noShowCount = 0;
-  let siteName: string | null = null;
-  let siteAddress: string | null = null;
-  let mapsLink: string | null = null;
-  let companyName: string | null = null;
-  let interviewDate: string | null = null;
-
-  enrichedCandidates.forEach((c) => {
-    if (c.interview_attendance === "confirmed") confirmedCount++;
-    if (c.interview_attendance === "attended") attendedCount++;
-    if (c.interview_attendance === "no_show" || c.outcome_code === "no_show") noShowCount++;
-    if (c.status === "hired" || c.outcome_code?.startsWith("passed")) passedCount++;
-
-    if (!siteName && c.interview_site) siteName = c.interview_site;
-    if (!siteAddress && c.interview_address) siteAddress = c.interview_address;
-    if (!mapsLink && c.interview_maps_link) mapsLink = c.interview_maps_link;
-    if (!companyName && c.offer?.company) companyName = c.offer.company;
-    if (!interviewDate && c.interview_date) interviewDate = c.interview_date;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Sign in as a QuickHire admin to view this roster.");
+  const res = await fetch(`/api/wave?tag=${encodeURIComponent(data.waveTag.trim())}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    cache: "no-store",
   });
-
-  return {
-    waveTag: targetTag || "Active Waves",
-    totalCandidates: enrichedCandidates.length,
-    confirmedCount,
-    attendedCount,
-    passedCount,
-    noShowCount,
-    siteName,
-    siteAddress,
-    mapsLink,
-    companyName: companyName || "Partner Client",
-    interviewDate,
-    candidates: enrichedCandidates,
-    allAvailableWaves,
-  };
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok || !result.ok || !Array.isArray(result.candidates)) {
+    throw new Error(result.error || "Wave roster temporarily unavailable.");
+  }
+  return result;
 }
 
 // ─── Client: update wave status ───────────────────────────────────────────────

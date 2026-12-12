@@ -12,13 +12,14 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.VITE_SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_SECRET_KEY ||
   "";
 
 // Only sign object keys already attached to an authorized candidate record.
 async function signVoiceNotes(supabase: any, notes: any) {
   if (!Array.isArray(notes)) return [];
   return Promise.all(notes.map(async (note) => {
+    if (!note || typeof note !== "object") return { path: null };
     const stored = typeof note.path === "string" ? note.path : "";
     let key = "";
     if (stored.startsWith("voice-notes:")) key = stored.slice("voice-notes:".length);
@@ -63,21 +64,22 @@ export default async function handler(req: any, res: any) {
   if (!token) return res.status(401).json({ error: "Admin sign-in required." });
   const { data: { user } } = await supabase.auth.getUser(token);
   if (!user) return res.status(401).json({ error: "Admin sign-in required." });
-  const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
-  if (!role && user.app_metadata?.role !== "admin") return res.status(403).json({ error: "Admin sign-in required." });
+  if (user.app_metadata?.role !== "admin") return res.status(403).json({ error: "Admin sign-in required." });
 
-  // ── GET: Fetch Wave Roster (Auth-Scoped, no unauthenticated 15-row leak) ──
   if (req.method === "GET") {
     try {
-      const authHeader = req.headers?.authorization || "";
-      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-      const tag = ((req.query.tag as string) || "").trim();
-
-      if (!token && (!tag || tag.toLowerCase() === "all")) {
-        return res.status(401).json({
-          error: "Authentication or specific wave tag required.",
-        });
+      if (req.query?.candidate_id !== undefined) {
+        const id = req.query.candidate_id;
+        if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+          return res.status(400).json({ error: "Invalid candidate ID." });
+        }
+        const { data, error } = await supabase.from("applications").select("voice_notes").eq("id", id).maybeSingle();
+        if (error) return res.status(503).json({ error: "Recording temporarily unavailable." });
+        if (!data) return res.status(404).json({ error: "Candidate not found." });
+        const notes = await signVoiceNotes(supabase, data.voice_notes);
+        return res.status(200).json({ urls: notes.map((note) => note.path) });
       }
+      const tag = typeof req.query?.tag === "string" ? req.query.tag.trim() : "";
 
       // Collect all available wave tags
       const { data: waveRows } = await supabase
@@ -115,6 +117,7 @@ export default async function handler(req: any, res: any) {
 
       if (error) {
         console.error("[QuickHire Wave API] Supabase query error:", error);
+        return res.status(503).json({ error: "Wave roster temporarily unavailable." });
       }
 
       const matched = rows ?? [];

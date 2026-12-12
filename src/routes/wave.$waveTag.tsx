@@ -351,6 +351,8 @@ function WaveRosterPage() {
             <RefreshCw className="size-7 animate-spin mx-auto text-primary mb-3" />
             <p className="text-sm font-medium text-muted-foreground">Loading client wave roster...</p>
           </div>
+        ) : rosterQuery.isError ? (
+          <p role="alert" className="p-8 text-center text-red-300">{rosterQuery.error.message}</p>
         ) : filteredCandidates.length === 0 ? (
           <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
             <Users className="size-10 text-muted-foreground/30 mx-auto mb-3" />

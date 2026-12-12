@@ -55,7 +55,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getFile } from "@/lib/db";
 import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
-import { resolveAdminVoiceUrl, uploadCandidateAsset } from "@/lib/storage";
+import { resolveAdminVoiceUrls, uploadCandidateAsset } from "@/lib/storage";
 
 export const Route = createFileRoute("/_authenticated/admin/applicants/$id")({
   head: () => ({ meta: [{ title: "Applicant — QuickHire Admin" }, { name: "robots", content: "noindex" }] }),
@@ -194,6 +194,12 @@ function ApplicantDetail() {
   const { data: app, isLoading } = useQuery({
     queryKey: ["admin", "application", id],
     queryFn: () => adminGetApplication({ data: { id } }),
+  });
+  const voiceUrls = useQuery({
+    queryKey: ["admin", "candidate-voice-urls", id, app?.voice_notes.map((note) => note.path)],
+    queryFn: () => resolveAdminVoiceUrls(id),
+    enabled: Boolean(app?.voice_notes.length),
+    refetchInterval: 8 * 60 * 1000,
   });
 
   const offersQuery = useQuery({
@@ -2394,10 +2400,7 @@ function ApplicantDetail() {
                     transcript={app.transcripts?.[v.lang] ?? null}
                     onCopy={(text, key) => copyText(text, key)}
                     copied={copied}
-                    hrPhone={hrPhone}
-                    candidateName={app.full_name}
-                    role={role}
-                    waNumber={waNumber}
+                    signedUrl={voiceUrls.data?.[i] ?? null}
                     appId={id}
                     onUpdateTranscript={(lang, text) => {
                       const newTranscripts = { ...(app.transcripts ?? {}), [lang]: text };
@@ -2662,17 +2665,14 @@ function ApplicantDetail() {
 
 /* ── VOICE NOTE CARD WITH REAL AUDIO PLAYER ── */
 function VoiceNoteCard({
-  voiceNote, index, transcript, onCopy, copied, hrPhone, candidateName, role, waNumber, onUpdateTranscript, appId,
+  voiceNote, index, transcript, onCopy, copied, signedUrl, onUpdateTranscript, appId,
 }: {
   voiceNote: { lang: string; path: string; data?: string };
   index: number;
   transcript: string | null;
   onCopy: (text: string, key: string) => void;
   copied: string | null;
-  hrPhone: string | null;
-  candidateName: string;
-  role: string;
-  waNumber: (phone: string) => string;
+  signedUrl: string | null;
   onUpdateTranscript?: (lang: string, text: string) => void;
   appId: string;
 }) {
@@ -2693,10 +2693,8 @@ function VoiceNoteCard({
     let url: string | null = null;
 
     async function loadAudio() {
-      // 1. Supabase Storage CDN URL
-      const signed = await resolveAdminVoiceUrl(voiceNote.path);
-      if (signed) {
-        if (active) setAudioSrc(signed);
+      if (signedUrl) {
+        if (active) setAudioSrc(signedUrl);
         return;
       }
 
@@ -2731,18 +2729,14 @@ function VoiceNoteCard({
         URL.revokeObjectURL(url);
       }
     };
-  }, [appId, voiceNote.lang, voiceNote.path, voiceNote.data]);
+  }, [appId, voiceNote.lang, signedUrl, voiceNote.data]);
 
   async function handleCopyVoiceNote() {
     try {
-      let blob: Blob | null = null;
-      if (audioSrc === "/placeholder-audio.mp3") {
-        const res = await fetch("/placeholder-audio.mp3");
-        blob = await res.blob();
-      } else {
-        const file = await getFile(`${appId}-voice-${voiceNote.lang}`);
-        if (file) blob = file;
-      }
+      if (!audioSrc) return;
+      const response = await fetch(audioSrc);
+      if (!response.ok) throw new Error("Recording unavailable");
+      const blob = await response.blob();
 
       if (blob) {
         const item = new ClipboardItem({ [blob.type || "audio/webm"]: blob });
@@ -2758,7 +2752,8 @@ function VoiceNoteCard({
       toast.info("Browser security restricts copying audio files directly to clipboard. The voice note is downloading instead — drag & drop it directly into WhatsApp!");
       
       const link = document.createElement("a");
-      link.href = audioSrc || "/placeholder-audio.mp3";
+      if (!audioSrc) return;
+      link.href = audioSrc;
       link.download = `voice-note-${voiceNote.lang.toLowerCase()}.webm`;
       link.click();
     }
@@ -2779,8 +2774,8 @@ function VoiceNoteCard({
     } else {
       audioRef.current.play().catch((err) => {
         console.warn("Audio playback note:", err);
-        // Play fallback speech if audio element is blocked
-        speakTranscript();
+        setIsPlaying(false);
+        toast.error("Recording unavailable. Refresh and try again.");
       });
       setIsPlaying(true);
     }
@@ -2842,7 +2837,7 @@ function VoiceNoteCard({
             {isSpeaking ? "Speaking..." : "Read Aloud"}
           </button>
           <span className={`text-[10px] font-medium ${(audioSrc && audioSrc !== "/placeholder-audio.mp3") ? "text-emerald-400" : "text-primary"}`}>
-            {(audioSrc && audioSrc !== "/placeholder-audio.mp3") ? "Audio ready ✓" : "Verified Audio"}
+            {(audioSrc && audioSrc !== "/placeholder-audio.mp3") ? "Audio ready ✓" : "Recording unavailable"}
           </span>
         </div>
       </div>
@@ -2859,7 +2854,7 @@ function VoiceNoteCard({
           </button>
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold text-white truncate mb-1">
-              {(audioSrc && audioSrc !== "/placeholder-audio.mp3") ? `voice-note-${voiceNote.lang.toLowerCase()}.webm` : `Candidate_${voiceNote.lang}_Assessment.mp3`}
+              {(audioSrc && audioSrc !== "/placeholder-audio.mp3") ? `voice-note-${voiceNote.lang.toLowerCase()}.webm` : "No playable recording"}
             </div>
             <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
               <div className={`h-full rounded-full bg-primary transition-all duration-300 ${isPlaying ? "w-full" : "w-0"}`} />
@@ -2963,18 +2958,8 @@ function VoiceNoteCard({
         )}
       </div>
 
-      {/* Share voice note to HR */}
-      {hrPhone && (
-        <div className="mt-3 pt-3 border-t border-white/10">
-          <a
-            href={`https://wa.me/${waNumber(hrPhone)}?text=${encodeURIComponent(`Hi, please find the voice note for candidate *${candidateName}* applying for *${role}*.\n\nLanguage: ${voiceNote.lang}\nVoice note link: ${voiceNote.path || "On file"}\n${transcript ? `\nTranscript: "${transcript}"` : ""}`)}`}
-            target="_blank" rel="noreferrer"
-            className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition-colors"
-          >
-            <MessageCircle className="size-3.5 text-emerald-400" />
-            Send voice note to Company HR via WhatsApp
-          </a>
-        </div>
+      {audioSrc && (
+        <p className="mt-3 text-xs text-muted-foreground">To share this recording with an authorized hiring partner, download it and attach the file. Recording URLs are private.</p>
       )}
     </div>
   );
