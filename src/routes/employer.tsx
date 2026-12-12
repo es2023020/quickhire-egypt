@@ -424,7 +424,7 @@ function EmployerPortalPage() {
             </div>
           </div>
 
-          {/* Right: Employer Sign In / Create Company Account */}
+          {/* Right: Employer sign-in */}
           <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-surface-1 p-7 md:p-8 shadow-2xl space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -432,7 +432,7 @@ function EmployerPortalPage() {
                 <h2 className="font-display text-xl font-bold text-white">Employer Portal</h2>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">New employer signups are temporarily closed. Existing accounts can still sign in.</p>
+            <p className="text-xs text-muted-foreground">QuickHire creates every employer account. Sign in with the account QuickHire provided.</p>
 
             {workspaceQuery.isError && (
               <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-center gap-2">
@@ -1322,7 +1322,7 @@ function EmployerPortalPage() {
               <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-2">
                 <h3 className="font-display text-sm font-bold text-white">What this account costs</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  0 EGP to register, post roles, screen, or interview. You pay a fixed fee per hire, by role language, and
+                  There is no charge for an employer account, posting roles, screening, or interviewing. You pay a fixed fee per hire, by role language, and
                   only after you mark someone hired and sign it off.
                 </p>
                 <button

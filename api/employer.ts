@@ -126,7 +126,7 @@ export default async function handler(req: any, res: any) {
   if (req.method === "POST") {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
     if (body?.action === "register_employer") {
-      return res.status(403).json({ error: "New employer signups are temporarily closed." });
+      return res.status(403).json({ error: "Self-service employer signup is not available. QuickHire creates employer accounts." });
     }
   }
 
