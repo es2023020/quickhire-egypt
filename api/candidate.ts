@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export const config = {
@@ -10,7 +10,7 @@ const SUPABASE_URL =
   process.env.VITE_SUPABASE_URL ||
   "https://nwkztzuwmrceixlnkuui.supabase.co";
 
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "";
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "";
 
 function getSupabase() {
   return createClient(SUPABASE_URL, supabaseKey, {
@@ -21,7 +21,7 @@ function getSupabase() {
 }
 
 // Only sign object keys already attached to an authorized candidate record.
-async function signVoiceNotes(supabase: any, notes: any) {
+async function signVoiceNotes(supabase: any, candidateId: string, notes: any) {
   if (!Array.isArray(notes)) return [];
   return Promise.all(notes.map(async (note) => {
     const stored = typeof note.path === "string" ? note.path : "";
@@ -30,6 +30,10 @@ async function signVoiceNotes(supabase: any, notes: any) {
     if (!key || key.split("/").some((part) => !part || part === "." || part === "..")) {
       return { lang: note.lang, path: null };
     }
+    const expected = createHmac("sha256", supabaseKey)
+      .update(JSON.stringify(["quickhire:stored-voice:v1", candidateId, key])).digest("hex");
+    if (typeof note.storageProof !== "string" || !/^[a-f0-9]{64}$/.test(note.storageProof) ||
+        !timingSafeEqual(Buffer.from(expected), Buffer.from(note.storageProof))) return { lang: note.lang, path: null };
     const { data } = await supabase.storage.from("voice-notes").createSignedUrl(key, 600);
     return { lang: note.lang, path: data?.signedUrl ?? null };
   }));
@@ -90,7 +94,7 @@ export default async function handler(req: any, res: any) {
         return res.status(403).json({ error: "Incorrect or expired access code." });
       }
       const { dossier_access_code: _code, ...candidate } = row;
-      candidate.voice_notes = await signVoiceNotes(supabase, candidate.voice_notes);
+      candidate.voice_notes = await signVoiceNotes(supabase, row.id, candidate.voice_notes);
       return res.status(200).json({ candidate, isValidCode: true });
     } catch (err) {
       console.error("[QuickHire] Candidate API error:", err);

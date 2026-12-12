@@ -159,7 +159,9 @@ export default async function handler(req: any, res: any) {
           !timingSafeEqual(Buffer.from(receipt), Buffer.from(voiceReceipt(path)))) {
         return res.status(400).json({ error: "Voice note upload could not be verified. Please upload it again." });
       }
-      storedVoiceNotes.push({ lang: note.lang, path: `voice-notes:${path}`, duration_seconds: note.duration_seconds });
+      const storageProof = createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY)
+        .update(JSON.stringify(["quickhire:stored-voice:v1", newId, path])).digest("hex");
+      storedVoiceNotes.push({ lang: note.lang, path: `voice-notes:${path}`, storageProof, duration_seconds: note.duration_seconds });
     }
 
     // 6. Secure Insert via Service Role

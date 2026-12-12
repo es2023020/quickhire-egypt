@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 
@@ -63,7 +64,7 @@ async function fetchEmployerOffers(supabase: any, employer: { id: string; compan
 }
 
 // Only sign object keys already attached to an authorized candidate record.
-async function signVoiceNotes(supabase: any, notes: any) {
+async function signVoiceNotes(supabase: any, candidateId: string, notes: any) {
   if (!Array.isArray(notes)) return [];
   return Promise.all(notes.map(async (note) => {
     const stored = typeof note.path === "string" ? note.path : "";
@@ -72,6 +73,10 @@ async function signVoiceNotes(supabase: any, notes: any) {
     if (!key || key.split("/").some((part) => !part || part === "." || part === "..")) {
       return { lang: note.lang, path: null };
     }
+    const expected = createHmac("sha256", SUPABASE_SERVICE_KEY)
+      .update(JSON.stringify(["quickhire:stored-voice:v1", candidateId, key])).digest("hex");
+    if (typeof note.storageProof !== "string" || !/^[a-f0-9]{64}$/.test(note.storageProof) ||
+        !timingSafeEqual(Buffer.from(expected), Buffer.from(note.storageProof))) return { lang: note.lang, path: null };
     const { data } = await supabase.storage.from("voice-notes").createSignedUrl(key, 600);
     return { lang: note.lang, path: data?.signedUrl ?? null };
   }));
@@ -307,7 +312,7 @@ export default async function handler(req: any, res: any) {
         allCandidates = await Promise.all((rawApps ?? []).map(async (r: any) => ({
           ...r,
           dossier_access_code: accessCodes.get(r.id) ?? null,
-          voice_notes: await signVoiceNotes(supabase, r.voice_notes),
+          voice_notes: await signVoiceNotes(supabase, r.id, r.voice_notes),
           offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
         })));
       }
