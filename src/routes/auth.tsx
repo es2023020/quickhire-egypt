@@ -67,16 +67,7 @@ function AuthPage() {
         return;
       }
 
-      let isAdmin = session.user.user_metadata?.role === "admin";
-      if (!isAdmin) {
-        const { data: roleRow } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", session.user.id)
-          .eq("role", "admin")
-          .maybeSingle();
-        isAdmin = Boolean(roleRow);
-      }
+      const isAdmin = session.user.app_metadata?.role === "admin";
       if (isAdmin) {
         localStorage.setItem("qh_admin", "1");
         navigate({ to: "/admin" });
@@ -105,16 +96,7 @@ function AuthPage() {
         return;
       }
 
-      let isAdmin = authData.session.user.user_metadata?.role === "admin";
-      if (!isAdmin) {
-        const { data: roleRow } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", authData.session.user.id)
-          .eq("role", "admin")
-          .maybeSingle();
-        isAdmin = Boolean(roleRow);
-      }
+      const isAdmin = authData.session.user.app_metadata?.role === "admin";
 
       if (!isAdmin) {
         await supabase.auth.signOut();

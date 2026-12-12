@@ -29,18 +29,7 @@ async function verifyAdminSession(): Promise<boolean> {
     return false;
   }
 
-  if (session.user.user_metadata?.role === "admin") {
-    return true;
-  }
-
-  const { data: roleRow } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", session.user.id)
-    .eq("role", "admin")
-    .maybeSingle();
-
-  return Boolean(roleRow);
+  return session.user.app_metadata?.role === "admin";
 }
 
 function AuthenticatedAdminLayout() {
