@@ -53,7 +53,7 @@ function PrivacyPage() {
               <Mic className="size-4 text-primary" /> 2. Voice Recordings &amp; AI Evaluation
             </h2>
             <p className="text-sm leading-relaxed text-zinc-300">
-              Your voice recording is transcribed and evaluated by our automated scoring system strictly to assess spoken language fluency and communication clarity against the job&apos;s published criteria. Both your audio recording and score are made available to authorized recruiters at the hiring company for the specific role you applied to. We never sell your voice data or use it to train third-party models.
+              If you choose optional AI voice scoring, QuickHire sends your voice recording through OpenRouter to NVIDIA for transcription and to assess your spoken language and communication against the role&apos;s criteria. NVIDIA may retain the recording for an unspecified period and may use it to train AI models. You may apply without agreeing to AI scoring. Authorized recruiters at the hiring company may review your recording for the role you applied to and see a score if one is available.
             </p>
           </section>
 

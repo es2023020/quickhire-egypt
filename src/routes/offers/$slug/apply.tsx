@@ -121,6 +121,7 @@ function ApplyPage() {
   const [voiceMetas, setVoiceMetas] = useState<Record<string, VoiceNoteMeta>>({});
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [voiceAiConsent, setVoiceAiConsent] = useState(false);
 
   // Questions
   const [workedBefore, setWorkedBefore] = useState("");
@@ -265,6 +266,7 @@ function ApplyPage() {
           cv_path: cvPath,
           cv_data: uploadedCv?.publicUrl ? null : cvDataUrl,
           voice_notes: voiceNotes,
+          ...(voiceAiConsent ? { voice_ai_consent: "nvidia-audio-v1" as const } : {}),
           referred_by: referralInput.trim() || null,
         },
       });
@@ -620,6 +622,18 @@ function ApplyPage() {
             <Link to="/privacy" target="_blank" className="text-primary font-semibold hover:underline">
               Privacy Policy &amp; Terms
             </Link>.
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5 cursor-pointer hover:border-white/20 transition-colors">
+          <input
+            type="checkbox"
+            checked={voiceAiConsent}
+            onChange={(e) => setVoiceAiConsent(e.target.checked)}
+            className="mt-0.5 size-4 rounded border-white/20 accent-primary cursor-pointer shrink-0"
+          />
+          <span className="text-xs leading-relaxed text-zinc-300">
+            Optional: I agree that QuickHire may send my recording to OpenRouter and NVIDIA for AI transcription and scoring. NVIDIA may keep the recording for an unspecified period and may use it to train AI models. I can still apply without agreeing.
           </span>
         </label>
 

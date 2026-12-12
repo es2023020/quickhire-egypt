@@ -6,17 +6,9 @@
 // recorded reason instead of a score, and no score is invented when nothing was heard.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import {
-  audioFormatFor,
-  transcribeAudio,
-  transcriptionApiKey,
-  transcriptionConfigured,
-  transcriptionModel,
-} from "./transcribe";
+import { audioFormatFor, transcriptionApiKey } from "./transcribe";
+import { evaluateWithAudioModel, freeAudioModel } from "./free-audio-scoring";
 
-const CHAT_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_SCORING_MODEL = "google/gemini-3.8-flash";
-const MAX_NOTES_PER_APPLICATION = 3;
 const SIGNED_URL_SECONDS = 120;
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 
@@ -84,6 +76,7 @@ export type VoiceNoteRecord = {
   lang?: string;
   path?: string;
   storageProof?: string;
+  nvidiaAudioConsentProof?: string;
   duration_seconds?: number;
   detected_language?: string;
   transcript?: string;
@@ -180,212 +173,6 @@ function emptyOutcome(args: {
   };
 }
 
-function clamp10(value: unknown): number {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return 0;
-  return Math.round(Math.min(10, Math.max(0, n)) * 10) / 10;
-}
-
-function scoringModel(): string {
-  return (process.env.SCORING_MODEL || process.env.OPENROUTER_MODEL || DEFAULT_SCORING_MODEL).trim();
-}
-
-function buildSystemPrompt(): string {
-  return `You score one candidate for one QuickHire Egypt role. You are given the role, the exact question the candidate was asked, and the transcript of their spoken answer with the language a transcription model heard.
-
-Judge only what the transcript shows. Never treat the candidate's self-declared level as evidence of how they spoke.
-
-Fields:
-- language_score 0-10: command of the ROLE's required language, which is not English by default, as spoken here: vocabulary, grammar, fluency and the cues a transcript carries. If language_match is false, cap this at 2.0.
-- comm_score 0-10: structure, clarity, confidence and customer-facing tone for this role.
-- exp_score 0-10: relevant experience actually evidenced in the answer, weighed against the role's requirements.
-- total_score: language_score plus comm_score plus exp_score, rounded to one decimal.
-- language_match: true only if the answer was spoken in the role's required language.
-- prompt_adherence: "on_topic", "partly" or "off_topic".
-- evidence: two or three short verbatim quotes from the transcript that justify the scores, or an empty array.
-- ai_reason: one sentence, at most 22 words, saying why a recruiter should interview or pass.
-
-Answer with JSON only, no markdown fences.`;
-}
-
-function buildUserPrompt(args: {
-  role: {
-    title?: string;
-    company?: string;
-    category?: string;
-    language?: string | null;
-    salary_text?: string;
-    location?: string;
-    requirements?: string[];
-  } | null;
-  question: string;
-  transcript: string;
-  detectedLanguage: string;
-  durationSeconds: number;
-  applicant: { full_name?: string; english_level?: string | null; experience_years?: number | null };
-  gateNote: string;
-}): string {
-  const role = args.role || {};
-  const requirements = Array.isArray(role.requirements) && role.requirements.length > 0
-    ? role.requirements.map((r) => `- ${r}`).join("\n")
-    : "- No requirements were listed for this role.";
-
-  return `ROLE
-Title: ${role.title || "Unnamed role"}
-Company: ${role.company || "QuickHire client"}
-Category: ${role.category || "Customer support"}
-Required language: ${role.language || "English"}
-Salary band: ${role.salary_text || "Not stated"}
-Location: ${role.location || "Cairo, Egypt"}
-Requirements:
-${requirements}
-
-QUESTION THE CANDIDATE WAS ASKED
-${args.question || "Introduce yourself and describe your relevant experience."}
-
-WHAT THE TRANSCRIPTION MODEL HEARD
-Detected language: ${args.detectedLanguage || "unknown"}
-Audio duration: ${args.durationSeconds} seconds
-Gate note: ${args.gateNote || "none"}
-Transcript:
-"""${args.transcript}"""
-
-CANDIDATE CLAIMS (not evidence of spoken ability)
-Declared level: ${args.applicant.english_level || "not stated"}
-Experience: ${args.applicant.experience_years ?? 0} year(s)`;
-}
-
-type ModelScore = {
-  language_score: number;
-  comm_score: number;
-  exp_score: number;
-  total_score: number;
-  language_match: boolean;
-  prompt_adherence: string;
-  evidence: string[];
-  ai_reason: string;
-};
-
-async function scoreSpokenAnswer(args: {
-  apiKey: string;
-  role: Parameters<typeof buildUserPrompt>[0]["role"];
-  question: string;
-  transcript: string;
-  detectedLanguage: string;
-  durationSeconds: number;
-  applicant: Parameters<typeof buildUserPrompt>[0]["applicant"];
-  gateNote: string;
-}): Promise<{ ok: true; score: ModelScore; model: string } | { ok: false; error: string; retryable: boolean }> {
-  const model = scoringModel();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60_000);
-  try {
-    const res = await fetch(CHAT_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${args.apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://quickhire-egypt.vercel.app",
-        "X-Title": "QuickHire voice scorer",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.1,
-        max_tokens: 700,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: buildSystemPrompt() },
-          {
-            role: "user",
-            content: buildUserPrompt({
-              role: args.role,
-              question: args.question,
-              transcript: args.transcript,
-              detectedLanguage: args.detectedLanguage,
-              durationSeconds: args.durationSeconds,
-              applicant: args.applicant,
-              gateNote: args.gateNote,
-            }),
-          },
-        ],
-      }),
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error("[QuickHire scoring] provider error", res.status, detail.slice(0, 300));
-      return {
-        ok: false,
-        error: `Scoring failed (HTTP ${res.status}).`,
-        retryable: res.status === 408 || res.status === 429 || res.status >= 500,
-      };
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const json: any = await res.json();
-    const raw = String(json?.choices?.[0]?.message?.content || "")
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let parsed: any = null;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (match) {
-        try {
-          parsed = JSON.parse(match[0]);
-        } catch {
-          parsed = null;
-        }
-      }
-    }
-
-    if (!parsed || typeof parsed !== "object") {
-      return { ok: false, error: "The scoring model returned an unusable answer.", retryable: true };
-    }
-
-    const language = clamp10(parsed.language_score);
-    const comm = clamp10(parsed.comm_score);
-    const exp = clamp10(parsed.exp_score);
-    const evidence = Array.isArray(parsed.evidence)
-      ? parsed.evidence.filter((e: unknown) => typeof e === "string" && e.trim()).slice(0, 3)
-      : [];
-    const reason = typeof parsed.ai_reason === "string" && parsed.ai_reason.trim()
-      ? parsed.ai_reason.trim()
-      : "Evaluated against the role by QuickHire.";
-
-    return {
-      ok: true,
-      model,
-      score: {
-        language_score: language,
-        comm_score: comm,
-        exp_score: exp,
-        total_score: Math.round((language + comm + exp) * 10) / 10,
-        language_match: parsed.language_match !== false,
-        prompt_adherence: typeof parsed.prompt_adherence === "string" ? parsed.prompt_adherence : "on_topic",
-        evidence,
-        ai_reason: reason,
-      },
-    };
-  } catch (err: unknown) {
-    const aborted = err instanceof Error && err.name === "AbortError";
-    console.error("[QuickHire scoring] request failed", aborted ? "timeout" : err);
-    return {
-      ok: false,
-      error: aborted ? "Scoring timed out." : "Scoring could not be reached.",
-      retryable: true,
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 function objectKeyFromStoredPath(storedPath: string): string {
   const prefix = "voice-notes:";
   if (!storedPath.startsWith(prefix)) return "";
@@ -402,40 +189,74 @@ function proofMatches(serviceKey: string, applicationId: string, objectKey: stri
   return timingSafeEqual(Buffer.from(expected), Buffer.from(proof));
 }
 
-type TranscriptionAttempt = {
-  note: VoiceNoteRecord;
-  text: string;
-  detectedLanguage: string;
-  durationSeconds: number;
-  costUsd: number;
-  model: string;
-  failure?: { error: string; retryable: boolean };
-};
+// A server-issued receipt binds this disclosure version to this application and recording.
+export function nvidiaAudioConsentProof(serviceKey: string, applicationId: string, objectKey: string): string {
+  return createHmac("sha256", serviceKey)
+    .update(JSON.stringify(["quickhire:nvidia-audio-consent:v1", applicationId, objectKey]))
+    .digest("hex");
+}
 
-/**
- * Score one application's voice notes. Loads the row and its role, transcribes the
- * private recording, gates it, scores it against the role, and writes the result.
- * Returns null when the application does not exist.
- */
-export async function runApplicationScoring(args: {
+function hasNvidiaAudioConsent(serviceKey: string, applicationId: string, objectKey: string, proof?: string): boolean {
+  if (typeof proof !== "string" || !/^[a-f0-9]{64}$/.test(proof)) return false;
+  return timingSafeEqual(Buffer.from(nvidiaAudioConsentProof(serviceKey, applicationId, objectKey)), Buffer.from(proof));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function questionForNote(offer: any, noteLanguage: string): string {
+  const notes = offer?.form_schema?.voice_notes;
+  if (!Array.isArray(notes)) return "";
+  const match = notes.find(
+    (n: { lang?: string; prompt?: string }) => (n.lang || "").toLowerCase() === noteLanguage.toLowerCase()
+  );
+  return (match?.prompt || notes[0]?.prompt || "") as string;
+}
+
+// ─── Zero-cost path: one free multimodal model hears and scores ────────────────
+
+function roleTextForModel(offer: {
+  title?: string;
+  company?: string;
+  category?: string;
+  language?: string | null;
+  salary_text?: string;
+  location?: string;
+  requirements?: string[];
+} | null): string {
+  const role = offer || {};
+  const requirements = Array.isArray(role.requirements) && role.requirements.length > 0
+    ? role.requirements.map((r) => `- ${r}`).join("\n")
+    : "- No requirements were listed for this role.";
+  return `ROLE
+Title: ${role.title || "Unnamed role"}
+Company: ${role.company || "QuickHire client"}
+Category: ${role.category || "Customer support"}
+Required language: ${role.language || "English"}
+Salary band: ${role.salary_text || "Not stated"}
+Location: ${role.location || "Cairo, Egypt"}
+Requirements:
+${requirements}`;
+}
+
+async function runFreeAudioScoring(args: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any;
   serviceKey: string;
   applicationId: string;
+  model: string;
 }): Promise<VoiceScoringOutcome | null> {
-  const { supabase, serviceKey, applicationId } = args;
+  const { supabase, serviceKey, applicationId, model } = args;
 
   const { data: row, error } = await supabase
     .from("applications")
     .select(
-      `id, full_name, english_level, experience_years, voice_notes, transcripts,
+      `id, voice_notes, transcripts,
        offer:offers(title, company, category, language, salary_text, location, requirements, form_schema)`
     )
     .eq("id", applicationId)
     .maybeSingle();
 
   if (error) {
-    console.error("[QuickHire scoring] could not load application", error.message);
+    console.error("[QuickHire free audio] could not load application", error.message);
     return null;
   }
   if (!row) return null;
@@ -467,7 +288,8 @@ export async function runApplicationScoring(args: {
     return outcome;
   };
 
-  if (!transcriptionConfigured()) {
+  const apiKey = transcriptionApiKey();
+  if (!apiKey) {
     return persist(emptyOutcome({
       status: "error",
       notes,
@@ -485,218 +307,158 @@ export async function runApplicationScoring(args: {
     }));
   }
 
-  const attempts: TranscriptionAttempt[] = [];
-  let totalCost = 0;
-  let usedModel: string | null = null;
+  const note = notes[0];
+  const storedPath = typeof note.path === "string" ? note.path : "";
+  const objectKey = objectKeyFromStoredPath(storedPath);
 
-  for (const note of notes.slice(0, MAX_NOTES_PER_APPLICATION)) {
-    const storedPath = typeof note.path === "string" ? note.path : "";
-    const objectKey = objectKeyFromStoredPath(storedPath);
-
-    if (!objectKey || !proofMatches(serviceKey, applicationId, objectKey, note.storageProof)) {
-      attempts.push({
-        note,
-        text: "",
-        detectedLanguage: "",
-        durationSeconds: 0,
-        costUsd: 0,
-        model: "",
-        failure: { error: "The recording could not be verified against this application.", retryable: false },
-      });
-      continue;
-    }
-
-    const { data: signed } = await supabase.storage
-      .from("voice-notes")
-      .createSignedUrl(objectKey, SIGNED_URL_SECONDS);
-
-    if (!signed?.signedUrl) {
-      attempts.push({
-        note,
-        text: "",
-        detectedLanguage: "",
-        durationSeconds: 0,
-        costUsd: 0,
-        model: "",
-        failure: { error: "The recording could not be opened for scoring.", retryable: true },
-      });
-      continue;
-    }
-
-    let bytes: Uint8Array;
-    try {
-      const audioRes = await fetch(signed.signedUrl);
-      if (!audioRes.ok) throw new Error(`HTTP ${audioRes.status}`);
-      const buffer = await audioRes.arrayBuffer();
-      if (buffer.byteLength === 0 || buffer.byteLength > MAX_DOWNLOAD_BYTES) {
-        throw new Error("unexpected recording size");
-      }
-      bytes = new Uint8Array(buffer);
-    } catch (err) {
-      console.error("[QuickHire scoring] could not download recording", err);
-      attempts.push({
-        note,
-        text: "",
-        detectedLanguage: "",
-        durationSeconds: 0,
-        costUsd: 0,
-        model: "",
-        failure: { error: "The recording could not be downloaded for scoring.", retryable: true },
-      });
-      continue;
-    }
-
-    const outcome = await transcribeAudio({
-      bytes,
-      format: audioFormatFor(objectKey),
-      applicationId,
-    });
-
-    if (!outcome.ok) {
-      attempts.push({
-        note,
-        text: "",
-        detectedLanguage: "",
-        durationSeconds: 0,
-        costUsd: 0,
-        model: transcriptionModel(),
-        failure: { error: outcome.error, retryable: outcome.retryable },
-      });
-      continue;
-    }
-
-    totalCost += outcome.result.costUsd;
-    usedModel = outcome.result.model;
-    attempts.push({
-      note,
-      text: outcome.result.text,
-      detectedLanguage: outcome.result.language,
-      durationSeconds: outcome.result.durationSeconds || Number(note.duration_seconds) || 0,
-      costUsd: outcome.result.costUsd,
-      model: outcome.result.model,
-    });
-  }
-
-  const scoredNotes: VoiceNoteRecord[] = attempts.map((attempt) => ({
-    ...attempt.note,
-    detected_language: attempt.detectedLanguage || attempt.note.detected_language,
-    transcript: attempt.text || attempt.note.transcript,
-    transcription_model: attempt.model || attempt.note.transcription_model,
-    transcription_cost_usd: Math.round(attempt.costUsd * 1e6) / 1e6,
-  }));
-
-  const transcripts: Record<string, string> = { ...(row.transcripts || {}) };
-  for (const attempt of attempts) {
-    const label = attempt.note.lang || requiredName;
-    if (attempt.text) transcripts[label] = attempt.text;
-  }
-
-  const assessments = attempts.map((attempt) => ({
-    attempt,
-    assessment: assessSpeech({ text: attempt.text, durationSeconds: attempt.durationSeconds }),
-  }));
-
-  const inRoleLanguage = assessments.find(
-    (a) => a.assessment.usable && a.attempt.detectedLanguage === requiredCode
-  );
-  const anyUsable = assessments.find((a) => a.assessment.usable);
-  const chosen = inRoleLanguage || anyUsable || null;
-
-  if (!chosen) {
-    const failures = attempts.filter((a) => a.failure);
-    if (failures.length === attempts.length && failures.length > 0) {
-      const first = failures[0].failure!;
-      return persist(emptyOutcome({
-        status: "error",
-        notes: scoredNotes,
-        message: `Not scored: ${first.error}`,
-        scoredLanguage: requiredCode,
-        transcriptionModel: usedModel,
-        transcriptionCost: totalCost || null,
-        retryable: first.retryable,
-        transcripts,
-      }));
-    }
-    const reason = assessments[0]?.assessment.reason || "no speech was detected in the recording";
-    return persist(emptyOutcome({
-      status: "no_speech",
-      notes: scoredNotes,
-      message: `No score: ${reason}. The candidate needs to record again.`,
-      scoredLanguage: requiredCode,
-      transcriptionModel: usedModel,
-      transcriptionCost: totalCost || null,
-      transcripts,
-    }));
-  }
-
-  const spokenLanguage = chosen.attempt.detectedLanguage;
-  const languageMatch = spokenLanguage === requiredCode;
-  const gateNote = languageMatch
-    ? ""
-    : `the candidate spoke ${languageName(spokenLanguage)}, the role requires ${requiredName}`;
-
-  const scored = await scoreSpokenAnswer({
-    apiKey: transcriptionApiKey(),
-    role: offer,
-    question: questionForNote(offer, chosen.attempt.note.lang || requiredName),
-    transcript: chosen.attempt.text,
-    detectedLanguage: spokenLanguage,
-    durationSeconds: chosen.attempt.durationSeconds,
-    applicant: {
-      full_name: row.full_name,
-      english_level: row.english_level,
-      experience_years: row.experience_years,
-    },
-    gateNote,
-  });
-
-  if (!scored.ok) {
+  if (!objectKey || !proofMatches(serviceKey, applicationId, objectKey, note.storageProof)) {
     return persist(emptyOutcome({
       status: "error",
-      notes: scoredNotes,
-      message: `Not scored: ${scored.error}`,
+      notes,
+      message: "Not scored: the recording could not be verified against this application.",
       scoredLanguage: requiredCode,
-      transcriptionModel: usedModel,
-      transcriptionCost: totalCost || null,
-      retryable: scored.retryable,
-      transcripts,
     }));
   }
 
-  const languageScore = languageMatch ? scored.score.language_score : Math.min(scored.score.language_score, 2);
-  const total = Math.round((languageScore + scored.score.comm_score + scored.score.exp_score) * 10) / 10;
-  const mismatchNote = languageMatch
-    ? ""
-    : ` Spoke ${languageName(spokenLanguage)}; the role requires ${requiredName}.`;
+  if (!hasNvidiaAudioConsent(serviceKey, applicationId, objectKey, note.nvidiaAudioConsentProof)) {
+    return emptyOutcome({
+      status: "error", notes, message: "Not scored: consent for third-party AI voice scoring is not on file.",
+      scoredLanguage: requiredCode, transcripts: row.transcripts || {}, retryable: false,
+    });
+  }
 
-  const result: VoiceScoringOutcome = {
-    status: languageMatch ? "done" : "language_mismatch",
+  const { data: signed } = await supabase.storage
+    .from("voice-notes")
+    .createSignedUrl(objectKey, SIGNED_URL_SECONDS);
+
+  if (!signed?.signedUrl) {
+    return persist(emptyOutcome({
+      status: "error",
+      notes,
+      message: "Not scored: the recording could not be opened for scoring.",
+      scoredLanguage: requiredCode,
+      retryable: true,
+    }));
+  }
+
+  let bytes: Uint8Array;
+  try {
+    const audioRes = await fetch(signed.signedUrl);
+    if (!audioRes.ok) throw new Error(`HTTP ${audioRes.status}`);
+    const buffer = await audioRes.arrayBuffer();
+    if (buffer.byteLength === 0 || buffer.byteLength > MAX_DOWNLOAD_BYTES) {
+      throw new Error("unexpected recording size");
+    }
+    bytes = new Uint8Array(buffer);
+  } catch (err) {
+    console.error("[QuickHire free audio] could not download recording", err);
+    return persist(emptyOutcome({
+      status: "error",
+      notes,
+      message: "Not scored: the recording could not be downloaded for scoring.",
+      scoredLanguage: requiredCode,
+      retryable: true,
+    }));
+  }
+
+  const evaluation = await evaluateWithAudioModel({
+    apiKey,
+    model,
+    bytes,
+    format: audioFormatFor(objectKey),
+    roleText: roleTextForModel(offer),
+    question: questionForNote(offer, note.lang || requiredName),
+    requiredLanguage: requiredName,
+  });
+
+  if (!evaluation.ok) {
+    return persist(emptyOutcome({
+      status: "error",
+      notes,
+      message: `Not scored: ${evaluation.error}`,
+      scoredLanguage: requiredCode,
+      transcriptionModel: model,
+      transcriptionCost: 0,
+      retryable: evaluation.retryable,
+    }));
+  }
+
+  const assessed = assessSpeech({
+    text: evaluation.transcript,
+    durationSeconds: Number(note.duration_seconds) || 0,
+  });
+
+  const transcriptMap: Record<string, string> = { ...(row.transcripts || {}) };
+  if (evaluation.transcript) transcriptMap[note.lang || requiredName] = evaluation.transcript;
+
+  const heardNotes: VoiceNoteRecord[] = [{
+    ...note,
+    detected_language: evaluation.heardLanguage || note.detected_language,
+    transcript: evaluation.transcript || note.transcript,
+    transcription_model: model,
+    transcription_cost_usd: 0,
+  }];
+
+  if (!assessed.usable || !evaluation.score || !evaluation.heardLanguage) {
+    const reason = assessed.usable
+      ? "the model could not verify the spoken language or score it"
+      : assessed.reason;
+    return persist(emptyOutcome({
+      status: "no_speech",
+      notes: heardNotes,
+      message: `No score: ${reason}. The candidate needs to record again.`,
+      scoredLanguage: requiredCode,
+      transcriptionModel: model,
+      transcriptionCost: 0,
+      transcripts: transcriptMap,
+    }));
+  }
+
+  const heardCode = evaluation.heardLanguage;
+  const languageMatch = heardCode ? heardCode === requiredCode : null;
+  const languageScore = languageMatch === false
+    ? Math.min(evaluation.score.language, 2)
+    : evaluation.score.language;
+  const total = Math.round((languageScore + evaluation.score.comm + evaluation.score.exp) * 10) / 10;
+  const mismatchNote = languageMatch === false
+    ? ` Spoke ${languageName(heardCode)}; the role requires ${requiredName}.`
+    : languageMatch === null
+      ? " The spoken language could not be confirmed from the recording."
+      : "";
+
+  return persist({
+    status: languageMatch === false ? "language_mismatch" : "done",
     english_score: languageScore,
-    comm_score: scored.score.comm_score,
-    exp_score: scored.score.exp_score,
+    comm_score: evaluation.score.comm,
+    exp_score: evaluation.score.exp,
     total_score: total,
-    ai_notes: `${scored.score.ai_reason}${mismatchNote}`.trim(),
-    ai_reason: `${scored.score.ai_reason}${mismatchNote}`.trim(),
-    transcripts,
-    voice_notes: scoredNotes,
+    ai_notes: `${evaluation.score.reason}${mismatchNote}`.trim(),
+    ai_reason: `${evaluation.score.reason}${mismatchNote}`.trim(),
+    transcripts: transcriptMap,
+    voice_notes: heardNotes,
     scored_language: requiredCode,
     language_match: languageMatch,
-    transcription_model: usedModel,
-    transcription_cost_usd: totalCost || null,
-    scoring_model: scored.model,
-    evidence: scored.score.evidence,
+    transcription_model: model,
+    transcription_cost_usd: 0,
+    scoring_model: model,
+    evidence: evaluation.score.evidence,
     retryable: false,
-  };
-
-  return persist(result);
+  });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function questionForNote(offer: any, noteLanguage: string): string {
-  const notes = offer?.form_schema?.voice_notes;
-  if (!Array.isArray(notes)) return "";
-  const match = notes.find(
-    (n: { lang?: string; prompt?: string }) => (n.lang || "").toLowerCase() === noteLanguage.toLowerCase()
-  );
-  return (match?.prompt || notes[0]?.prompt || "") as string;
+/**
+ * Score one application's voice note. Uses the free multimodal model when
+ * VOICE_AUDIO_MODEL is set; otherwise stop without making a provider call.
+ */
+export async function runApplicationScoring(args: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any;
+  serviceKey: string;
+  applicationId: string;
+}): Promise<VoiceScoringOutcome | null> {
+  const model = freeAudioModel();
+  if (model) {
+    return runFreeAudioScoring({ ...args, model });
+  }
+  throw new Error("Free audio model is not configured. No provider call was made.");
 }
