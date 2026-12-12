@@ -266,7 +266,7 @@ function ApplyPage() {
           cv_path: cvPath,
           cv_data: uploadedCv?.publicUrl ? null : cvDataUrl,
           voice_notes: voiceNotes,
-          ...(voiceAiConsent ? { voice_ai_consent: "nvidia-audio-v1" as const } : {}),
+          ...(voiceAiConsent ? { voice_ai_consent: "ember-vertex-audio-v1" as const } : {}),
           referred_by: referralInput.trim() || null,
         },
       });
@@ -633,7 +633,7 @@ function ApplyPage() {
             className="mt-0.5 size-4 rounded border-white/20 accent-primary cursor-pointer shrink-0"
           />
           <span className="text-xs leading-relaxed text-zinc-300">
-            Optional: I agree that QuickHire may send my recording to OpenRouter and NVIDIA for AI transcription and scoring. NVIDIA may keep the recording for an unspecified period and may use it to train AI models. I can still apply without agreeing.
+            Optional: I agree that QuickHire may send my recording to OpenRouter and Google Vertex AI for transcription and scoring. The recording is not used to train AI models and may be retained for abuse prevention. I can still apply without agreeing.
           </span>
         </label>
 

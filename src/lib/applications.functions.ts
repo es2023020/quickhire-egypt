@@ -252,7 +252,7 @@ export async function submitApplication({ data }: {
     answers: Record<string, unknown>;
     cv_path?: string | null;
     cv_data?: string | null;
-    voice_ai_consent?: "nvidia-audio-v1";
+    voice_ai_consent?: "ember-vertex-audio-v1";
     voice_notes: Array<{
       lang: string;
       path: string;

@@ -58,7 +58,7 @@ const free_LANGUAGE_CODES: Record<string, string> = {
 
 export function freeAudioModel(): string {
   const model = (process.env.VOICE_AUDIO_MODEL || "").trim();
-  return model === "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" ? model : "";
+  return model === "meta/muse-ember-1.1:free" ? model : "";
 }
 
 export function normalizeLanguage(value: unknown): string {
@@ -155,6 +155,14 @@ Listen to the attached recording and answer with the JSON object described in yo
       },
       body: JSON.stringify({
         model: args.model,
+        provider: {
+          only: ["google-vertex/global"],
+          order: ["google-vertex/global"],
+          allow_fallbacks: false,
+          zdr: true,
+          max_price: { prompt: 0, completion: 0 },
+        },
+        response_format: { type: "json_object" },
         temperature: 0.1,
         max_tokens: 1200,
         messages: [
@@ -341,7 +349,7 @@ export type VoiceNoteRecord = {
   lang?: string;
   path?: string;
   storageProof?: string;
-  nvidiaAudioConsentProof?: string;
+  emberAudioConsentProof?: string;
   duration_seconds?: number;
   detected_language?: string;
   transcript?: string;
@@ -455,15 +463,15 @@ function proofMatches(serviceKey: string, applicationId: string, objectKey: stri
 }
 
 // A server-issued receipt binds this disclosure version to this application and recording.
-export function nvidiaAudioConsentProof(serviceKey: string, applicationId: string, objectKey: string): string {
+export function emberAudioConsentProof(serviceKey: string, applicationId: string, objectKey: string): string {
   return createHmac("sha256", serviceKey)
-    .update(JSON.stringify(["quickhire:nvidia-audio-consent:v1", applicationId, objectKey]))
+    .update(JSON.stringify(["quickhire:ember-vertex-audio-consent:v1", applicationId, objectKey]))
     .digest("hex");
 }
 
-function hasNvidiaAudioConsent(serviceKey: string, applicationId: string, objectKey: string, proof?: string): boolean {
+function hasEmberAudioConsent(serviceKey: string, applicationId: string, objectKey: string, proof?: string): boolean {
   if (typeof proof !== "string" || !/^[a-f0-9]{64}$/.test(proof)) return false;
-  return timingSafeEqual(Buffer.from(nvidiaAudioConsentProof(serviceKey, applicationId, objectKey)), Buffer.from(proof));
+  return timingSafeEqual(Buffer.from(emberAudioConsentProof(serviceKey, applicationId, objectKey)), Buffer.from(proof));
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -585,7 +593,7 @@ async function runFreeAudioScoring(args: {
     }));
   }
 
-  if (!hasNvidiaAudioConsent(serviceKey, applicationId, objectKey, note.nvidiaAudioConsentProof)) {
+  if (!hasEmberAudioConsent(serviceKey, applicationId, objectKey, note.emberAudioConsentProof)) {
     return emptyOutcome({
       status: "error", notes, message: "Not scored: consent for third-party AI voice scoring is not on file.",
       scoredLanguage: requiredCode, transcripts: row.transcripts || {}, retryable: false,
@@ -876,8 +884,8 @@ export default async function handler(req: any, res: any) {
     const gatePassCode = generateGatePassCode();
     const now = new Date().toISOString();
 
-    const consentedToNvidiaAudio = data.voice_ai_consent === "nvidia-audio-v1";
-    const autoScore = autoScoreEnabled && consentedToNvidiaAudio;
+    const consentedToEmberAudio = data.voice_ai_consent === "ember-vertex-audio-v1";
+    const autoScore = autoScoreEnabled && consentedToEmberAudio;
     const initialScoring = pendingScoring(autoScore);
     const storedVoiceNotes = [];
     for (const note of Array.isArray(data.voice_notes) ? data.voice_notes : []) {
@@ -892,7 +900,7 @@ export default async function handler(req: any, res: any) {
         .update(JSON.stringify(["quickhire:stored-voice:v1", newId, path])).digest("hex");
       storedVoiceNotes.push({
         lang: note.lang, path: `voice-notes:${path}`, storageProof, duration_seconds: note.duration_seconds,
-        ...(consentedToNvidiaAudio ? { nvidiaAudioConsentProof: nvidiaAudioConsentProof(SUPABASE_SERVICE_ROLE_KEY, newId, path) } : {}),
+        ...(consentedToEmberAudio ? { emberAudioConsentProof: emberAudioConsentProof(SUPABASE_SERVICE_ROLE_KEY, newId, path) } : {}),
       });
     }
 

@@ -53,7 +53,7 @@ function PrivacyPage() {
               <Mic className="size-4 text-primary" /> 2. Voice Recordings &amp; AI Evaluation
             </h2>
             <p className="text-sm leading-relaxed text-zinc-300">
-              If you choose optional AI voice scoring, QuickHire sends your voice recording through OpenRouter to NVIDIA for transcription and to assess your spoken language and communication against the role&apos;s criteria. NVIDIA may retain the recording for an unspecified period and may use it to train AI models. You may apply without agreeing to AI scoring. Authorized recruiters at the hiring company may review your recording for the role you applied to and see a score if one is available.
+              If you choose optional AI voice scoring, QuickHire sends your voice recording through OpenRouter to Google Vertex AI, a third-party AI provider, for transcription and to assess your spoken language and communication against the role&apos;s criteria. Your recording is not used to train AI models. It may be retained for abuse prevention. You may apply without agreeing to AI scoring. Authorized recruiters at the hiring company may review your recording for the role you applied to and see a score if one is available.
             </p>
           </section>
 

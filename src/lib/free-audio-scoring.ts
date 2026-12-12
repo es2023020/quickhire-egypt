@@ -19,7 +19,7 @@ const LANGUAGE_CODES: Record<string, string> = {
 
 export function freeAudioModel(): string {
   const model = (process.env.VOICE_AUDIO_MODEL || "").trim();
-  return model === "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" ? model : "";
+  return model === "meta/muse-ember-1.1:free" ? model : "";
 }
 
 export function normalizeLanguage(value: unknown): string {
@@ -116,6 +116,14 @@ Listen to the attached recording and answer with the JSON object described in yo
       },
       body: JSON.stringify({
         model: args.model,
+        provider: {
+          only: ["google-vertex/global"],
+          order: ["google-vertex/global"],
+          allow_fallbacks: false,
+          zdr: true,
+          max_price: { prompt: 0, completion: 0 },
+        },
+        response_format: { type: "json_object" },
         temperature: 0.1,
         max_tokens: 1200,
         messages: [

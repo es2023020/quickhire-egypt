@@ -76,7 +76,7 @@ export type VoiceNoteRecord = {
   lang?: string;
   path?: string;
   storageProof?: string;
-  nvidiaAudioConsentProof?: string;
+  emberAudioConsentProof?: string;
   duration_seconds?: number;
   detected_language?: string;
   transcript?: string;
@@ -190,15 +190,15 @@ function proofMatches(serviceKey: string, applicationId: string, objectKey: stri
 }
 
 // A server-issued receipt binds this disclosure version to this application and recording.
-export function nvidiaAudioConsentProof(serviceKey: string, applicationId: string, objectKey: string): string {
+export function emberAudioConsentProof(serviceKey: string, applicationId: string, objectKey: string): string {
   return createHmac("sha256", serviceKey)
-    .update(JSON.stringify(["quickhire:nvidia-audio-consent:v1", applicationId, objectKey]))
+    .update(JSON.stringify(["quickhire:ember-vertex-audio-consent:v1", applicationId, objectKey]))
     .digest("hex");
 }
 
-function hasNvidiaAudioConsent(serviceKey: string, applicationId: string, objectKey: string, proof?: string): boolean {
+function hasEmberAudioConsent(serviceKey: string, applicationId: string, objectKey: string, proof?: string): boolean {
   if (typeof proof !== "string" || !/^[a-f0-9]{64}$/.test(proof)) return false;
-  return timingSafeEqual(Buffer.from(nvidiaAudioConsentProof(serviceKey, applicationId, objectKey)), Buffer.from(proof));
+  return timingSafeEqual(Buffer.from(emberAudioConsentProof(serviceKey, applicationId, objectKey)), Buffer.from(proof));
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -320,7 +320,7 @@ async function runFreeAudioScoring(args: {
     }));
   }
 
-  if (!hasNvidiaAudioConsent(serviceKey, applicationId, objectKey, note.nvidiaAudioConsentProof)) {
+  if (!hasEmberAudioConsent(serviceKey, applicationId, objectKey, note.emberAudioConsentProof)) {
     return emptyOutcome({
       status: "error", notes, message: "Not scored: consent for third-party AI voice scoring is not on file.",
       scoredLanguage: requiredCode, transcripts: row.transcripts || {}, retryable: false,
