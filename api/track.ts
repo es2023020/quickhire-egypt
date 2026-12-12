@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
-import { generateCandidateAccessCode } from "../src/lib/candidate-access";
 
 export const config = {
   runtime: "nodejs",
@@ -22,6 +21,25 @@ function normalizePhone(raw: string): string {
   if (digits.startsWith("0020")) return "0" + digits.slice(4);
   if (digits.startsWith("20")) return "0" + digits.slice(2);
   return digits;
+}
+
+// Same algorithm as src/lib/candidate-access.ts. Kept inline because this
+// serverless function cannot rely on files outside api/ being bundled.
+function generateCandidateAccessCode(candidateId: string): string {
+  if (!candidateId) return "QH-1001";
+  let hash = 0;
+  for (let i = 0; i < candidateId.length; i++) {
+    hash = (hash << 5) - hash + candidateId.charCodeAt(i);
+    hash |= 0;
+  }
+  const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let code = "";
+  let temp = Math.abs(hash);
+  for (let i = 0; i < 4; i++) {
+    code += chars[temp % chars.length];
+    temp = Math.floor(temp / chars.length);
+  }
+  return `QH-${code}`;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
