@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
+import { generateCandidateAccessCode } from "../src/lib/candidate-access";
 
 export const config = {
   runtime: "nodejs",
@@ -95,7 +96,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       wave_tag: r.wave_tag ?? null,
       referral_code: r.referral_code ?? null,
       pipeline_stage: r.pipeline_stage || "applied",
-      gate_pass_code: r.gate_pass_code || `QH-${String(r.id).slice(0, 6).toUpperCase()}`,
+      gate_pass_code: r.gate_pass_code || generateCandidateAccessCode(String(r.id)),
       candidate_confirmed_at: r.candidate_confirmed_at ?? null,
       offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
     }));

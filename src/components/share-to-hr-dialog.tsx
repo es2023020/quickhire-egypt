@@ -75,7 +75,11 @@ export function ShareToHrDialog({
   const [activeTab, setActiveTab] = useState<"whatsapp" | "email" | "link">("whatsapp");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const defaultHrPhone = candidate.offer?.hr_phone || "";
+  const PLATFORM_WHATSAPP = "201029324783";
+  const defaultHrPhone =
+    candidate.offer?.hr_phone && !candidate.offer.hr_phone.replace(/[^0-9]/g, "").includes(PLATFORM_WHATSAPP)
+      ? candidate.offer.hr_phone
+      : "";
   const [hrPhoneInput, setHrPhoneInput] = useState(defaultHrPhone);
   const [hrEmailInput, setHrEmailInput] = useState("");
 
@@ -252,7 +256,7 @@ export function ShareToHrDialog({
                     <Phone className="absolute left-3 top-2.5 size-3.5 text-zinc-400" />
                     <input
                       type="text"
-                      placeholder="e.g. 01012345678 or +2010..."
+                      placeholder="Enter the client's HR number"
                       value={hrPhoneInput}
                       onChange={(e) => setHrPhoneInput(e.target.value)}
                       className="w-full rounded-xl border border-white/10 bg-surface-2 pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-primary"

@@ -596,7 +596,7 @@ export default async function handler(req: any, res: any) {
       admin_notes: null,
       cv_review_notes: null,
       cv_review_status: null,
-      scoring_status: aiResult.scoring_status === "done" ? "done" : "done",
+      scoring_status: aiResult.scoring_status,
       referred_by: data.referred_by?.trim() ? data.referred_by.trim() : null,
       referral_code: refCode,
       gate_pass_code: gatePassCode,

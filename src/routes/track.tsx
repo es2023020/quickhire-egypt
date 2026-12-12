@@ -20,6 +20,7 @@ import {
   Award,
 } from "lucide-react";
 import { trackApplicationByPhone } from "@/lib/applications.functions";
+import { generateCandidateAccessCode } from "@/lib/candidate-access";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -348,7 +349,7 @@ function TrackApplicationPage() {
                         <div className="rounded-2xl border border-primary/30 bg-surface-2 p-6 shadow-xl space-y-5">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary shadow-[0_0_10px_rgba(182,255,46,0.2)]">
-                              <ShieldCheck className="size-4" /> Assessment Center Gate Pass · {(app as any).gate_pass_code || `QH-${app.id.slice(0, 6).toUpperCase()}`}
+                              <ShieldCheck className="size-4" /> Assessment Center Gate Pass · {(app as any).gate_pass_code || generateCandidateAccessCode(app.id)}
                             </div>
                             <span
                               className={cn(
@@ -438,7 +439,7 @@ function TrackApplicationPage() {
                             )}
                             <a
                               href={`https://wa.me/201029324783?text=${encodeURIComponent(
-                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. Gate Pass: ${(app as any).gate_pass_code || app.id}`
+                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. Gate Pass: ${(app as any).gate_pass_code || generateCandidateAccessCode(app.id)}`
                               )}`}
                               target="_blank"
                               rel="noreferrer"

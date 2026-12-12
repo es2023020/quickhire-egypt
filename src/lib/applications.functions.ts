@@ -338,12 +338,12 @@ export async function submitApplication({ data }: {
 
   // AI scoring with strict criteria
   let aiResult = {
-    english_score: 8,
-    comm_score: 7,
-    exp_score: 7,
-    total_score: 22,
-    ai_notes: "Evaluated by QuickHire AI against job requirements.",
-    scoring_status: "done",
+    english_score: null as number | null,
+    comm_score: null as number | null,
+    exp_score: null as number | null,
+    total_score: null as number | null,
+    ai_notes: "Not scored: the AI screening did not complete. Re-score this candidate.",
+    scoring_status: "failed" as string,
   };
 
   try {
@@ -410,7 +410,7 @@ export async function submitApplication({ data }: {
     admin_notes: null,
     cv_review_notes: null,
     cv_review_status: null,
-    scoring_status: "done",
+    scoring_status: aiResult.scoring_status,
     referred_by: data.referred_by?.trim() ? data.referred_by.trim() : null,
     referral_code: refCode,
     created_at: now,
@@ -718,12 +718,12 @@ export async function adminRescore({ data }: { data: { id: string } }): Promise<
   const targetOffer = app.offer;
 
   let aiResult = {
-    english_score: 8,
-    comm_score: 8,
-    exp_score: 7,
-    total_score: 23,
-    ai_notes: `Re-scored by QuickHire AI on ${new Date().toLocaleString("en-EG")}.`,
-    scoring_status: "done",
+    english_score: null as number | null,
+    comm_score: null as number | null,
+    exp_score: null as number | null,
+    total_score: null as number | null,
+    ai_notes: "Not scored: the re-score did not complete. Re-score this candidate.",
+    scoring_status: "failed" as string,
   };
 
   try {
@@ -756,7 +756,7 @@ export async function adminRescore({ data }: { data: { id: string } }): Promise<
     exp_score: aiResult.exp_score,
     total_score: aiResult.total_score,
     ai_notes: aiResult.ai_notes,
-    scoring_status: "done",
+    scoring_status: aiResult.scoring_status,
     updated_at: new Date().toISOString(),
   }).eq("id", data.id);
 
