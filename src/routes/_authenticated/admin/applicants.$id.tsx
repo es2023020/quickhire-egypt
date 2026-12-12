@@ -29,6 +29,7 @@ import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { checkCandidateCooldown } from "@/lib/cooldown-engine";
 import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { adminListOffers } from "@/lib/offers.functions";
+import { languageScoreLabel } from "@/lib/score-labels";
 import {
   calculateSmartPoolMatches,
   buildRerouteWhatsAppInvite,
@@ -106,7 +107,7 @@ function buildCompanyShareMessage(app: {
   total_score: number | null; ai_notes: string | null;
   status: string; transcripts: Record<string, string>;
   answers: Record<string, string | number | boolean | null>;
-  offer: { title: string; company: string } | null;
+  offer: { title: string; company: string; language?: string | null } | null;
   cv_path: string | null; voice_notes: { lang: string; path: string }[];
 }) {
   const role = app.offer?.title ?? "the role";
@@ -127,7 +128,7 @@ function buildCompanyShareMessage(app: {
     `📊 *AI ASSESSMENT SCORES*`,
     `━━━━━━━━━━━━━━`,
     `🏆 *Total Score: ${app.total_score ?? "—"}/30* ${grade}`,
-    `🗣 English Fluency: ${app.english_score ?? "—"}/10`,
+    `🗣 ${languageScoreLabel(app.offer?.language)}: ${app.english_score ?? "—"}/10`,
     `💬 Communication: ${app.comm_score ?? "—"}/10`,
     `🏢 Experience: ${app.exp_score ?? "—"}/10`,
     ``,
@@ -422,8 +423,12 @@ function ApplicantDetail() {
 
   const rescore = useMutation({
     mutationFn: () => adminRescore({ data: { id } }),
-    onSuccess: () => {
-      toast.success("Re-scored by AI");
+    onSuccess: (result) => {
+      if (result?.ok) {
+        toast.success(result.message || "Scored");
+      } else {
+        toast.error(result?.message || "Not scored");
+      }
       qc.invalidateQueries({ queryKey: ["admin", "application", id] });
       qc.invalidateQueries({ queryKey: ["admin", "applications"] });
       qc.invalidateQueries({ queryKey: ["admin", "stats"] });
@@ -1724,7 +1729,7 @@ function ApplicantDetail() {
 
         <div className="grid gap-4 sm:grid-cols-4">
           <ScoreCard
-            label="English Fluency"
+            label={languageScoreLabel(app.offer?.language)}
             score={liveEng}
             max={10}
             editing={editingScore !== null}

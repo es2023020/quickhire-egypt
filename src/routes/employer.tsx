@@ -16,6 +16,7 @@ import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { FIXED_FEE_SCHEDULE, calculateFixedPlacementFee } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { roleLanguageName } from "@/lib/score-labels";
 
 export const Route = createFileRoute("/employer")({
   head: () => ({
@@ -751,7 +752,7 @@ function EmployerPortalPage() {
 
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-zinc-200">
-                          Eng: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
+                          {roleLanguageName(candidate.offer?.language) || "Language"}: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
                         </span>
                         {candidate.cv_data || candidate.cv_path ? (
                           <button

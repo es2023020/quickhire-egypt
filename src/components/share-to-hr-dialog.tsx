@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { languageScoreLabel, roleLanguageName } from "@/lib/score-labels";
 import {
   Share2,
   Copy,
@@ -51,6 +52,7 @@ export type ShareCandidateInfo = {
     company?: string;
     location?: string;
     salary_text?: string;
+    language?: string | null;
     hr_phone?: string | null;
   } | null;
 };
@@ -100,7 +102,7 @@ export function ShareToHrDialog({
     `🏢 *Client Account:* ${company}\n\n` +
     `📊 *AI Assessment Breakdown:*\n` +
     `• Overall Rating: *${totalScore ?? "—"}/30*\n` +
-    `• English Fluency: *${candidate.english_score ?? "—"}/10* (${candidate.english_level || "Assessed"})\n` +
+    `• ${languageScoreLabel(candidate.offer?.language)}: *${candidate.english_score ?? "—"}/10* (${candidate.english_level || "Assessed"})\n` +
     `• Communication: *${candidate.comm_score ?? "—"}/10*\n` +
     `• Commercial Exp: *${candidate.exp_score ?? "—"}/10* (${candidate.experience_years ?? 0} yrs)\n\n` +
     `🎙️ *Voice Note:* Screened & Verified ✓\n` +
@@ -121,7 +123,7 @@ export function ShareToHrDialog({
     `We are pleased to introduce ${candidate.full_name}, who has successfully passed the QuickHire voice and competency screening for the ${role} position.\n\n` +
     `CANDIDATE HIGHLIGHTS:\n` +
     `• Total Score: ${totalScore ?? "—"}/30\n` +
-    `• English Fluency: ${candidate.english_score ?? "—"}/10 (${candidate.english_level || "Assessed"})\n` +
+    `• ${languageScoreLabel(candidate.offer?.language)}: ${candidate.english_score ?? "—"}/10 (${candidate.english_level || "Assessed"})\n` +
     `• Communication Clarity: ${candidate.comm_score ?? "—"}/10\n` +
     `• Relevant Experience: ${candidate.experience_years ?? 0} year(s)\n` +
     (candidate.location ? `• Location: ${candidate.location}\n` : "") +
@@ -195,7 +197,7 @@ export function ShareToHrDialog({
             </div>
             <span className="text-zinc-600">•</span>
             <div className="text-zinc-300">
-              Eng: <b className="text-white">{candidate.english_score ?? "—"}/10</b>
+              {roleLanguageName(candidate.offer?.language) || "Language"}: <b className="text-white">{candidate.english_score ?? "—"}/10</b>
             </div>
             <div className="text-zinc-300">
               Comm: <b className="text-white">{candidate.comm_score ?? "—"}/10</b>

@@ -1,4 +1,4 @@
-import { scoreCandidateWithAI } from "./ai-scoring";
+import { requestApplicationScoring } from "./ai-scoring";
 import { supabase } from "@/integrations/supabase/client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -564,68 +564,18 @@ export async function adminGetSignedUrl(_args: {
 
 // ─── Admin: AI re-score ───────────────────────────────────────────────────────
 
-export async function adminRescore({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {
-  const { data: row, error } = await supabase
-    .from("applications")
-    .select(APP_SELECT_ROW)
-    .eq("id", data.id)
-    .maybeSingle();
-
-  if (error || !row) return { ok: false };
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const app = rowToAdminDetail(row as any);
-  const targetOffer = app.offer;
-
-  let aiResult = {
-    english_score: null as number | null,
-    comm_score: null as number | null,
-    exp_score: null as number | null,
-    total_score: null as number | null,
-    ai_notes: "Not scored yet",
-    scoring_status: "failed" as string,
-  };
-
+export async function adminRescore({ data }: { data: { id: string } }): Promise<{
+  ok: boolean;
+  status: string;
+  message: string;
+}> {
   try {
-    aiResult = await scoreCandidateWithAI({
-      applicant: {
-        full_name: app.full_name,
-        email: app.email,
-        phone: app.phone,
-        age: app.age,
-        location: app.location,
-        grad_status: app.grad_status,
-        english_level: app.english_level,
-        experience_years: app.experience_years,
-        salary_expectation: app.salary_expectation,
-        answers: app.answers,
-        cv_data: app.cv_data,
-        cv_path: app.cv_path,
-        voice_notes: app.voice_notes,
-        transcripts: app.transcripts,
-      },
-      offer: targetOffer,
-    });
+    const result = await requestApplicationScoring(data.id);
+    return { ok: result.ok, status: result.status, message: result.message };
   } catch (err) {
-    console.warn("[QuickHire] Re-score fallback applied:", err);
+    const message = err instanceof Error ? err.message : "Scoring failed.";
+    return { ok: false, status: "error", message };
   }
-
-  const { error: updateErr } = await supabase.from("applications").update({
-    english_score: aiResult.english_score,
-    comm_score: aiResult.comm_score,
-    exp_score: aiResult.exp_score,
-    total_score: aiResult.total_score,
-    ai_notes: aiResult.ai_notes,
-    ...(aiResult.scoring_status === "failed" ? { ai_reason: "Not scored yet" } : {}),
-    scoring_status: aiResult.scoring_status,
-    updated_at: new Date().toISOString(),
-  }).eq("id", data.id);
-
-  if (updateErr) {
-    console.warn("[QuickHire] adminRescore update error:", updateErr.message);
-    return { ok: false };
-  }
-  return { ok: true };
 }
 
 // ─── Admin: stats ─────────────────────────────────────────────────────────────

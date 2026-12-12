@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { QuickHireLogo } from "@/components/logo";
 import { cn } from "@/lib/utils";
+import { languageScoreLabel } from "@/lib/score-labels";
 import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
 
 const HR_PIPELINE_STAGES = [
@@ -123,6 +124,7 @@ function ClientCandidateProfilePage() {
 
   const data = profileQuery.data;
   const candidate = data?.candidate;
+  const roleLanguage = (candidate?.offer as { language?: string | null } | null | undefined)?.language ?? null;
   const isValidCode = data?.isValidCode ?? false;
   const expectedCode = data?.requiredCode ?? "";
 
@@ -434,7 +436,7 @@ function ClientCandidateProfilePage() {
               <div className="grid grid-cols-3 gap-2 mb-4">
                 <div className="p-3 rounded-xl bg-surface-2 border border-white/10 text-center">
                   <div className="text-lg font-bold font-mono text-white">{candidate.english_score == null ? "Not scored yet" : `${candidate.english_score}/10`}</div>
-                  <div className="text-[10px] text-zinc-400 uppercase font-bold">English Fluency</div>
+                  <div className="text-[10px] text-zinc-400 uppercase font-bold">{languageScoreLabel(roleLanguage)}</div>
                 </div>
                 <div className="p-3 rounded-xl bg-surface-2 border border-white/10 text-center">
                   <div className="text-lg font-bold font-mono text-white">{candidate.comm_score == null ? "Not scored yet" : `${candidate.comm_score}/10`}</div>

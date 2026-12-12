@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
 const MIN_SECONDS = 30;   // minimum recording length
 const MAX_SECONDS = 120;  // maximum recording length (2 minutes)
 
+// What the browser can honestly report about a recording: whether there was any
+// signal, how loud it was, and how long it ran. The language and the transcript are
+// decided after submission by a model that listens to the audio, never here.
 export type VoiceNoteMeta = {
   is_silent: boolean;
   is_empty: boolean;
-  detected_language: string;
-  has_arabic_words: boolean;
-  transcript: string;
   audio_level: number;
   duration_seconds: number;
 };
@@ -43,9 +43,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
   const maxVolumeRef = useRef<number>(0);
   const sumVolumeRef = useRef<number>(0);
   const volumeChecksCountRef = useRef<number>(0);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const recognitionRef = useRef<any>(null);
-  const liveTranscriptRef = useRef<string>("");
 
   useEffect(() => () => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -53,9 +50,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
       audioCtxRef.current.close().catch(() => {});
-    }
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (_) {}
     }
     if (audioUrl) URL.revokeObjectURL(audioUrl);
   }, [audioUrl]);
@@ -68,7 +62,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       maxVolumeRef.current = 0;
       sumVolumeRef.current = 0;
       volumeChecksCountRef.current = 0;
-      liveTranscriptRef.current = "";
 
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
@@ -113,9 +106,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       rec.onstop = () => {
         const duration = Math.round((performance.now() - startedAt) / 1000);
         if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
-        if (recognitionRef.current) {
-          try { recognitionRef.current.stop(); } catch (_) {}
-        }
 
         const blob = new Blob(chunksRef.current, { type: mime });
         const url = URL.createObjectURL(blob);
@@ -124,20 +114,10 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
         const avgVol = volumeChecksCountRef.current > 0 ? sumVolumeRef.current / volumeChecksCountRef.current : 0;
         const maxVol = maxVolumeRef.current;
         const isSilent = maxVol < 0.012 && avgVol < 0.003;
-        const transcript = liveTranscriptRef.current;
-        const hasArabic = /[\u0600-\u06FF]/.test(transcript);
-        const hasEnglish = /[a-zA-Z]{3,}/.test(transcript);
-
-        let detectedLang = lang.toLowerCase().includes("ar") ? "ar" : "en";
-        if (hasArabic) detectedLang = "ar";
-        else if (hasEnglish) detectedLang = "en";
 
         const meta: VoiceNoteMeta = {
           is_silent: isSilent,
           is_empty: duration < 3 || isSilent,
-          detected_language: detectedLang,
-          has_arabic_words: hasArabic,
-          transcript: transcript,
           audio_level: Math.round(maxVol * 100) / 100,
           duration_seconds: duration,
         };
@@ -186,9 +166,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
   function reset() {
     if (timerRef.current) clearInterval(timerRef.current);
     if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (_) {}
-    }
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setAudioUrl(null);
     setState("idle");
@@ -265,9 +242,6 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       const meta: VoiceNoteMeta = {
         is_silent: isSilent,
         is_empty: isSilent,
-        detected_language: lang.toLowerCase().includes("ar") ? "ar" : "en",
-        has_arabic_words: false,
-        transcript: "",
         audio_level: isSilent ? 0 : 0.8,
         duration_seconds: Math.round(duration),
       };
@@ -466,30 +440,16 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
                   <div className="rounded-xl bg-destructive/15 border border-destructive/40 p-3 flex items-start gap-2.5 text-xs text-rose-300">
                     <AlertTriangle className="size-4 text-destructive shrink-0 mt-0.5" />
                     <div>
-                      <strong className="text-white block font-semibold">⚠️ Silent / Empty Audio Detected:</strong>
-                      No voice signal was detected from your microphone. The AI recruitment engine will evaluate silent submissions as 0/10. Please ensure your microphone is unmuted and re-record your pitch.
-                    </div>
-                  </div>
-                ) : recordedMeta.has_arabic_words && !lang.toLowerCase().includes("ar") ? (
-                  <div className="rounded-xl bg-amber-500/15 border border-amber-500/40 p-3 flex items-start gap-2.5 text-xs text-amber-200">
-                    <AlertCircle className="size-4 text-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <strong className="text-white block font-semibold">⚠️ Arabic Speech Detected for English Role:</strong>
-                      We detected Arabic phrases in your recording: &quot;{recordedMeta.transcript.slice(0, 70)}...&quot;. This role requires English fluency; the AI will evaluate your English speaking skills strictly.
-                    </div>
-                  </div>
-                ) : recordedMeta.transcript ? (
-                  <div className="rounded-xl bg-primary/10 border border-primary/25 p-3 flex items-start gap-2.5 text-xs text-primary/90">
-                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-bold text-white">Speech Recognized: </span>
-                      &quot;{recordedMeta.transcript.slice(0, 120)}{recordedMeta.transcript.length > 120 ? "…" : ""}&quot;
+                      <strong className="text-white block font-semibold">⚠️ No sound was recorded:</strong>
+                      Your microphone picked up nothing. A silent recording cannot be scored, so please check that the microphone is unmuted and record your pitch again.
                     </div>
                   </div>
                 ) : (
                   <div className="rounded-xl bg-surface-2 border border-white/10 p-2.5 flex items-center gap-2 text-xs text-zinc-300">
                     <CheckCircle2 className="size-3.5 text-primary shrink-0" />
-                    <span>Audio attached ({recordedMeta.duration_seconds}s).</span>
+                    <span>
+                      Audio attached ({recordedMeta.duration_seconds}s). We check the language you spoke and score it against this role after you submit.
+                    </span>
                   </div>
                 )}
               </div>

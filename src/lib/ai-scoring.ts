@@ -1,62 +1,45 @@
-export type AIScoreResult = {
-  english_score: number;
-  comm_score: number;
-  exp_score: number;
-  total_score: number;
-  ai_notes: string;
-  scoring_status: "done" | "failed";
-  scoring_model?: string;
-  transcripts?: Record<string, string>;
-};
+// Client helper for the admin re-score action.
+//
+// The endpoint is admin-only and takes an application id. It loads the application
+// and its role on the server, so the browser cannot choose what gets scored.
 
-export type CandidateEvaluationInput = {
-  applicant: {
-    full_name: string;
-    email: string;
-    phone: string;
-    age?: number | null;
-    location?: string | null;
-    grad_status?: string | null;
-    english_level?: string | null;
-    experience_years?: number | null;
-    salary_expectation?: string | null;
-    answers?: Record<string, unknown>;
-    cv_data?: string | null;
-    cv_path?: string | null;
-    voice_notes?: Array<{
-      lang: string;
-      path?: string;
-      data?: string;
-      is_silent?: boolean;
-      is_empty?: boolean;
-      detected_language?: string;
-      has_arabic_words?: boolean;
-      transcript?: string;
-      audio_level?: number;
-      duration_seconds?: number;
-    }>;
-    transcripts?: Record<string, string>;
+import { supabase } from "@/integrations/supabase/client";
+
+export type ApplicationScoringResult = {
+  ok: boolean;
+  status: "done" | "language_mismatch" | "no_speech" | "error";
+  message: string;
+  retryable: boolean;
+  scores: {
+    english_score: number | null;
+    comm_score: number | null;
+    exp_score: number | null;
+    total_score: number | null;
   };
-  offer: {
-    title: string;
-    company: string;
-    category?: string;
-    language?: string | null;
-    salary_text?: string;
-    location?: string;
-    requirements?: string[];
-    benefits?: string[];
-  } | null;
+  language: {
+    scored: string | null;
+    match: boolean | null;
+    detected: string | null;
+  };
 };
 
-export async function scoreCandidateWithAI(input: CandidateEvaluationInput): Promise<AIScoreResult> {
-  const response = await fetch("/api/score", {
+export async function requestApplicationScoring(applicationId: string): Promise<ApplicationScoringResult> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("Sign in again to score a candidate.");
+
+  const res = await fetch("/api/score", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ application_id: applicationId }),
   });
-  if (!response.ok) throw new Error("Not scored yet");
-  const result: AIScoreResult = await response.json();
-  if (result.scoring_status !== "done") throw new Error("Not scored yet");
-  return result;
+
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(result?.error || "Scoring failed.");
+  }
+  return result as ApplicationScoringResult;
 }
