@@ -3,12 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getClientCandidateProfile,
-  clientUpdateCandidateWaveStatus,
   adminUpdatePipelineStage,
 } from "@/lib/applications.functions";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { checkCandidateCooldown } from "@/lib/cooldown-engine";
-import { generateCandidateAccessCode } from "@/lib/candidate-access";
 import { getFile } from "@/lib/db";
 import {
   Users, CheckCircle2, XCircle, Clock, Volume2, Play, Pause,
@@ -104,8 +102,13 @@ function ClientCandidateProfilePage() {
       outcome_notes?: string | null;
       status?: string;
     }) =>
-      clientUpdateCandidateWaveStatus({
-        data: { id, attendance, outcome_code, outcome_notes, status },
+      fetch("/api/candidate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, code: activeCode, attendance, outcome_code, outcome_notes, status }),
+      }).then(async (res) => {
+        if (!res.ok) throw new Error("Could not update the candidate. Check your access code and try again.");
+        return res.json();
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["client", "candidate", id] });
@@ -121,7 +124,7 @@ function ClientCandidateProfilePage() {
   const data = profileQuery.data;
   const candidate = data?.candidate;
   const isValidCode = data?.isValidCode ?? false;
-  const expectedCode = data?.requiredCode || generateCandidateAccessCode(id);
+  const expectedCode = data?.requiredCode ?? "";
 
   useEffect(() => {
     if (candidate?.outcome_notes) {
@@ -138,6 +141,7 @@ function ClientCandidateProfilePage() {
       toast.error("Please enter the candidate access code");
       return;
     }
+    if (activeCode === enteredCode.trim()) void profileQuery.refetch();
     setActiveCode(enteredCode.trim());
     navigate({
       to: "/c/$id",
@@ -163,7 +167,7 @@ function ClientCandidateProfilePage() {
     const role = candidate?.offer?.title || "Customer Operations & Sales";
     const company = candidate?.offer?.company || "BPO Partner";
     const english = candidate?.english_level || "C1 Advanced";
-    const score = candidate?.total_score != null ? `${candidate.total_score}/30` : "Top Rated";
+    const score = candidate?.total_score != null ? `${candidate.total_score}/30` : "Not scored yet";
 
     const msg =
       `🌟 *QuickHire Candidate Profile: ${candidate?.full_name || "Applicant"}*\n` +
@@ -191,31 +195,7 @@ function ClientCandidateProfilePage() {
     );
   }
 
-  // 2. Candidate Not Found
-  if (!candidate) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4 text-foreground">
-        <div className="max-w-md w-full rounded-3xl border border-white/10 bg-surface-1 p-8 text-center shadow-xl">
-          <Users className="size-12 mx-auto text-muted-foreground/30 mb-3" />
-          <h2 className="text-xl font-bold font-display text-white">Candidate Not Found</h2>
-          <p className="text-xs text-muted-foreground mt-2">
-            The profile link may have expired or this applicant ID does not exist in our live database.
-          </p>
-          <div className="mt-6">
-            <Link
-              to="/offers"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-[0_0_12px_rgba(182,255,46,0.25)]"
-            >
-              Browse Open Positions
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 3. Security Code Gate (if code missing or invalid)
-  if (!isValidCode) {
+  if (!isValidCode || !candidate) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4 text-foreground">
         <div className="max-w-md w-full rounded-3xl border border-white/10 bg-surface-1 p-8 shadow-2xl">
@@ -226,10 +206,14 @@ function ClientCandidateProfilePage() {
             Partner Access Verification
           </h2>
           <p className="text-xs text-muted-foreground text-center mt-1.5">
-            This dossier contains confidential candidate assessment data, voice recordings, and CV for{" "}
-            <b className="text-white">{candidate.full_name}</b>. Please enter the access code provided via WhatsApp.
+            Enter the access code from the hiring partner who shared this dossier.
           </p>
 
+          {activeCode && (
+            <p role="alert" className="mt-4 text-center text-sm text-red-300">
+              {profileQuery.isError ? "Dossier temporarily unavailable. Please try again." : "Incorrect or expired access code. Check the code or ask for a new link."}
+            </p>
+          )}
           <form onSubmit={handleUnlockSubmit} className="mt-6 space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">
@@ -240,7 +224,7 @@ function ClientCandidateProfilePage() {
                 <input
                   type="text"
                   required
-                  placeholder={`e.g. ${expectedCode}`}
+                  placeholder="Enter access code"
                   value={enteredCode}
                   onChange={(e) => setEnteredCode(e.target.value.toUpperCase())}
                   className="w-full rounded-2xl border border-white/10 bg-surface-2 pl-10 pr-4 py-3 text-sm font-mono font-bold uppercase tracking-widest text-white outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:bg-surface-2"
@@ -343,7 +327,7 @@ function ClientCandidateProfilePage() {
             <div className="flex items-center gap-3 shrink-0">
               <div className="bg-surface-2/90 backdrop-blur-md rounded-2xl p-4 border border-white/10 text-center min-w-28 shadow-lg">
                 <div className="text-2xl sm:text-3xl font-bold font-mono text-primary">
-                  {candidate.total_score != null ? `${candidate.total_score}/30` : "Done"}
+                  {candidate.total_score != null ? `${candidate.total_score}/30` : "Not scored yet"}
                 </div>
                 <div className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 mt-0.5">
                   AI Fit Score
@@ -449,15 +433,15 @@ function ClientCandidateProfilePage() {
               
               <div className="grid grid-cols-3 gap-2 mb-4">
                 <div className="p-3 rounded-xl bg-surface-2 border border-white/10 text-center">
-                  <div className="text-lg font-bold font-mono text-white">{candidate.english_score ?? 8}/10</div>
+                  <div className="text-lg font-bold font-mono text-white">{candidate.english_score == null ? "Not scored yet" : `${candidate.english_score}/10`}</div>
                   <div className="text-[10px] text-zinc-400 uppercase font-bold">English Fluency</div>
                 </div>
                 <div className="p-3 rounded-xl bg-surface-2 border border-white/10 text-center">
-                  <div className="text-lg font-bold font-mono text-white">{candidate.comm_score ?? 8}/10</div>
+                  <div className="text-lg font-bold font-mono text-white">{candidate.comm_score == null ? "Not scored yet" : `${candidate.comm_score}/10`}</div>
                   <div className="text-[10px] text-zinc-400 uppercase font-bold">Communication</div>
                 </div>
                 <div className="p-3 rounded-xl bg-surface-2 border border-white/10 text-center">
-                  <div className="text-lg font-bold font-mono text-white">{candidate.exp_score ?? 7}/10</div>
+                  <div className="text-lg font-bold font-mono text-white">{candidate.exp_score == null ? "Not scored yet" : `${candidate.exp_score}/10`}</div>
                   <div className="text-[10px] text-zinc-400 uppercase font-bold">Relevance</div>
                 </div>
               </div>

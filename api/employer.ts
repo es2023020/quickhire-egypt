@@ -62,6 +62,21 @@ async function fetchEmployerOffers(supabase: any, employer: { id: string; compan
   );
 }
 
+// Only sign object keys already attached to an authorized candidate record.
+async function signVoiceNotes(supabase: any, notes: any) {
+  if (!Array.isArray(notes)) return [];
+  return Promise.all(notes.map(async (note) => {
+    const stored = typeof note.path === "string" ? note.path : "";
+    let key = "";
+    if (stored.startsWith("voice-notes:")) key = stored.slice("voice-notes:".length);
+    if (!key || key.split("/").some((part) => !part || part === "." || part === "..")) {
+      return { lang: note.lang, path: null };
+    }
+    const { data } = await supabase.storage.from("voice-notes").createSignedUrl(key, 600);
+    return { lang: note.lang, path: data?.signedUrl ?? null };
+  }));
+}
+
 async function resolveAuthenticatedActor(req: any, supabase: any) {
   const authHeader = req.headers?.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -71,7 +86,6 @@ async function resolveAuthenticatedActor(req: any, supabase: any) {
   if (error || !userRes?.user) return null;
 
   const user = userRes.user;
-  const metaRole = user.user_metadata?.role;
 
   // Check if QuickHire Ops Admin
   const { data: roleRow } = await supabase
@@ -81,7 +95,7 @@ async function resolveAuthenticatedActor(req: any, supabase: any) {
     .eq("role", "admin")
     .maybeSingle();
 
-  const isAdmin = metaRole === "admin" || Boolean(roleRow);
+  const isAdmin = Boolean(roleRow) || user.app_metadata?.role === "admin";
 
   // Check if linked Employer record exists
   const { data: employerRow } = await supabase
@@ -112,6 +126,7 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  res.setHeader("Cache-Control", "private, no-store");
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false },
   });
@@ -283,10 +298,18 @@ export default async function handler(req: any, res: any) {
           console.error("[QuickHire Employer API] Supabase query error:", error);
         }
 
-        allCandidates = (rawApps ?? []).map((r: any) => ({
+          const accessCodes = new Map<string, string>();
+        const candidateIds = (rawApps ?? []).map((row: any) => row.id);
+        for (let i = 0; i < candidateIds.length; i += 100) {
+          const { data: codes } = await supabase.from("applications").select("id,dossier_access_code").in("id", candidateIds.slice(i, i + 100));
+          for (const row of codes ?? []) accessCodes.set(row.id, row.dossier_access_code);
+        }
+        allCandidates = await Promise.all((rawApps ?? []).map(async (r: any) => ({
           ...r,
+          dossier_access_code: accessCodes.get(r.id) ?? null,
+          voice_notes: await signVoiceNotes(supabase, r.voice_notes),
           offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
-        }));
+        })));
       }
 
       const totalCandidates = allCandidates.length;
@@ -612,7 +635,6 @@ export default async function handler(req: any, res: any) {
           patch.billing_status = patch.billing_status || "pending_signoff";
         } else if (outcome_code === "passed_backup") {
           patch.status = "shortlisted";
-          patch.pipeline_stage = "offer_pending";
         } else if (outcome_code === "rejected_client" || outcome_code === "no_show") {
           patch.status = "rejected";
           patch.pipeline_stage = "interview_done";

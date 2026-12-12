@@ -25,6 +25,13 @@ export const Route = createFileRoute("/offers/$slug/apply")({
     if (!offer) throw notFound();
     return { offer };
   },
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-xl px-6 py-20 text-center">
+      <h1 className="font-display text-3xl font-bold">This role is closed or unavailable</h1>
+      <p className="mt-3 text-muted-foreground">This listing is not accepting applications. You can still apply for other roles.</p>
+      <Link to="/offers" className="mt-6 inline-block rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground">Browse open roles</Link>
+    </div>
+  ),
   head: ({ loaderData }) => ({
     meta: [
       { title: loaderData ? `Apply — ${loaderData.offer.title}` : "Apply" },
@@ -218,60 +225,20 @@ function ApplyPage() {
       }
 
       // 2. Upload Voice Notes to Supabase Storage Bucket ('voice-notes')
-      const voiceNotes: Array<{
-        lang: string;
-        path: string;
-        data?: string;
-        is_silent?: boolean;
-        is_empty?: boolean;
-        detected_language?: string;
-        has_arabic_words?: boolean;
-        transcript?: string;
-        audio_level?: number;
-        duration_seconds?: number;
-      }> = [];
-      const collectedTranscripts: Record<string, string> = {};
-
+      const voiceNotes: Array<{ lang: string; path: string; uploadReceipt: string; duration_seconds?: number }> = [];
       for (const v of voiceReqs) {
         const blob = voiceBlobs[v.lang]!;
-        const meta = voiceMetas[v.lang];
         const ext = blob.type.includes("mp4") || blob.type.includes("m4a") ? "m4a"
           : blob.type.includes("mp3") || blob.type.includes("mpeg") ? "mp3"
           : blob.type.includes("wav") ? "wav"
-          : "webm";
-        let audioDataUrl: string | undefined = undefined;
-        try {
-          audioDataUrl = await blobToBase64(blob);
-        } catch (err) {
-          console.warn("Failed to encode voice note base64:", err);
-        }
-
-        let voicePath = fakePath("voice-notes", `${v.lang.toLowerCase()}.${ext}`);
-        const uploadedVoice = await uploadCandidateAsset({
+          : blob.type.includes("ogg") ? "ogg" : "webm";
+        const uploaded = await uploadCandidateAsset({
           file: blob,
           bucket: "voice-notes",
           fileName: `${v.lang.toLowerCase()}_recording.${ext}`,
         });
-        if (uploadedVoice?.publicUrl) {
-          voicePath = uploadedVoice.publicUrl;
-        }
-
-        if (meta?.transcript) {
-          collectedTranscripts[v.lang] = meta.transcript;
-        }
-
-        voiceNotes.push({
-          lang: v.lang,
-          path: voicePath,
-          data: audioDataUrl,
-          is_silent: meta?.is_silent ?? false,
-          is_empty: meta?.is_empty ?? false,
-          detected_language: meta?.detected_language ?? (v.lang.toLowerCase().includes("ar") ? "ar" : "en"),
-          has_arabic_words: meta?.has_arabic_words ?? false,
-          transcript: meta?.transcript ?? "",
-          audio_level: meta?.audio_level ?? 0,
-          duration_seconds: meta?.duration_seconds ?? 0,
-        });
+        if (!uploaded?.uploadReceipt) throw new Error(`Could not upload the ${v.lang} voice note. Please try again.`);
+        voiceNotes.push({ lang: v.lang, path: uploaded.path, uploadReceipt: uploaded.uploadReceipt, duration_seconds: voiceMetas[v.lang]?.duration_seconds });
       }
 
       const answers: Record<string, string> = {
@@ -296,9 +263,8 @@ function ApplyPage() {
           salary_expectation: salaryExp || null,
           answers,
           cv_path: cvPath,
-          cv_data: cvDataUrl,
+          cv_data: uploadedCv?.publicUrl ? null : cvDataUrl,
           voice_notes: voiceNotes,
-          transcripts: collectedTranscripts,
           referred_by: referralInput.trim() || null,
         },
       });

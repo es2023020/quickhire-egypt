@@ -13,7 +13,6 @@ import { VoiceAudioPlayer } from "@/components/voice-audio-player";
 import { ScorePill } from "@/components/score-pill";
 import { openDocumentSafely } from "@/lib/document-utils";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
-import { generateCandidateAccessCode } from "@/lib/candidate-access";
 import { FIXED_FEE_SCHEDULE, calculateFixedPlacementFee } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -797,7 +796,7 @@ function EmployerPortalPage() {
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-display text-lg font-bold text-white">{candidate.full_name}</h3>
-                          <ScorePill score={candidate.total_score} max={30} label="AI" />
+                          {candidate.total_score == null ? <span>Not scored yet</span> : <ScorePill score={candidate.total_score} max={30} label="AI" />}
                           {candidate.outcome_code && (
                             <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold border", getOutcomeDefinition(candidate.outcome_code)?.badgeStyle)}>
                               {getOutcomeDefinition(candidate.outcome_code)?.shortLabel || candidate.outcome_code}
@@ -831,14 +830,16 @@ function EmployerPortalPage() {
                             No CV attached
                           </span>
                         )}
+                        {candidate.dossier_access_code ? (
                         <Link
                           to="/c/$id"
                           params={{ id: candidate.id }}
-                          search={{ code: generateCandidateAccessCode(candidate.id) }}
+                          search={{ code: (candidate.dossier_access_code ?? "") }}
                           className="inline-flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/20"
                         >
                           Full Dossier <ArrowUpRight className="size-3" />
                         </Link>
+                        ) : null}
                       </div>
                     </div>
 

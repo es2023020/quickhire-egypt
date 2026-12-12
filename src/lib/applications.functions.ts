@@ -1,10 +1,10 @@
-import { generateCandidateReferralCode } from "./referral-engine";
 import { scoreCandidateWithAI } from "./ai-scoring";
 import { supabase } from "@/integrations/supabase/client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type AdminApplicationRow = {
+  dossier_access_code?: string | null;
   id: string;
   offer_id: string;
   full_name: string;
@@ -101,6 +101,7 @@ function rowToAdminRow(row: Record<string, any>): AdminApplicationRow {
 
   return {
     id: row.id,
+    dossier_access_code: row.dossier_access_code ?? null,
     offer_id: row.offer_id,
     full_name: row.full_name,
     email: row.email,
@@ -254,6 +255,7 @@ export async function submitApplication({ data }: {
     voice_notes: Array<{
       lang: string;
       path: string;
+      uploadReceipt?: string;
       data?: string;
       is_silent?: boolean;
       is_empty?: boolean;
@@ -267,158 +269,16 @@ export async function submitApplication({ data }: {
     referred_by?: string | null;
   };
 }): Promise<{ id: string; referral_code: string }> {
-  // 1. Try secure serverless submission (/api/apply)
-  try {
-    const res = await fetch("/api/apply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data }),
-    });
-
-    if (res.status === 409) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(
-        errJson.error ||
-          "You have already applied for this specific position. You can apply for other available offers, but only one application is permitted per offer."
-      );
-    }
-
-    if (res.ok) {
-      const resJson = await res.json();
-      if (resJson && resJson.id && resJson.referral_code) {
-        return { id: resJson.id, referral_code: resJson.referral_code };
-      }
-    }
-  } catch (err: any) {
-    if (err?.message?.includes("already applied")) throw err;
-    console.warn("[QuickHire] /api/apply fetch error, trying direct submission:", err);
-  }
-
-  // 2. Client-side fallback
-  const duplicateCheck = await checkApplicationExists({
-    offer_id: data.offer_id,
-    email: data.email,
-    phone: data.phone,
+  const res = await fetch("/api/apply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data }),
   });
-
-  if (duplicateCheck.exists) {
-    throw new Error(
-      "You have already applied for this specific position. You can apply for other available offers, but only one application is permitted per offer."
-    );
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok || !result.id || !result.referral_code) {
+    throw new Error(result.error || "We could not submit your application. Please try again.");
   }
-
-  const id =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `${Date.now()}-0000-4000-8000-000000000000`;
-  const now = new Date().toISOString();
-
-  // Consolidate transcripts
-  const consolidatedTranscripts: Record<string, string> = { ...(data.transcripts || {}) };
-  for (const vn of data.voice_notes || []) {
-    if (vn.lang && vn.transcript) {
-      consolidatedTranscripts[vn.lang] = vn.transcript;
-    } else if (vn.lang && (vn.is_silent || vn.is_empty)) {
-      consolidatedTranscripts[vn.lang] = "[No audio detected - silent/empty]";
-    }
-  }
-
-  // Fetch offer for AI scoring
-  let targetOffer = null;
-  try {
-    const { data: offerRow } = await supabase
-      .from("offers")
-      .select("*")
-      .eq("id", data.offer_id)
-      .maybeSingle();
-    targetOffer = offerRow;
-  } catch (_) {
-    // non-fatal
-  }
-
-  // AI scoring with strict criteria
-  let aiResult = {
-    english_score: null as number | null,
-    comm_score: null as number | null,
-    exp_score: null as number | null,
-    total_score: null as number | null,
-    ai_notes: "Not scored: the AI screening did not complete. Re-score this candidate.",
-    scoring_status: "failed" as string,
-  };
-
-  try {
-    aiResult = await scoreCandidateWithAI({
-      applicant: {
-        full_name: data.full_name,
-        email: data.email,
-        phone: data.phone,
-        age: data.age,
-        location: data.location,
-        grad_status: data.grad_status,
-        english_level: data.english_level,
-        experience_years: data.experience_years,
-        salary_expectation: data.salary_expectation,
-        answers: data.answers,
-        cv_data: data.cv_data,
-        cv_path: data.cv_path,
-        voice_notes: data.voice_notes,
-        transcripts: consolidatedTranscripts,
-      },
-      offer: targetOffer,
-    });
-  } catch (err) {
-    console.warn("[QuickHire] AI scoring fallback applied:", err);
-  }
-
-  // Referral code — fetch existing codes for uniqueness check
-  let existingCodes: string[] = [];
-  try {
-    const { data: codeRows } = await supabase
-      .from("applications")
-      .select("referral_code")
-      .not("referral_code", "is", null);
-    existingCodes = (codeRows ?? []).map((r: { referral_code: string | null }) => r.referral_code).filter(Boolean) as string[];
-  } catch (_) {
-    // non-fatal
-  }
-
-  const refCode = generateCandidateReferralCode(data.full_name, data.phone, existingCodes);
-
-  const { error } = await supabase.from("applications").insert({
-    id,
-    offer_id: data.offer_id,
-    full_name: data.full_name,
-    email: data.email,
-    phone: normalizePhone(data.phone),
-    age: data.age ?? null,
-    location: data.location ?? null,
-    grad_status: data.grad_status ?? null,
-    english_level: data.english_level ?? null,
-    experience_years: data.experience_years ?? null,
-    salary_expectation: data.salary_expectation ?? null,
-    answers: data.answers ?? {},
-    cv_path: data.cv_path ?? null,
-    cv_data: data.cv_data ?? null,
-    voice_notes: data.voice_notes,
-    transcripts: consolidatedTranscripts,
-    english_score: aiResult.english_score,
-    comm_score: aiResult.comm_score,
-    exp_score: aiResult.exp_score,
-    total_score: aiResult.total_score,
-    ai_notes: aiResult.ai_notes,
-    status: "new",
-    admin_notes: null,
-    cv_review_notes: null,
-    cv_review_status: null,
-    scoring_status: aiResult.scoring_status,
-    referred_by: data.referred_by?.trim() ? data.referred_by.trim() : null,
-    referral_code: refCode,
-    created_at: now,
-    updated_at: now,
-  });
-
-  if (error) throw new Error(`Failed to submit application: ${error.message}`);
-  return { id, referral_code: refCode };
+  return { id: result.id, referral_code: result.referral_code };
 }
 
 // ─── Admin: list applications ─────────────────────────────────────────────────
@@ -722,7 +582,7 @@ export async function adminRescore({ data }: { data: { id: string } }): Promise<
     comm_score: null as number | null,
     exp_score: null as number | null,
     total_score: null as number | null,
-    ai_notes: "Not scored: the re-score did not complete. Re-score this candidate.",
+    ai_notes: "Not scored yet",
     scoring_status: "failed" as string,
   };
 
@@ -756,6 +616,7 @@ export async function adminRescore({ data }: { data: { id: string } }): Promise<
     exp_score: aiResult.exp_score,
     total_score: aiResult.total_score,
     ai_notes: aiResult.ai_notes,
+    ...(aiResult.scoring_status === "failed" ? { ai_reason: "Not scored yet" } : {}),
     scoring_status: aiResult.scoring_status,
     updated_at: new Date().toISOString(),
   }).eq("id", data.id);
@@ -856,6 +717,7 @@ export async function adminBulkDeleteApplications({ data }: {
 // ─── Tracking ─────────────────────────────────────────────────────────────────
 
 export type TrackedApplication = {
+  gate_pass_code?: string | null;
   id: string;
   full_name: string;
   email: string;
@@ -898,146 +760,12 @@ export async function trackApplicationByPhone({ data }: {
     query: string;
   };
 }): Promise<{ applications: TrackedApplication[] }> {
-  const q = data.query.trim().toLowerCase();
-  if (!q) return { applications: [] };
-
-  // 1. Try /api/track endpoint first (works for anonymous candidates under strict RLS)
-  try {
-    const res = await fetch(`/api/track?q=${encodeURIComponent(data.query.trim())}`);
-    if (res.ok) {
-      const json = await res.json();
-      if (json?.ok && Array.isArray(json.applications)) {
-        return { applications: json.applications as TrackedApplication[] };
-      }
-    }
-  } catch (_) {
-    // fallback below
+  const res = await fetch(`/api/track?q=${encodeURIComponent(data.query.trim())}`, { cache: "no-store" });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok || !Array.isArray(result.applications)) {
+    throw new Error(result.error || "Tracking is temporarily unavailable. Please try again.");
   }
-
-  // 2. Try secure RPC function
-  try {
-    const { data: rpcRows, error: rpcErr } = await supabase.rpc("track_candidate_status", {
-      query_text: q,
-    });
-
-    if (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const results: TrackedApplication[] = rpcRows.map((r: any) => ({
-        id: r.id,
-        full_name: r.full_name,
-        email: "",
-        phone: "",
-        status: r.status,
-        created_at: r.created_at,
-        english_level: r.english_level ?? null,
-        interview_date: r.interview_date ?? null,
-        interview_time: r.interview_time ?? null,
-        interview_site: r.interview_site ?? null,
-        interview_address: r.interview_address ?? null,
-        interview_maps_link: r.interview_maps_link ?? null,
-        interview_bus_point: r.interview_bus_point ?? null,
-        interview_bus_time: r.interview_bus_time ?? null,
-        interview_attendance: r.interview_attendance ?? null,
-        interview_notes: null,
-        referral_code: r.referral_code ?? null,
-        referred_by: null,
-        pipeline_stage: r.pipeline_stage || "applied",
-        pipeline_history: [],
-        offer: r.offer_title
-          ? {
-              id: r.offer_id,
-              title: r.offer_title,
-              slug: r.offer_slug || "",
-              company: r.offer_company || "",
-              location: r.offer_location || "",
-              salary_text: r.offer_salary_text || "",
-              category: r.offer_category || "",
-            }
-          : null,
-      }));
-      return { applications: results };
-    }
-  } catch (_) {
-    // non-fatal, fallback to direct query below
-  }
-
-  // 2. Direct query fallback (when user is authenticated admin)
-
-  // Try phone match first (last 9 digits), then email
-  const cleanQueryPhone = q.replace(/[^0-9]/g, "").slice(-9);
-  const isEmail = q.includes("@");
-
-  let rows: Record<string, unknown>[] = [];
-
-  if (isEmail) {
-    const { data: emailRows } = await supabase
-      .from("applications")
-      .select(`id, full_name, email, phone, status, created_at, english_level,
-        interview_date, interview_time, interview_site, interview_address,
-        interview_maps_link, interview_bus_point, interview_bus_time,
-        interview_attendance, interview_notes, referral_code, referred_by,
-        pipeline_stage, pipeline_history,
-        offer:offers(id, title, slug, company, location, salary_text, category)`)
-      .ilike("email", q);
-    rows = emailRows ?? [];
-  } else if (cleanQueryPhone.length >= 8) {
-    // Supabase doesn't support regex substring match easily; fetch a reasonable window
-    const { data: phoneRows } = await supabase
-      .from("applications")
-      .select(`id, full_name, email, phone, status, created_at, english_level,
-        interview_date, interview_time, interview_site, interview_address,
-        interview_maps_link, interview_bus_point, interview_bus_time,
-        interview_attendance, interview_notes, referral_code, referred_by,
-        pipeline_stage, pipeline_history,
-        offer:offers(id, title, slug, company, location, salary_text, category)`)
-      .or(`phone.like.%${cleanQueryPhone}%,phone.like.%${q}%`)
-      .limit(50);
-    // Filter in JS for last-9-digits match
-    rows = (phoneRows ?? []).filter((r) => {
-      const rPhone = ((r.phone as string) || "").replace(/[^0-9]/g, "").slice(-9);
-      return rPhone === cleanQueryPhone;
-    });
-  }
-
-  const results: TrackedApplication[] = rows.map((r) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const offerRaw = r.offer as any;
-    return {
-      id: r.id as string,
-      full_name: r.full_name as string,
-      email: r.email as string,
-      phone: r.phone as string,
-      status: r.status as string,
-      created_at: r.created_at as string,
-      english_level: (r.english_level as string | null) ?? null,
-      interview_date: (r.interview_date as string | null) ?? null,
-      interview_time: (r.interview_time as string | null) ?? null,
-      interview_site: (r.interview_site as string | null) ?? null,
-      interview_address: (r.interview_address as string | null) ?? null,
-      interview_maps_link: (r.interview_maps_link as string | null) ?? null,
-      interview_bus_point: (r.interview_bus_point as string | null) ?? null,
-      interview_bus_time: (r.interview_bus_time as string | null) ?? null,
-      interview_attendance: (r.interview_attendance as TrackedApplication["interview_attendance"]) ?? null,
-      interview_notes: (r.interview_notes as string | null) ?? null,
-      referral_code: (r.referral_code as string | null) ?? null,
-      referred_by: (r.referred_by as string | null) ?? null,
-      pipeline_stage: ((r.pipeline_stage as string | null) ?? "applied"),
-      pipeline_history: Array.isArray(r.pipeline_history) ? r.pipeline_history as TrackedApplication["pipeline_history"] : [],
-      offer: offerRaw
-        ? {
-            id: offerRaw.id,
-            title: offerRaw.title,
-            slug: offerRaw.slug,
-            company: offerRaw.company,
-            location: offerRaw.location,
-            salary_text: offerRaw.salary_text,
-            category: offerRaw.category,
-          }
-        : null,
-    };
-  });
-
-  return { applications: results };
+  return { applications: result.applications };
 }
 
 // ─── Wave roster ──────────────────────────────────────────────────────────────
@@ -1068,7 +796,8 @@ export async function getWaveRoster({ data }: { data: { waveTag: string } }): Pr
   // 1. Try serverless API first (securely bypasses client-side RLS for external corporate HR)
   if (typeof window !== "undefined") {
     try {
-      const res = await fetch(`/api/wave?tag=${encodeURIComponent(targetTag)}`);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`/api/wave?tag=${encodeURIComponent(targetTag)}`, { headers: session ? { Authorization: `Bearer ${session.access_token}` } : {} });
       if (res.ok) {
         const json = await res.json();
         if (json.ok && Array.isArray(json.candidates)) {
@@ -1190,10 +919,11 @@ export async function clientUpdateCandidateWaveStatus({
   if (typeof window !== "undefined") {
     try {
       const codeFromUrl = new URLSearchParams(window.location.search).get("code") || data.code || "";
+      const { data: { session } } = await supabase.auth.getSession();
       const apiEndpoint = codeFromUrl ? "/api/candidate" : "/api/wave";
       const res = await fetch(apiEndpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         body: JSON.stringify({
           id: data.id,
           code: codeFromUrl,
@@ -1350,55 +1080,12 @@ export async function getClientCandidateProfile({
     code?: string | null;
   };
 }): Promise<CandidateProfileResponse> {
-  const { generateCandidateAccessCode, validateCandidateAccessCode } = await import("./candidate-access");
-  const requiredCode = generateCandidateAccessCode(data.id);
-  const isValidCode = data.code ? validateCandidateAccessCode(data.id, data.code) : false;
-
-  // 1. Try serverless API first (securely bypasses client-side RLS)
-  if (typeof window !== "undefined") {
-    try {
-      const res = await fetch(`/api/candidate?id=${encodeURIComponent(data.id)}&code=${encodeURIComponent(data.code || "")}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.candidate) {
-          const detail = rowToAdminDetail(json.candidate);
-          return {
-            candidate: detail,
-            isValidCode: json.isValidCode ?? isValidCode,
-            requiredCode: json.requiredCode ?? requiredCode,
-            allApplicationsForCooldown: [],
-          };
-        }
-      }
-    } catch (apiErr) {
-      console.warn("[QuickHire] /api/candidate fallback to direct supabase:", apiErr);
-    }
-  }
-
-  // 2. Direct Supabase query fallback
-  const { data: row, error } = await supabase
-    .from("applications")
-    .select(APP_SELECT_ROW)
-    .eq("id", data.id)
-    .maybeSingle();
-
-  if (error || !row) {
-    return {
-      candidate: null,
-      isValidCode: false,
-      requiredCode,
-      allApplicationsForCooldown: [],
-    };
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rawRow = row as any;
-  const detail = rowToAdminDetail(rawRow);
-
-  return {
-    candidate: detail,
-    isValidCode,
-    requiredCode,
-    allApplicationsForCooldown: [],
-  };
+  const empty = { candidate: null, isValidCode: false, requiredCode: "", allApplicationsForCooldown: [] };
+  if (!data.code) return empty;
+  const res = await fetch(`/api/candidate?id=${encodeURIComponent(data.id)}&code=${encodeURIComponent(data.code)}`, { cache: "no-store" });
+  if (res.status === 403) return empty;
+  if (!res.ok) throw new Error("Dossier temporarily unavailable. Please try again.");
+  const result = await res.json();
+  if (!result.isValidCode || !result.candidate) return empty;
+  return { ...empty, candidate: rowToAdminDetail(result.candidate), isValidCode: true, requiredCode: data.code };
 }

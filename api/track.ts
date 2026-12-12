@@ -16,30 +16,13 @@ const SUPABASE_SERVICE_KEY =
   process.env.SUPABASE_SECRET_KEY ||
   "";
 
-function normalizePhone(raw: string): string {
-  const digits = (raw || "").replace(/[^0-9]/g, "");
-  if (digits.startsWith("0020")) return "0" + digits.slice(4);
-  if (digits.startsWith("20")) return "0" + digits.slice(2);
-  return digits;
-}
-
-// Same algorithm as src/lib/candidate-access.ts. Kept inline because this
-// serverless function cannot rely on files outside api/ being bundled.
-function generateCandidateAccessCode(candidateId: string): string {
-  if (!candidateId) return "QH-1001";
-  let hash = 0;
-  for (let i = 0; i < candidateId.length; i++) {
-    hash = (hash << 5) - hash + candidateId.charCodeAt(i);
-    hash |= 0;
-  }
-  const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  let code = "";
-  let temp = Math.abs(hash);
-  for (let i = 0; i < 4; i++) {
-    code += chars[temp % chars.length];
-    temp = Math.floor(temp / chars.length);
-  }
-  return `QH-${code}`;
+function phoneVariants(raw: unknown): string[] {
+  if (typeof raw !== "string" || !/^\+?[0-9 ()-]+$/.test(raw.trim())) return [];
+  const digits = raw.replace(/\D/g, "");
+  const local = digits.replace(/^(?:0020|20)(?=1[0125]\d{8}$)/, "0");
+  if (!/^01[0125]\d{8}$/.test(local)) return [];
+  const national = local.slice(1);
+  return [local, `+20${national}`, `20${national}`, `0020${national}`];
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -56,40 +39,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  res.setHeader("Cache-Control", "private, no-store");
+  if (!SUPABASE_SERVICE_KEY) return res.status(503).json({ error: "Tracking temporarily unavailable." });
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false },
   });
 
   // ── GET: Track Candidate Application Status & Gate Pass ──
   if (req.method === "GET") {
-    const q = ((req.query?.q as string) || "").trim();
-    if (q.length < 4) {
-      return res.status(400).json({ error: "Enter at least 4 characters (phone or email)." });
-    }
+    const phones = phoneVariants(req.query?.q);
+    if (!phones.length) return res.status(400).json({ error: "Enter your full Egyptian mobile number." });
 
-    const cleanPhone = normalizePhone(q);
-    const cleanEmail = q.toLowerCase();
-
-    let query = supabase
+    const query = supabase
       .from("applications")
       .select(
         `id, full_name, phone, email, status, created_at, english_level,
         interview_date, interview_time, interview_site, interview_address,
         interview_maps_link, interview_bus_point, interview_bus_time,
-        interview_attendance, wave_tag, referral_code, pipeline_stage,
+        interview_attendance, wave_tag, referral_code, pipeline_stage, outcome_code,
         gate_pass_code, candidate_confirmed_at,
         offer:offers(id, title, slug, company, location, salary_text, category)`
       )
       .order("created_at", { ascending: false })
-      .limit(20);
-
-    if (q.includes("@")) {
-      query = query.ilike("email", cleanEmail);
-    } else if (cleanPhone.length >= 4) {
-      query = query.ilike("phone", `%${cleanPhone.slice(-8)}%`);
-    } else {
-      query = query.eq("id", q);
-    }
+      .limit(20)
+      .in("phone", phones);
 
     const { data: rows, error } = await query;
     if (error) {
@@ -113,8 +86,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       interview_attendance: r.interview_attendance ?? null,
       wave_tag: r.wave_tag ?? null,
       referral_code: r.referral_code ?? null,
-      pipeline_stage: r.pipeline_stage || "applied",
-      gate_pass_code: r.gate_pass_code || generateCandidateAccessCode(String(r.id)),
+      pipeline_stage: r.outcome_code === "passed_backup" && r.pipeline_stage === "offer_pending"
+        ? (r.interview_date ? "interview_scheduled" : "applied") : r.pipeline_stage || "applied",
+      gate_pass_code: r.gate_pass_code ?? null,
       candidate_confirmed_at: r.candidate_confirmed_at ?? null,
       offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
     }));
@@ -141,11 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(404).json({ error: "Application not found." });
       }
 
-      const qPhone = normalizePhone(query);
-      const rPhone = normalizePhone(row.phone || "");
-      const matches =
-        (row.email && row.email.toLowerCase() === query.trim().toLowerCase()) ||
-        (qPhone.length >= 6 && rPhone.endsWith(qPhone.slice(-8)));
+      const matches = phoneVariants(query).some((phone) => phoneVariants(row.phone).includes(phone));
 
       if (!matches) {
         return res.status(403).json({ error: "Verification mismatch." });

@@ -20,7 +20,6 @@ import {
   Award,
 } from "lucide-react";
 import { trackApplicationByPhone } from "@/lib/applications.functions";
-import { generateCandidateAccessCode } from "@/lib/candidate-access";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -179,7 +178,7 @@ function TrackApplicationPage() {
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (queryInput.trim().length < 4) {
-      toast.error("Please enter a valid phone number or email.");
+      toast.error("Please enter your full Egyptian mobile number.");
       return;
     }
     setSubmittedQuery(queryInput.trim());
@@ -232,6 +231,8 @@ function TrackApplicationPage() {
                 <div className="size-8 mx-auto animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 <p className="mt-4 text-sm text-muted-foreground">Checking live recruitment records…</p>
               </div>
+            ) : tracker.isError ? (
+              <p role="alert" className="text-center text-sm text-red-300">{tracker.error.message}</p>
             ) : applications.length === 0 ? (
               <div className="rounded-3xl border border-white/[0.08] bg-surface-1 p-12 text-center shadow-xl space-y-4">
                 <div className="size-12 mx-auto rounded-full bg-amber-500/10 text-amber-300 flex items-center justify-center">
@@ -344,12 +345,17 @@ function TrackApplicationPage() {
                         </div>
                       </div>
 
-                      {/* GATE PASS CARD (if wave scheduled) */}
+                      {app.gate_pass_code && (
+                        <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary">
+                          <ShieldCheck className="size-4" /> Gate Pass: {app.gate_pass_code}
+                        </div>
+                      )}
+                      {/* Interview logistics, shown only when scheduled */}
                       {hasInterview && (
                         <div className="rounded-2xl border border-primary/30 bg-surface-2 p-6 shadow-xl space-y-5">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary shadow-[0_0_10px_rgba(182,255,46,0.2)]">
-                              <ShieldCheck className="size-4" /> Assessment Center Gate Pass · {(app as any).gate_pass_code || generateCandidateAccessCode(app.id)}
+                              <ShieldCheck className="size-4" /> Assessment Center Interview
                             </div>
                             <span
                               className={cn(
@@ -439,7 +445,7 @@ function TrackApplicationPage() {
                             )}
                             <a
                               href={`https://wa.me/201029324783?text=${encodeURIComponent(
-                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. Gate Pass: ${(app as any).gate_pass_code || generateCandidateAccessCode(app.id)}`
+                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. Gate Pass: ${app.gate_pass_code ?? ""}`
                               )}`}
                               target="_blank"
                               rel="noreferrer"

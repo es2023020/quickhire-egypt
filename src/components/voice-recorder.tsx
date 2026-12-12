@@ -103,39 +103,15 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
         console.warn("[VoiceRecorder] AudioContext volume monitoring skipped:", err);
       }
 
-      // 2. Real-time Speech Recognition (Web Speech API)
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-        if (SpeechRec) {
-          const rec = new SpeechRec();
-          rec.continuous = true;
-          rec.interimResults = true;
-          // Set recognition language
-          rec.lang = lang.toLowerCase().includes("ar") ? "ar-EG" : "en-US";
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          rec.onresult = (event: any) => {
-            let combined = "";
-            for (let i = 0; i < event.results.length; i++) {
-              combined += event.results[i][0].transcript + " ";
-            }
-            liveTranscriptRef.current = combined.trim();
-          };
-          rec.onerror = () => {};
-          rec.start();
-          recognitionRef.current = rec;
-        }
-      } catch (err) {
-        console.warn("[VoiceRecorder] SpeechRecognition not active:", err);
-      }
-
       // 3. MediaRecorder
       const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
       const rec = new MediaRecorder(stream, { mimeType: mime });
       chunksRef.current = [];
       rec.ondataavailable = (e) => e.data.size > 0 && chunksRef.current.push(e.data);
       
+      const startedAt = performance.now();
       rec.onstop = () => {
+        const duration = Math.round((performance.now() - startedAt) / 1000);
         if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
         if (recognitionRef.current) {
           try { recognitionRef.current.stop(); } catch (_) {}
@@ -158,12 +134,12 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
 
         const meta: VoiceNoteMeta = {
           is_silent: isSilent,
-          is_empty: seconds < 3 || isSilent,
+          is_empty: duration < 3 || isSilent,
           detected_language: detectedLang,
           has_arabic_words: hasArabic,
           transcript: transcript,
           audio_level: Math.round(maxVol * 100) / 100,
-          duration_seconds: seconds,
+          duration_seconds: duration,
         };
 
         setRecordedMeta(meta);
@@ -239,11 +215,13 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
 
     // Analyze uploaded audio file for silence / amplitude
     let isSilent = false;
+    let decodedDuration: number | null = null;
     try {
       const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const audioCtx = new AudioContextClass();
       const arrayBuffer = await file.arrayBuffer();
       const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      decodedDuration = audioBuffer.duration;
       const channelData = audioBuffer.getChannelData(0);
 
       let peak = 0;
@@ -264,16 +242,18 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
     }
 
     const audio = new Audio();
-    audio.src = objectUrl;
-
-    audio.onloadedmetadata = () => {
-      const duration = audio.duration;
+    const finishUpload = (duration: number) => {
+      if (!Number.isFinite(duration) || duration <= 0) {
+        setError("Could not read the audio duration. Try an MP3, M4A, WAV, or record again.");
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
       if (duration < MIN_SECONDS) {
         setError(`Audio file is too short (${Math.round(duration)}s). Minimum recording length is ${MIN_SECONDS} seconds.`);
         URL.revokeObjectURL(objectUrl);
         return;
       }
-      if (duration > MAX_SECONDS + 15) {
+      if (duration > MAX_SECONDS) {
         setError(`Audio file is too long (${Math.round(duration / 60)} min). Maximum allowed length is 2 minutes.`);
         URL.revokeObjectURL(objectUrl);
         return;
@@ -287,7 +267,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
         is_empty: isSilent,
         detected_language: lang.toLowerCase().includes("ar") ? "ar" : "en",
         has_arabic_words: false,
-        transcript: isSilent ? "[Silent audio file - no speech detected]" : "",
+        transcript: "",
         audio_level: isSilent ? 0 : 0.8,
         duration_seconds: Math.round(duration),
       };
@@ -297,22 +277,13 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       setState("done");
     };
 
-    audio.onerror = () => {
-      setAudioUrl(objectUrl);
-      setUploadedName(file.name);
-      const meta: VoiceNoteMeta = {
-        is_silent: isSilent,
-        is_empty: isSilent,
-        detected_language: lang.toLowerCase().includes("ar") ? "ar" : "en",
-        has_arabic_words: false,
-        transcript: "",
-        audio_level: 0.5,
-        duration_seconds: 30,
-      };
-      setRecordedMeta(meta);
-      onChange(file, meta);
-      setState("done");
-    };
+    if (decodedDuration !== null) {
+      finishUpload(decodedDuration);
+    } else {
+      audio.onloadedmetadata = () => finishUpload(audio.duration);
+      audio.onerror = () => finishUpload(NaN);
+      audio.src = objectUrl;
+    }
   }
 
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
@@ -469,7 +440,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
               <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 flex items-start gap-2.5">
                 <AlertCircle className="size-4 text-amber-400 shrink-0 mt-0.5" />
                 <div className="text-xs text-amber-200">
-                  <span className="font-bold">Recording under 30 seconds.</span> Please continue speaking so the AI evaluator has enough speech samples.
+                  <span className="font-bold">Recording under 30 seconds.</span> Please continue speaking so the reviewer has enough audio.
                   <button type="button" onClick={forceStop} className="ml-2 underline font-semibold text-white cursor-pointer">
                     Stop anyway
                   </button>
@@ -518,7 +489,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
                 ) : (
                   <div className="rounded-xl bg-surface-2 border border-white/10 p-2.5 flex items-center gap-2 text-xs text-zinc-300">
                     <CheckCircle2 className="size-3.5 text-primary shrink-0" />
-                    <span>Audio sample verified ({recordedMeta.duration_seconds}s, audible signal detected).</span>
+                    <span>Audio attached ({recordedMeta.duration_seconds}s).</span>
                   </div>
                 )}
               </div>

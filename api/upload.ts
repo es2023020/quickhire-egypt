@@ -1,3 +1,4 @@
+import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export const config = {
@@ -19,6 +20,9 @@ const SUPABASE_SERVICE_ROLE_KEY =
   process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_SECRET_KEY ||
   "";
+
+const voiceReceipt = (path: string) => createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY)
+  .update(`quickhire:voice-upload:v1:${path}`).digest("hex");
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function handler(req: any, res: any) {
@@ -111,7 +115,7 @@ export default async function handler(req: any, res: any) {
     const safeCandidateId = (candidateId || "anon").replace(/[^a-zA-Z0-9_-]/g, "");
     const cleanFileName = (fileName || (bucket === "resumes" ? "resume.pdf" : "recording.webm"))
       .replace(/[^a-zA-Z0-9._-]/g, "_");
-    const filePath = `${safeCandidateId}/${Date.now()}_${cleanFileName}`;
+    const filePath = `${safeCandidateId}/${randomUUID()}_${cleanFileName}`;
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -119,7 +123,7 @@ export default async function handler(req: any, res: any) {
       .from(bucket)
       .upload(filePath, buffer, {
         contentType: mimeType,
-        upsert: true,
+        upsert: false,
       });
 
     if (uploadErr) {
@@ -127,13 +131,14 @@ export default async function handler(req: any, res: any) {
       return res.status(500).json({ error: uploadErr.message });
     }
 
-    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(filePath);
+    const publicUrl = bucket === "resumes" ? supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl : null;
 
     return res.status(200).json({
       ok: true,
       bucket,
       path: filePath,
-      publicUrl: urlData.publicUrl,
+      publicUrl,
+      uploadReceipt: bucket === "voice-notes" ? voiceReceipt(filePath) : null,
       size: buffer.length,
       mimeType,
     });

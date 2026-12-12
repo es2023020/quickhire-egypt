@@ -15,6 +15,30 @@ const SUPABASE_KEY =
   process.env.VITE_SUPABASE_ANON_KEY ||
   "";
 
+// Only sign object keys already attached to an authorized candidate record.
+async function signVoiceNotes(supabase: any, notes: any) {
+  if (!Array.isArray(notes)) return [];
+  return Promise.all(notes.map(async (note) => {
+    const stored = typeof note.path === "string" ? note.path : "";
+    let key = "";
+    if (stored.startsWith("voice-notes:")) key = stored.slice("voice-notes:".length);
+    else {
+      try {
+        const url = new URL(stored);
+        const prefix = "/storage/v1/object/public/voice-notes/";
+        if (url.origin === new URL(SUPABASE_URL).origin && url.pathname.startsWith(prefix)) {
+          key = decodeURIComponent(url.pathname.slice(prefix.length));
+        }
+      } catch { /* legacy inline recording */ }
+    }
+    if (!key || key.split("/").some((part) => !part || part === "." || part === "..")) {
+      return { ...note, path: null };
+    }
+    const { data } = await supabase.storage.from("voice-notes").createSignedUrl(key, 600);
+    return { ...note, path: data?.signedUrl ?? null };
+  }));
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function handler(req: any, res: any) {
   // CORS configuration
@@ -31,7 +55,16 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  if (!SUPABASE_KEY) return res.status(503).json({ error: "Wave service unavailable." });
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  res.setHeader("Cache-Control", "private, no-store");
+  const auth = String(req.headers?.authorization || "");
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return res.status(401).json({ error: "Admin sign-in required." });
+  const { data: { user } } = await supabase.auth.getUser(token);
+  if (!user) return res.status(401).json({ error: "Admin sign-in required." });
+  const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
+  if (!role && user.app_metadata?.role !== "admin") return res.status(403).json({ error: "Admin sign-in required." });
 
   // ── GET: Fetch Wave Roster (Auth-Scoped, no unauthenticated 15-row leak) ──
   if (req.method === "GET") {
@@ -87,11 +120,12 @@ export default async function handler(req: any, res: any) {
       const matched = rows ?? [];
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const candidates = matched.map((r: any) => ({
+      const candidates = await Promise.all(matched.map(async (r: any) => ({
         ...r,
+        voice_notes: await signVoiceNotes(supabase, r.voice_notes),
         answers: r.answers || {},
         offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
-      }));
+      })));
 
       let confirmedCount = 0;
       let attendedCount = 0;
@@ -159,7 +193,6 @@ export default async function handler(req: any, res: any) {
           patch.pipeline_stage = "accepted";
         } else if (outcome_code === "passed_backup") {
           patch.status = "shortlisted";
-          patch.pipeline_stage = "offer_pending";
         } else if (outcome_code === "rejected_client" || outcome_code === "no_show") {
           patch.status = "rejected";
           patch.pipeline_stage = "interview_done";

@@ -17,6 +17,13 @@ export const Route = createFileRoute("/offers/$slug/")({
     if (!offer) throw notFound();
     return { offer };
   },
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-xl px-6 py-20 text-center">
+      <h1 className="font-display text-3xl font-bold">This role is closed or unavailable</h1>
+      <p className="mt-3 text-muted-foreground">This listing is not accepting applications. You can still apply for other roles.</p>
+      <Link to="/offers" className="mt-6 inline-block rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground">Browse open roles</Link>
+    </div>
+  ),
   head: ({ loaderData }) =>
     loaderData
       ? {

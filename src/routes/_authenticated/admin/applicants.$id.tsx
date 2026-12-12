@@ -27,7 +27,6 @@ import {
 } from "@/lib/applications.functions";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { checkCandidateCooldown } from "@/lib/cooldown-engine";
-import { generateCandidateAccessCode } from "@/lib/candidate-access";
 import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { adminListOffers } from "@/lib/offers.functions";
 import {
@@ -56,7 +55,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getFile } from "@/lib/db";
 import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
-import { uploadCandidateAsset } from "@/lib/storage";
+import { resolveAdminVoiceUrl, uploadCandidateAsset } from "@/lib/storage";
 
 export const Route = createFileRoute("/_authenticated/admin/applicants/$id")({
   head: () => ({ meta: [{ title: "Applicant — QuickHire Admin" }, { name: "robots", content: "noindex" }] }),
@@ -1347,6 +1346,7 @@ function ApplicantDetail() {
       </div>
 
       {/* ── 🏢 PROMINENT EMPLOYER REVIEW LINK & DOSSIER PASS ── */}
+      {app.dossier_access_code && (
       <div className="rounded-2xl border border-primary/40 bg-surface-1 p-5 shadow-xl backdrop-blur-xs space-y-3.5 no-print">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
@@ -1357,7 +1357,7 @@ function ApplicantDetail() {
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-bold text-white tracking-tight">Employer Candidate Review Link</h3>
                 <span className="rounded-full bg-primary/20 border border-primary/40 px-2.5 py-0.5 text-xs font-mono font-bold text-primary">
-                  Access Code: {generateCandidateAccessCode(app.id)}
+                  Access Code: {(app.dossier_access_code ?? "")}
                 </span>
                 <span className="rounded-full bg-surface-2 border border-white/10 px-2 py-0.5 text-[10px] uppercase font-bold text-zinc-300">
                   Target: {company}
@@ -1371,7 +1371,7 @@ function ApplicantDetail() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <a
-              href={`/c/${app.id}?code=${generateCandidateAccessCode(app.id)}`}
+              href={`/c/${app.id}?code=${(app.dossier_access_code ?? "")}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all shadow-[0_0_12px_rgba(182,255,46,0.3)] cursor-pointer"
@@ -1381,7 +1381,7 @@ function ApplicantDetail() {
             <button
               type="button"
               onClick={() => {
-                const url = `${window.location.origin}/c/${app.id}?code=${generateCandidateAccessCode(app.id)}`;
+                const url = `${window.location.origin}/c/${app.id}?code=${(app.dossier_access_code ?? "")}`;
                 navigator.clipboard.writeText(url);
                 toast.success("Employer Review URL copied to clipboard!");
               }}
@@ -1392,7 +1392,7 @@ function ApplicantDetail() {
             <button
               type="button"
               onClick={() => {
-                const accessCode = generateCandidateAccessCode(app.id);
+                const accessCode = (app.dossier_access_code ?? "");
                 const shareUrl = `${window.location.origin}/c/${app.id}?code=${accessCode}`;
                 const msg =
                   `🌟 *QuickHire Candidate Profile: ${app.full_name}*\n` +
@@ -1417,13 +1417,14 @@ function ApplicantDetail() {
           <span className="font-mono font-bold text-zinc-400 select-none shrink-0">Review URL:</span>
           <input
             readOnly
-            value={typeof window !== "undefined" ? `${window.location.origin}/c/${app.id}?code=${generateCandidateAccessCode(app.id)}` : `/c/${app.id}?code=${generateCandidateAccessCode(app.id)}`}
+            value={typeof window !== "undefined" ? `${window.location.origin}/c/${app.id}?code=${(app.dossier_access_code ?? "")}` : `/c/${app.id}?code=${(app.dossier_access_code ?? "")}`}
             className="flex-1 bg-transparent font-mono text-xs text-primary outline-none select-all truncate"
             onClick={(e) => (e.target as HTMLInputElement).select()}
           />
           <span className="text-[10px] text-zinc-500 shrink-0">Click to select all</span>
         </div>
       </div>
+      )}
 
       {/* ── 90-DAY CLIENT COOLDOWN GUARDRAIL HERO BANNER ── */}
       {cooldownInfo.hasCooldownRisk && (
@@ -1740,9 +1741,9 @@ function ApplicantDetail() {
           <div className={cn("rounded-2xl p-5 text-white bg-gradient-to-br shadow-soft flex flex-col", totalGradeInfo.color)}>
             <div className="text-[10px] uppercase tracking-widest opacity-80 mb-1">Total Score</div>
             <div className="font-display text-4xl font-bold mt-auto">
-              {liveTotal}<span className="text-lg opacity-70">/30</span>
+              {app.total_score == null && !scoreEdits ? "Not scored yet" : `${liveTotal}/30`}
             </div>
-            <div className="mt-2 text-xs font-semibold opacity-90">{totalGradeInfo.label}</div>
+            <div className="mt-2 text-xs font-semibold opacity-90">{app.total_score != null || scoreEdits ? totalGradeInfo.label : null}</div>
             <div className="mt-1 text-[10px] opacity-70 capitalize">Status: {app.scoring_status}</div>
           </div>
         </div>
@@ -2256,7 +2257,7 @@ function ApplicantDetail() {
                 {/* WhatsApp with CV link */}
                 {hrPhone && (
                   <a
-                    href={`https://wa.me/${waNumber(hrPhone)}?text=${encodeURIComponent(`Hi, please find the CV for candidate *${app.full_name}* for the *${role}* role at *${company}*.\n\nQuickHire Dossier: ${window.location.origin}/c/${app.id}?code=${generateCandidateAccessCode(app.id)}`)}`}
+                    href={`https://wa.me/${waNumber(hrPhone)}?text=${encodeURIComponent(`Hi, please find the CV for candidate *${app.full_name}* for the *${role}* role at *${company}*.\n\nQuickHire Dossier: ${window.location.origin}/c/${app.id}?code=${(app.dossier_access_code ?? "")}`)}`}
                     target="_blank" rel="noreferrer"
                     className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 transition-colors"
                   >
@@ -2693,8 +2694,9 @@ function VoiceNoteCard({
 
     async function loadAudio() {
       // 1. Supabase Storage CDN URL
-      if (voiceNote.path?.startsWith("http")) {
-        setAudioSrc(voiceNote.path);
+      const signed = await resolveAdminVoiceUrl(voiceNote.path);
+      if (signed) {
+        if (active) setAudioSrc(signed);
         return;
       }
 
@@ -2711,13 +2713,12 @@ function VoiceNoteCard({
           url = URL.createObjectURL(file);
           setAudioSrc(url);
         } else if (active) {
-          // Fallback to placeholder audio so it always works
-          setAudioSrc("/placeholder-audio.mp3");
+          setAudioSrc(null);
         }
       } catch (err) {
         console.error("Failed to load voice note from IndexedDB", err);
         if (active) {
-          setAudioSrc("/placeholder-audio.mp3");
+          setAudioSrc(null);
         }
       }
     }
@@ -2730,7 +2731,7 @@ function VoiceNoteCard({
         URL.revokeObjectURL(url);
       }
     };
-  }, [appId, voiceNote.lang, voiceNote.data]);
+  }, [appId, voiceNote.lang, voiceNote.path, voiceNote.data]);
 
   async function handleCopyVoiceNote() {
     try {

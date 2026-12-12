@@ -21,11 +21,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ScorePill } from "@/components/score-pill";
-import { generateCandidateAccessCode } from "@/lib/candidate-access";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export type ShareCandidateInfo = {
+  dossier_access_code?: string | null;
   id: string;
   full_name: string;
   phone: string;
@@ -83,7 +83,7 @@ export function ShareToHrDialog({
   const [hrPhoneInput, setHrPhoneInput] = useState(defaultHrPhone);
   const [hrEmailInput, setHrEmailInput] = useState("");
 
-  const accessCode = generateCandidateAccessCode(candidate.id);
+  const accessCode = (candidate.dossier_access_code ?? "");
   const origin = typeof window !== "undefined" ? window.location.origin : "https://quickhire-egypt.vercel.app";
   const dossierUrl = `${origin}/c/${candidate.id}?code=${accessCode}`;
 
@@ -174,7 +174,7 @@ export function ShareToHrDialog({
                 Share Candidate to {company} HR
               </DialogTitle>
               <p className="text-xs text-muted-foreground">
-                Dispatch an executive dossier containing verified audio screening, scores, and CV.
+                {accessCode ? "Share the candidate dossier with an authorized hiring partner." : "The secure dossier code is not available yet."}
               </p>
             </div>
 
@@ -206,6 +206,7 @@ export function ShareToHrDialog({
           </div>
         </div>
 
+        {accessCode && <>
         {/* Tab Selector */}
         <div className="flex border-b border-white/[0.08] bg-surface-2/30 px-6 pt-3">
           <button
@@ -399,6 +400,7 @@ export function ShareToHrDialog({
             </div>
           )}
         </div>
+        </>}
       </DialogContent>
     </Dialog>
   );
