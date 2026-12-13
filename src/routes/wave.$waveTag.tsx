@@ -413,7 +413,9 @@ function CandidateWaveCard({
     setTimeout(() => setIsSavingNotes(false), 500);
   }
 
-  const cvTarget = (candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data) || "/placeholder-cv.pdf";
+  // No placeholder document: a CV that cannot be resolved says so instead of
+  // opening a sample file that is not this person's.
+  const cvTarget = candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data || null;
 
   return (
     <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm hover:border-white/20 transition-all duration-200">
@@ -520,7 +522,13 @@ function CandidateWaveCard({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => openDocumentSafely(cvTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`)}
+                  onClick={() => {
+                    if (!cvTarget) {
+                      toast.error("This CV could not be opened. Ask QuickHire to resend it.");
+                      return;
+                    }
+                    openDocumentSafely(cvTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs font-semibold text-white hover:bg-surface-3 transition-colors cursor-pointer"
                 >
                   <FileText className="size-3.5 text-primary" />
@@ -528,7 +536,13 @@ function CandidateWaveCard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => downloadDocumentSafely(cvTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`)}
+                  onClick={() => {
+                    if (!cvTarget) {
+                      toast.error("This CV could not be opened. Ask QuickHire to resend it.");
+                      return;
+                    }
+                    downloadDocumentSafely(cvTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`);
+                  }}
                   className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-2 py-1 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
                   title="Download candidate CV"
                 >

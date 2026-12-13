@@ -471,7 +471,11 @@ function ClientCandidateProfilePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const docTarget = (candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data) || "/placeholder-cv.pdf";
+                      const docTarget = candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data;
+                      if (!docTarget) {
+                        toast.error("This CV could not be opened. Ask QuickHire to resend it.");
+                        return;
+                      }
                       openDocumentSafely(docTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`);
                     }}
                     className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer"
@@ -495,7 +499,11 @@ function ClientCandidateProfilePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const docTarget = (candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data) || "/placeholder-cv.pdf";
+                      const docTarget = candidate.cv_path?.startsWith("http") ? candidate.cv_path : candidate.cv_data;
+                      if (!docTarget) {
+                        toast.error("This CV could not be opened. Ask QuickHire to resend it.");
+                        return;
+                      }
                       downloadDocumentSafely(docTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`);
                     }}
                     className="rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-black hover:bg-[#c2ff47] transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
