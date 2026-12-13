@@ -22,29 +22,30 @@ import {
 import { trackApplicationByPhone } from "@/lib/applications.functions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
     meta: [
-      { title: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
+      { title: "Track Your Application | QuickHire Egypt" },
       {
         name: "description",
         content:
-          "Check your live recruitment pipeline status, interview gate pass, shuttle bus timing, and offer updates in real time on QuickHire Egypt.",
+          "Check your application stage, gate pass and offer status with your phone number. No account needed.",
       },
       {
         name: "keywords",
         content: "track job application Egypt, interview status Cairo, QuickHire candidate portal",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-egypt.vercel.app/track" },
+      { property: "og:url", content: siteUrl("/track") },
       { property: "og:title", content: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
       {
         property: "og:description",
         content:
           "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
       },
-      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,9 +55,9 @@ export const Route = createFileRoute("/track")({
         content:
           "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
       },
-      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/track" }],
+    links: [{ rel: "canonical", href: siteUrl("/track") }],
   }),
   component: TrackApplicationPage,
 });

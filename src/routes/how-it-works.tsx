@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, Mic, Sparkles, Users2, ShieldCheck, MessageCircle, ArrowRight } from "lucide-react";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
-      { title: "How QuickHire Works – Apply Once, Get Hired Fast | QuickHire Egypt" },
+      { title: "How QuickHire Works: Apply Once, Get Hired" },
       {
         name: "description",
         content:
-          "Learn how QuickHire matches Egyptian candidates to top employers: one application, your own voice note, and direct HR contact.",
+          "One application, your CV and a voice note. Here is exactly what happens after you apply, and how the hiring team reaches you.",
       },
       {
         name: "keywords",
@@ -16,14 +17,14 @@ export const Route = createFileRoute("/how-it-works")({
           "how to apply jobs Egypt, voice note recruitment, AI hiring Egypt, fast hiring process Cairo, recruitment platform Egypt",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-egypt.vercel.app/how-it-works" },
+      { property: "og:url", content: siteUrl("/how-it-works") },
       { property: "og:title", content: "How QuickHire Works – Apply Once, Get Hired Fast" },
       {
         property: "og:description",
         content:
           "One application. Your voice note heard by the hiring team. Direct HR contact within 48 hours. No recruiter ghosting.",
       },
-      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -33,9 +34,9 @@ export const Route = createFileRoute("/how-it-works")({
         content:
           "One application. Your voice note heard by the hiring team. Direct HR contact within 48 hours. No recruiter ghosting.",
       },
-      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/how-it-works" }],
+    links: [{ rel: "canonical", href: siteUrl("/how-it-works") }],
   }),
   component: HowItWorks,
 });

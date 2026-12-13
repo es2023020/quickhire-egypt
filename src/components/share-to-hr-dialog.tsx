@@ -24,6 +24,7 @@ import {
 import { ScorePill } from "@/components/score-pill";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { SITE_ORIGIN } from "@/lib/site";
 
 export type ShareCandidateInfo = {
   dossier_access_code?: string | null;
@@ -86,7 +87,7 @@ export function ShareToHrDialog({
   const [hrEmailInput, setHrEmailInput] = useState("");
 
   const accessCode = (candidate.dossier_access_code ?? "");
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://quickhire-egypt.vercel.app";
+  const origin = SITE_ORIGIN;
   const dossierUrl = `${origin}/c/${candidate.id}?code=${accessCode}`;
 
   const role = candidate.offer?.title || "Sales & Customer Representative";
@@ -142,7 +143,7 @@ export function ShareToHrDialog({
     `Please let us know if you would like to proceed with an on-site interview wave or extend a formal offer.\n\n` +
     `Best regards,\n` +
     `QuickHire Recruitment Operations\n` +
-    `hello@quickhire-eg.com | https://quickhire-egypt.vercel.app`;
+    `hello@quickhire-eg.com | ${SITE_ORIGIN}`;
 
   const copyWithFeedback = (text: string, key: string, label: string) => {
     navigator.clipboard.writeText(text).then(() => {

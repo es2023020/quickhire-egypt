@@ -1,17 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldCheck, Lock, Mic, FileText, Trash2, Mail, ArrowLeft } from "lucide-react";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy & Terms of Service | QuickHire Egypt" },
+      { title: "Privacy Policy & Terms | QuickHire Egypt" },
       {
         name: "description",
         content:
-          "How QuickHire Egypt collects, stores, and protects candidate CVs, phone numbers, and voice note recordings.",
+          "What QuickHire collects, how your CV and voice recording are stored, who can see them, and how to ask for deletion.",
       },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/privacy" }],
+    links: [{ rel: "canonical", href: siteUrl("/privacy") }],
   }),
   component: PrivacyPage,
 });

@@ -9,6 +9,7 @@ import { listOffers } from "@/lib/offers.functions";
 import { OfferCard } from "@/components/offer-card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 const offersQO = queryOptions({
   queryKey: ["offers", "public"],
@@ -19,11 +20,11 @@ const offersQO = queryOptions({
 export const Route = createFileRoute("/offers/")({
   head: () => ({
     meta: [
-      { title: "Sales & Call Center Jobs in Egypt – Browse Live Openings | QuickHire" },
+      { title: "Live Sales & Call Center Jobs in Egypt | QuickHire" },
       {
         name: "description",
         content:
-          "Browse 50+ verified sales, call center, telesales, and business development job openings across Egypt. Apply in minutes with your CV and a voice note.",
+          "Browse verified sales, call center and support openings in Cairo, Giza and remote. Apply in minutes with your CV and a voice note.",
       },
       {
         name: "keywords",
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/offers/")({
           "sales jobs Egypt, call center jobs Cairo, telesales Egypt, وظائف مبيعات مصر, customer service jobs, business development Egypt, job openings Cairo 2024",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-egypt.vercel.app/offers" },
+      { property: "og:url", content: siteUrl("/offers") },
       {
         property: "og:title",
         content: "Sales & Call Center Jobs in Egypt – Browse Live Openings | QuickHire",
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/offers/")({
         content:
           "Browse 50+ verified sales, call center, and BDR openings across Egypt. Apply in minutes with your CV and a voice note.",
       },
-      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,9 +55,9 @@ export const Route = createFileRoute("/offers/")({
         content:
           "Browse 50+ verified sales, call center, and BDR openings across Egypt. Apply in minutes with your CV and a voice note.",
       },
-      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/offers" }],
+    links: [{ rel: "canonical", href: siteUrl("/offers") }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(offersQO),
   component: OffersPage,

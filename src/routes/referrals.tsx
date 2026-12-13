@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 import {
   LANGUAGE_BOUNTIES,
   buildCandidateShareUrl,
@@ -25,11 +26,11 @@ import {
 export const Route = createFileRoute("/referrals")({
   head: () => ({
     meta: [
-      { title: "Referral & Ambassador Program – Earn up to 3,500 EGP | QuickHire Egypt" },
+      { title: "Referral Program: Earn Cash for Referrals | QuickHire" },
       {
         name: "description",
         content:
-          "Earn from 1,000 to 3,500 EGP for every friend you refer who gets hired. Direct payouts via Vodafone Cash or InstaPay. 100% free for candidates and ambassadors.",
+          "Share a role, and earn a cash bounty when your friend is hired. How the program works and how you get paid.",
       },
       {
         name: "keywords",
@@ -37,14 +38,14 @@ export const Route = createFileRoute("/referrals")({
           "referral program Egypt, earn money referring jobs Cairo, vodafone cash referral, job referral bounty Egypt",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-egypt.vercel.app/referrals" },
+      { property: "og:url", content: siteUrl("/referrals") },
       { property: "og:title", content: "QuickHire Referral Program – Earn up to 3,500 EGP" },
       {
         property: "og:description",
         content:
           "Turn your network into cash. Direct payouts via Vodafone Cash or InstaPay when your friends get hired.",
       },
-      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,9 +55,9 @@ export const Route = createFileRoute("/referrals")({
         content:
           "Turn your network into cash. Direct payouts via Vodafone Cash or InstaPay when your friends get hired.",
       },
-      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/referrals" }],
+    links: [{ rel: "canonical", href: siteUrl("/referrals") }],
   }),
   component: ReferralsPage,
 });
@@ -179,7 +180,7 @@ function ReferralsPage() {
   const currentAmbassador = activeAmbassador || dashboardQuery.data?.ambassador;
   const currentShareUrl = currentAmbassador
     ? buildCandidateShareUrl(currentAmbassador.referral_code)
-    : "https://quickhire-egypt.vercel.app/offers";
+    : siteUrl("/offers");
   const currentShareMsg = currentAmbassador
     ? buildCandidateReferralShareMessage({
         referrerName: currentAmbassador.name,

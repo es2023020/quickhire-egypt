@@ -18,15 +18,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { roleLanguageName } from "@/lib/score-labels";
 import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/employer")({
   head: () => ({
     meta: [
-      { title: "For Employers — Fixed-Fee Hiring & Portal | QuickHire Egypt" },
+      { title: "Hire Sales & Call Center Staff in Egypt | QuickHire" },
       {
         name: "description",
         content:
-          "Hire pre-screened, voice-assessed sales and call center talent in Egypt with transparent fixed fees per hire. 0 EGP upfront.",
+          "Post a role free, hear every candidate's voice note, and pay a fixed fee only when you hire. Scoped pipeline and simple billing.",
       },
       { property: "og:title", content: "QuickHire for Employers — Fixed-Fee Hiring" },
       {
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/employer")({
           "Listen to candidate voice notes in 10 seconds, manage interview waves, and pay a published fixed fee only when you hire.",
       },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/employer" }],
+    links: [{ rel: "canonical", href: siteUrl("/employer") }],
   }),
   component: EmployerPortalPage,
 });

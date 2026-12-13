@@ -1,11 +1,11 @@
 User-agent: *
 Allow: /
+
 Disallow: /admin/
 Disallow: /auth
 Disallow: /api/
+Disallow: /c/
+Disallow: /track
+Disallow: /offers/*/apply
 
-# Sitemaps
 Sitemap: https://quickhire-egypt.vercel.app/sitemap.xml
-
-# Crawl-delay for polite bots
-Crawl-delay: 10

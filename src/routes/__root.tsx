@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/ui/sonner";
 import { JsonLd } from "@/components/json-ld";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -76,8 +77,8 @@ function RootComponent() {
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "QuickHire Egypt",
-            url: "https://quickhire-egypt.vercel.app",
-            logo: "https://quickhire-egypt.vercel.app/quickhire-logo.png",
+            url: SITE_ORIGIN,
+            logo: siteUrl("/quickhire-logo.png"),
             description:
               "Egypt's #1 recruitment platform for sales, call center, and business development talent.",
             address: {
@@ -99,14 +100,14 @@ function RootComponent() {
             "@context": "https://schema.org",
             "@type": "WebSite",
             name: "QuickHire Egypt",
-            url: "https://quickhire-egypt.vercel.app",
+            url: SITE_ORIGIN,
             description:
               "Egypt's #1 recruitment platform for sales, call center, and business development talent.",
             potentialAction: {
               "@type": "SearchAction",
               target: {
                 "@type": "EntryPoint",
-                urlTemplate: "https://quickhire-egypt.vercel.app/offers?q={search_term_string}",
+                urlTemplate: `${SITE_ORIGIN}/offers?q={search_term_string}`,
               },
               "query-input": "required name=search_term_string",
             },

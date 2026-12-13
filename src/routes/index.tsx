@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { listOffers } from "@/lib/offers.functions";
 import { OfferCard } from "@/components/offer-card";
+import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 const offersQO = queryOptions({
   queryKey: ["offers", "public"],
@@ -17,11 +18,11 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(offersQO),
   head: () => ({
     meta: [
-      { title: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
+      { title: "Sales & Call Center Jobs in Egypt | QuickHire" },
       {
         name: "description",
         content:
-          "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply with your CV and a 60-second voice note. Get hired in 48 hours. Free for candidates.",
+          "Apply once with your CV and a 60-second voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
       },
       {
         name: "keywords",
@@ -29,14 +30,14 @@ export const Route = createFileRoute("/")({
           "sales jobs Egypt, call center jobs Cairo, وظائف مصر, telesales jobs, customer service jobs Egypt, recruitment Egypt, job vacancies Cairo",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://quickhire-egypt.vercel.app/" },
+      { property: "og:url", content: siteUrl("/") },
       { property: "og:title", content: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
       {
         property: "og:description",
         content:
           "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
       },
-      { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -46,9 +47,9 @@ export const Route = createFileRoute("/")({
         content:
           "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
       },
-      { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
+      { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
-    links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/" }],
+    links: [{ rel: "canonical", href: siteUrl("/") }],
   }),
   component: Home,
 });
