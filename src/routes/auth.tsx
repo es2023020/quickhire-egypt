@@ -57,9 +57,10 @@ function AuthPage() {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user) return;
-      const startedAt = localStorage.getItem("qh_admin_session");
-      const elapsed = startedAt ? Date.now() - new Date(startedAt).getTime() : Infinity;
-      if (!startedAt || Number.isNaN(elapsed) || elapsed >= 6 * 60 * 60 * 1000) {
+      const startedAt = localStorage.getItem("qh_admin_session") ?? new Date().toISOString();
+      if (!localStorage.getItem("qh_admin_session")) localStorage.setItem("qh_admin_session", startedAt);
+      const elapsed = Date.now() - new Date(startedAt).getTime();
+      if (Number.isNaN(elapsed) || elapsed >= 6 * 60 * 60 * 1000) {
         await supabase.auth.signOut();
         localStorage.removeItem("qh_admin");
         localStorage.removeItem("qh_admin_email");

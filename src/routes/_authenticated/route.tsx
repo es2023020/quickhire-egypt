@@ -8,7 +8,13 @@ const ADMIN_SESSION_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
 function isSessionExpired(): boolean {
   if (typeof window === "undefined") return true;
   const startedAt = localStorage.getItem("qh_admin_session");
-  if (!startedAt) return true;
+  if (!startedAt) {
+    // A signed-in admin whose start time was never written (storage cleared, a
+    // different browser profile, a fresh tab) is not an expired one. Start the
+    // clock now instead of booting them out with no explanation.
+    localStorage.setItem("qh_admin_session", new Date().toISOString());
+    return false;
+  }
   const elapsed = Date.now() - new Date(startedAt).getTime();
   return Number.isNaN(elapsed) || elapsed >= ADMIN_SESSION_MAX_AGE_MS;
 }
