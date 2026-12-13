@@ -146,9 +146,9 @@ const STAGE_FRIENDLY_LABELS: Record<string, { label: string; badgeCls: string; d
     description: "Welcome to the team! Onboarding logistics and start date orientation are being prepared.",
   },
   rejected: {
-    label: "Archived to Smart Pool",
+    label: "Not Selected",
     badgeCls: "bg-white/5 text-zinc-400 border-white/10",
-    description: "We are keeping your profile active in our Smart Pool for other matching corporate accounts.",
+    description: "The hiring team reviewed your application and decided not to move forward for this role. Nothing more is needed from you, and you are welcome to apply to other open roles.",
   },
   withdrawn: {
     label: "Withdrawn",
@@ -255,7 +255,13 @@ function TrackApplicationPage() {
             ) : (
               applications.map((app) => {
                 const hasInterview = !!app.interview_date;
-                const currentStageKey = app.pipeline_stage || "applied";
+                const currentStageKey =
+                  app.status === "rejected"
+                    ? "rejected"
+                    : app.status === "withdrawn"
+                    ? "withdrawn"
+                    : app.pipeline_stage || "applied";
+                const isClosed = currentStageKey === "rejected" || currentStageKey === "withdrawn";
                 const stageMeta = STAGE_FRIENDLY_LABELS[currentStageKey] || STAGE_FRIENDLY_LABELS.applied;
                 const activeMilestoneIndex = getMilestoneIndex(app.pipeline_stage, hasInterview, app.status);
 
@@ -306,6 +312,11 @@ function TrackApplicationPage() {
                       </div>
 
                       {/* 5 Milestone Funnel Stepper */}
+                      {isClosed ? (
+                        <div className="rounded-2xl border border-white/10 bg-surface-2 p-5 text-sm text-[#E4E4E7]/90 leading-relaxed">
+                          This application is closed. You can browse other open roles at any time.
+                        </div>
+                      ) : (
                       <div className="space-y-3">
                         <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                           Recruitment Progress
@@ -344,6 +355,7 @@ function TrackApplicationPage() {
                           })}
                         </div>
                       </div>
+                      )}
 
                       {app.gate_pass_code && (
                         <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary">

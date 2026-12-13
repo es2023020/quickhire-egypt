@@ -532,7 +532,7 @@ export default async function handler(req: any, res: any) {
           patch.status = "shortlisted";
         } else if (outcome_code === "rejected_client" || outcome_code === "no_show") {
           patch.status = "rejected";
-          patch.pipeline_stage = "interview_done";
+          patch.pipeline_stage = "rejected";
         }
       }
       if (status !== undefined) patch.status = status;
