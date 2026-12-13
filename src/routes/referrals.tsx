@@ -208,7 +208,7 @@ function ReferralsPage() {
           </h1>
 
           <p className="max-w-2xl mx-auto text-base md:text-lg text-[#E4E4E7]/90 leading-relaxed font-normal">
-            Whether you are a candidate, a college student, or an HR professional: recommend friends for open sales &amp; multilingual roles across Egypt. When they get placed, cash is paid directly to your wallet within 24 hours.
+            Whether you are a candidate, a college student, or an HR professional: recommend friends for open sales &amp; multilingual roles across Egypt. When they are hired and the hire is confirmed, the cash is in your wallet within 24 hours.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
@@ -233,7 +233,7 @@ function ReferralsPage() {
               <CheckCircle2 className="size-4 text-primary" /> Vodafone Cash &amp; InstaPay Supported
             </span>
             <span className="flex items-center gap-2 text-zinc-300">
-              <CheckCircle2 className="size-4 text-primary" /> Paid Within 24h of Offer Acceptance
+              <CheckCircle2 className="size-4 text-primary" /> Paid Within 24h of the Hire Being Confirmed
             </span>
             <span className="flex items-center gap-2 text-zinc-300">
               <CheckCircle2 className="size-4 text-primary" /> Zero Cost / 100% Free Always
