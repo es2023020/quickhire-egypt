@@ -1,4 +1,3 @@
-import { createHmac as emailCreateHmac, timingSafeEqual as emailTimingSafeEqual } from "node:crypto";
 // Transactional email. Self-contained on purpose: a module imported into an api/
 // function is not bundled the way the app is, so this file is copied into each
 // function that sends mail by scripts/sync-email.mjs and checked by --check.
@@ -10,19 +9,6 @@ import { createHmac as emailCreateHmac, timingSafeEqual as emailTimingSafeEqual 
 //                      verified; defaults to Resend's test sender until then
 //   EMAIL_REPLY_TO   - defaults to quickhireg@gmail.com, the inbox a person reads
 //   SITE_ORIGIN      - absolute links in the mail
-
-// The aliased import travels with this block into every function that sends
-// mail, so it never collides with a function's own crypto import.
-function emailHmac(key: string, data: string): string {
-  return emailCreateHmac("sha256", key).update(data).digest("hex");
-}
-
-function emailSafeEqual(a: string, b: string): boolean {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  if (left.length !== right.length) return false;
-  return emailTimingSafeEqual(left, right);
-}
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const EMAIL_TIMEOUT_MS = 8000;
@@ -141,7 +127,7 @@ function renderEmail(options: {
 <tr><td>${parts.join("")}</td></tr>
 <tr><td style="padding-top:8px;font-size:14px;color:#a1a1aa">${emailEscapeHtml(signoff)}</td></tr>
 <tr><td style="padding-top:18px;border-top:1px solid #1f2126;font-size:12px;line-height:1.6;color:#71717a">
-Reply to this email and a person reads it. QuickHire is free for candidates; employers pay a fee when they hire.
+Reply to this email and a person reads it.
 <br /><a href="${origin}/offers" style="color:#b6ff2e;text-decoration:none">${origin}/offers</a>
 </td></tr>
 </table>
@@ -169,7 +155,7 @@ function candidateConfirmationEmail(input: {
   company: string;
   applicationId: string;
   reference: string;
-  email?: string;
+  newsletterConfirmUrl?: string;
 }): { subject: string; html: string; text: string } {
   const { origin } = emailConfig();
   const link = trackLink(origin, input.applicationId.slice(-6));
@@ -190,10 +176,10 @@ function candidateConfirmationEmail(input: {
       // The letter is offered here, in the one email an applicant already gets,
       // rather than as a marketing checkbox on the application form. Tapping the
       // button is the opt-in: no second confirmation.
-      ...(input.email
+      ...(input.newsletterConfirmUrl
         ? [
             { text: "One thing before you go. Every Sunday I send a short letter: the roles worth applying for that week, and one thing about this market nobody explains. It is free and it is short. If you want it, tap below. If not, ignore this and nothing changes." },
-            { button: { label: "Send me the letter", href: newsletterLinks(origin, input.email).confirmUrl } },
+            { button: { label: "Send me the letter", href: input.newsletterConfirmUrl } },
           ]
         : []),
     ],
@@ -309,131 +295,119 @@ function offerExtendedEmail(input: {
 // until they click the link in their own inbox, and the link is signed so no
 // storage is needed for the pending state.
 
-function newsletterSecret(): string {
-  return process.env.RESEND_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-}
-
-function newsletterToken(email: string, action: "confirm" | "unsubscribe"): string {
-  const secret = newsletterSecret();
-  if (!secret) return "";
-  const payload = `${action}:${email.trim().toLowerCase()}`;
-  const sig = emailHmac(secret, `quickhire:newsletter:v1:${payload}`).slice(0, 32);
-  return `${Buffer.from(email.trim().toLowerCase()).toString("base64url")}.${sig}`;
-}
-
-function newsletterEmailFromToken(token: string, action: "confirm" | "unsubscribe"): string | null {
-  const secret = newsletterSecret();
-  if (!secret || !token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
-  let email = "";
-  try {
-    email = Buffer.from(encoded, "base64url").toString("utf8").trim().toLowerCase();
-  } catch {
-    return null;
-  }
-  if (!email || !sig) return null;
-  const expected = emailHmac(secret, `quickhire:newsletter:v1:${action}:${email}`).slice(0, 32);
-  return emailSafeEqual(expected, sig) ? email : null;
-}
-
-function newsletterLinks(origin: string, email: string) {
-  const confirm = newsletterToken(email, "confirm");
-  const unsubscribe = newsletterToken(email, "unsubscribe");
-  return {
-    confirmUrl: `${origin}/newsletter/confirm?t=${encodeURIComponent(confirm)}`,
-    unsubscribeUrl: `${origin}/newsletter/unsubscribe?t=${encodeURIComponent(unsubscribe)}`,
-  };
-}
-
-function newsletterConfirmEmail(input: { email: string; origin: string }): { subject: string; html: string; text: string } {
-  const { confirmUrl, unsubscribeUrl } = newsletterLinks(input.origin, input.email);
-  const { html, text } = renderEmail({
-    preheader: "One click and you are on the list.",
-    heading: "One click and you are on the list",
-    blocks: [
-      { text: "You asked for the QuickHire letter: one short email a week with the roles worth your time in Egypt, and the pay exactly as the employer wrote it." },
-      { button: { label: "Add me to the list", href: confirmUrl } },
-      { text: "If you did not ask for this, ignore it. Nothing happens until you press that button, and we will not write to you again." },
-      { text: `Unsubscribe at any time: ${unsubscribeUrl}` },
-    ],
-  });
-  return { subject: "Confirm: the QuickHire letter", html, text };
-}
-
-function newsletterWelcomeEmail(input: { email: string; origin: string }): { subject: string; html: string; text: string } {
-  const { unsubscribeUrl } = newsletterLinks(input.origin, input.email);
-  const { html, text } = renderEmail({
-    preheader: "You are on the list.",
-    heading: "You are on the list",
-    blocks: [
-      { text: "The letter goes out on Sundays. One email, the roles that are actually open, and the pay as the employer gave it." },
-      { button: { label: "Read the latest issue", href: `${input.origin}/newsletter` } },
-      { text: `Unsubscribe whenever you like: ${unsubscribeUrl}` },
-    ],
-  });
-  return { subject: "You are on the QuickHire letter list", html, text };
-}
-
 // ── The subscriber list ──────────────────────────────────────────────────────
-// The list is ours: one table, service-role only. A sending-only provider key
-// cannot manage contacts, and owning the list means the provider can change
-// without losing it.
+// The list is ours: one table, service-role only. Each row carries a short
+// random token (12 base62 characters, about 70 bits) and the links in the mail
+// are /c/<token> and /u/<token>. A token maps to exactly one address, cannot be
+// guessed or walked, and never puts an address in a URL where it reads as spam.
 //
 // status: pending (asked, not confirmed) | confirmed (on the list) | unsubscribed
-// A confirm click moves a row to confirmed; an unsubscribe is permanent.
+// Unsubscribed is permanent: an old confirmation link cannot undo it.
 
-type NewsletterList = {
-  from: (table: string) => any;
-};
+type NewsletterRow = { email: string; status: string; token: string | null };
 
-async function newsletterRecord(
-  supabase: NewsletterList,
-  action: "subscribe" | "confirm" | "unsubscribe",
+const NEWSLETTER_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+function newsletterNewToken(): string {
+  // 12 characters of base62 from 12 random bytes, modulo-reduced. Collisions are
+  // caught by the unique index; the caller retries once with a fresh value.
+  const bytes = new Uint8Array(12);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
+  nodeCrypto.randomFillSync(bytes);
+  let out = "";
+  for (let i = 0; i < 12; i++) out += NEWSLETTER_ALPHABET[bytes[i] % 62];
+  return out;
+}
+
+async function newsletterRowByEmail(supabase: any, email: string): Promise<NewsletterRow | null> {
+  const { data } = await supabase
+    .from("newsletter_subscribers")
+    .select("email, status, token")
+    .eq("email", email.trim().toLowerCase())
+    .maybeSingle();
+  return (data as NewsletterRow) || null;
+}
+
+async function newsletterRowByToken(supabase: any, token: string): Promise<NewsletterRow | null> {
+  if (!/^[0-9A-Za-z]{8,32}$/.test(token)) return null;
+  const { data } = await supabase
+    .from("newsletter_subscribers")
+    .select("email, status, token")
+    .eq("token", token)
+    .maybeSingle();
+  return (data as NewsletterRow) || null;
+}
+
+// Puts a pending row in place and returns its token, so the email can carry a
+// short link. Never mails an address that already unsubscribed.
+async function newsletterEnsurePending(
+  supabase: any,
   email: string,
   source: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; token?: string; error?: string }> {
   const address = email.trim().toLowerCase();
   if (!address) return { ok: false, error: "No address." };
-  const now = new Date().toISOString();
   try {
-    if (action === "subscribe") {
-      const { data: existing } = await supabase
-        .from("newsletter_subscribers")
-        .select("email, status")
-        .eq("email", address)
-        .maybeSingle();
-      if (existing?.status === "confirmed") return { ok: true };
+    const existing = await newsletterRowByEmail(supabase, address);
+    if (existing?.status === "unsubscribed") return { ok: false, error: "unsubscribed" };
+    if (existing?.token) return { ok: true, token: existing.token };
+    if (existing) {
+      const token = newsletterNewToken();
       const { error } = await supabase
         .from("newsletter_subscribers")
-        .upsert({ email: address, status: "pending", source, updated_at: now }, { onConflict: "email" });
-      return error ? { ok: false, error: error.message } : { ok: true };
+        .update({ token, updated_at: new Date().toISOString() })
+        .eq("email", address);
+      return error ? { ok: false, error: error.message } : { ok: true, token };
     }
-
-    if (action === "confirm") {
-      // Unsubscribed is permanent: an old confirmation link must not quietly put
-      // somebody back on a list they left.
-      const { data: current } = await supabase
-        .from("newsletter_subscribers")
-        .select("status")
-        .eq("email", address)
-        .maybeSingle();
-      if (current?.status === "unsubscribed") return { ok: false, error: "unsubscribed" };
-      const { error } = await supabase
-        .from("newsletter_subscribers")
-        .upsert(
-          { email: address, status: "confirmed", confirmed_at: now, unsubscribed_at: null, updated_at: now },
-          { onConflict: "email" }
-        );
-      return error ? { ok: false, error: error.message } : { ok: true };
-    }
-
+    const token = newsletterNewToken();
+    const now = new Date().toISOString();
     const { error } = await supabase
       .from("newsletter_subscribers")
-      .upsert(
-        { email: address, status: "unsubscribed", unsubscribed_at: now, updated_at: now },
-        { onConflict: "email" }
-      );
-    return error ? { ok: false, error: error.message } : { ok: true };
+      .insert({ email: address, status: "pending", source, token, created_at: now, updated_at: now });
+    if (error) {
+      // A collision on the token is the only expected failure; retry once.
+      if (/duplicate|unique/i.test(error.message)) {
+        const retry = newsletterNewToken();
+        const second = await supabase
+          .from("newsletter_subscribers")
+          .insert({ email: address, status: "pending", source, token: retry, created_at: now, updated_at: now });
+        return second.error ? { ok: false, error: second.error.message } : { ok: true, token: retry };
+      }
+      return { ok: false, error: error.message };
+    }
+    return { ok: true, token };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function newsletterConfirmByToken(supabase: any, token: string): Promise<{ ok: boolean; email?: string; error?: string }> {
+  try {
+    const row = await newsletterRowByToken(supabase, token);
+    if (!row) return { ok: false, error: "unknown" };
+    if (row.status === "unsubscribed") return { ok: false, error: "unsubscribed", email: row.email };
+    const now = new Date().toISOString();
+    const { error } = await supabase
+      .from("newsletter_subscribers")
+      .update({ status: "confirmed", confirmed_at: now, unsubscribed_at: null, updated_at: now })
+      .eq("email", row.email);
+    return error ? { ok: false, error: error.message } : { ok: true, email: row.email };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function newsletterUnsubscribeByToken(supabase: any, token: string): Promise<{ ok: boolean; email?: string; error?: string }> {
+  try {
+    const row = await newsletterRowByToken(supabase, token);
+    if (!row) return { ok: false, error: "unknown" };
+    const now = new Date().toISOString();
+    const { error } = await supabase
+      .from("newsletter_subscribers")
+      .update({ status: "unsubscribed", unsubscribed_at: now, updated_at: now })
+      .eq("email", row.email);
+    return error ? { ok: false, error: error.message } : { ok: true, email: row.email };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

@@ -10,7 +10,7 @@ const END = "// ─── end email ───";
 
 const body = readFileSync(SOURCE, "utf8")
   .split("\n")
-  .filter((line) => !line.startsWith("import ") || line.includes("node:crypto"))
+  .filter((line) => !line.startsWith("import "))
   .map((line) => line.replace(/^export /, ""))
   .join("\n")
   .trim();
