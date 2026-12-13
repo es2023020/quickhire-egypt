@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { QuickHireLogo } from "@/components/logo";
 import { VoiceAudioPlayer } from "@/components/voice-audio-player";
+import { CvPreviewDialog } from "@/components/cv-preview-dialog";
 import { ScorePill } from "@/components/score-pill";
 import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
@@ -244,6 +245,7 @@ function EmployerPortalPage() {
     placement_fee_egp?: number | null;
   } | null>(null);
   const [undoable, setUndoable] = useState<Record<string, number>>({});
+  const [cvPreview, setCvPreview] = useState<{ src: string; name: string } | null>(null);
   const [pendingEmail, setPendingEmail] = useState<{
     id: string;
     kind: "interview" | "offer" | "rejection";
@@ -951,13 +953,8 @@ function EmployerPortalPage() {
                           <button
                             onClick={() => {
                               const target = candidate.cv_data || candidate.cv_path;
-                              // A Word file cannot open in a browser tab, so it is downloaded
-                              // rather than sent to a tab that shows nothing.
-                              if (String(target).startsWith("data:") || /\.pdf(\?|$)/i.test(String(target))) {
-                                openDocumentSafely(target, candidate.full_name);
-                              } else {
-                                downloadDocumentSafely(target, `${candidate.full_name.replace(/\s+/g, "_")}_CV`);
-                              }
+                              if (!target) return;
+                              setCvPreview({ src: String(target), name: `${candidate.full_name} — CV` });
                             }}
                             className="rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
                           >
@@ -1663,6 +1660,16 @@ function EmployerPortalPage() {
           </div>
         )}
       </main>
+
+      <CvPreviewDialog
+        open={Boolean(cvPreview)}
+        onClose={() => setCvPreview(null)}
+        source={cvPreview?.src || null}
+        fileName={cvPreview?.name || "CV"}
+        onDownload={() => {
+          if (cvPreview) downloadDocumentSafely(cvPreview.src, cvPreview.name.replace(/\s+/g, "_"));
+        }}
+      />
 
       {/* One line, after the fact: the app never mails a candidate because a status changed. */}
       {pendingEmail && (
