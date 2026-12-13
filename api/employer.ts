@@ -1032,6 +1032,107 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ ok: true, employer: updated, message: "Company profile updated." });
       }
 
+      // ── Hire ledger ────────────────────────────────────────────────────────
+      // Money only, admin only. A charge is raised once, when a candidate is
+      // hired, carrying the price that was in force that day. Payments are rows,
+      // never edits, so a correction is visible rather than silent.
+      if (body.action === "ledger_summary") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can read the ledger." });
+        const { data: charges, error: chargeErr } = await supabase
+          .from("hire_charge_status")
+          .select("id, application_id, employer_id, company_name, currency, amount_minor, paid_minor, outstanding_minor, status, charged_on, age_days")
+          .order("charged_on", { ascending: true });
+        if (chargeErr) return res.status(500).json({ error: chargeErr.message });
+
+        const byCompany = new Map<string, any>();
+        let billed = 0, received = 0, outstanding = 0;
+        const monthStart = new Date();
+        monthStart.setDate(1);
+        monthStart.setHours(0, 0, 0, 0);
+        let billedThisMonth = 0;
+
+        for (const c of charges ?? []) {
+          const key = c.company_name || "Unknown company";
+          const row = byCompany.get(key) || {
+            company: key,
+            employer_id: c.employer_id,
+            currency: c.currency,
+            billed_minor: 0,
+            received_minor: 0,
+            outstanding_minor: 0,
+            charges: 0,
+            oldest_unpaid_days: 0,
+          };
+          row.billed_minor += c.amount_minor;
+          row.received_minor += c.paid_minor;
+          row.outstanding_minor += c.outstanding_minor;
+          row.charges += 1;
+          if (c.outstanding_minor > 0) {
+            row.oldest_unpaid_days = Math.max(row.oldest_unpaid_days, c.age_days || 0);
+          }
+          byCompany.set(key, row);
+          billed += c.amount_minor;
+          received += c.paid_minor;
+          outstanding += c.outstanding_minor;
+          if (new Date(c.charged_on) >= monthStart) billedThisMonth += c.amount_minor;
+        }
+
+        const companies = [...byCompany.values()].sort((a, b) => {
+          if (b.outstanding_minor !== a.outstanding_minor) return b.outstanding_minor - a.outstanding_minor;
+          return b.oldest_unpaid_days - a.oldest_unpaid_days;
+        });
+
+        return res.status(200).json({
+          ok: true,
+          currency: (charges ?? [])[0]?.currency || "EGP",
+          totals: { billed_minor: billed, received_minor: received, outstanding_minor: outstanding, billed_this_month_minor: billedThisMonth },
+          companies,
+          charges: charges ?? [],
+        });
+      }
+
+      if (body.action === "ledger_record_payment") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can record a payment." });
+        const chargeId = String(body.charge_id || "").trim();
+        const amount = Number(body.amount_minor);
+        if (!chargeId) return res.status(400).json({ error: "Choose the charge this payment belongs to." });
+        if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: "Enter the amount received, in piastres, above zero." });
+        const { data: charge } = await supabase
+          .from("hire_charge_status")
+          .select("id, outstanding_minor")
+          .eq("id", chargeId)
+          .maybeSingle();
+        if (!charge) return res.status(404).json({ error: "That charge is not on the ledger." });
+        if (amount > charge.outstanding_minor) {
+          return res.status(409).json({
+            error: `That is more than the ${(charge.outstanding_minor / 100).toLocaleString()} still outstanding. Record the amount actually received.`,
+          });
+        }
+        const { error: payErr } = await supabase.from("billing_payments").insert({
+          charge_id: chargeId,
+          amount_minor: Math.round(amount),
+          paid_on: body.paid_on ? String(body.paid_on) : new Date().toISOString().slice(0, 10),
+          reference: body.reference ? String(body.reference).slice(0, 200) : null,
+          recorded_by: actor.user?.id ?? null,
+        });
+        if (payErr) return res.status(500).json({ error: payErr.message });
+        return res.status(200).json({ ok: true });
+      }
+
+      if (body.action === "ledger_set_price") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can set a price." });
+        const amount = Number(body.amount_minor);
+        if (!Number.isFinite(amount) || amount < 0) return res.status(400).json({ error: "Enter the fee in piastres." });
+        const { error: priceErr } = await supabase.from("billing_prices").insert({
+          employer_id: body.employer_id ? String(body.employer_id) : null,
+          amount_minor: Math.round(amount),
+          currency: body.currency ? String(body.currency).slice(0, 3) : "EGP",
+          note: body.note ? String(body.note).slice(0, 200) : null,
+        });
+        if (priceErr) return res.status(500).json({ error: priceErr.message });
+        return res.status(200).json({ ok: true });
+      }
+
       // Admin: try the newsletter write path and report the raw reason, so a
       // provider or schema problem is visible instead of a generic message.
       if (body.action === "newsletter_diagnose") {
@@ -1456,6 +1557,43 @@ export default async function handler(req: any, res: any) {
 
       if (error) {
         return res.status(500).json({ error: error.message });
+      }
+
+      // A hire raises exactly one charge, carrying the price in force today.
+      // Nothing here looks the price up later: the amount is copied onto the
+      // charge so a future price change cannot rewrite this one.
+      if (updated?.status === "hired") {
+        try {
+          const { data: existingCharge } = await supabase
+            .from("hire_charges")
+            .select("id")
+            .eq("application_id", updated.id)
+            .maybeSingle();
+          if (!existingCharge) {
+            const { data: priceRows } = await supabase.rpc("price_in_force", {
+              p_employer_id: updated.offer?.employer_id ?? actor.employer?.id ?? null,
+            });
+            const price = Array.isArray(priceRows) ? priceRows[0] : priceRows;
+            if (price) {
+              await supabase.from("hire_charges").insert({
+                application_id: updated.id,
+                employer_id: updated.offer?.employer_id ?? actor.employer?.id ?? null,
+                offer_id: updated.offer_id ?? null,
+                company_name: updated.offer?.company || actor.employer?.company_name || "Unknown company",
+                amount_minor: price.amount_minor,
+                currency: price.currency || "EGP",
+                charged_on: new Date().toISOString().slice(0, 10),
+                price_note: price.note ?? null,
+              });
+            } else {
+              console.warn("[QuickHire Billing] no price in force; hire recorded without a charge");
+            }
+          }
+        } catch (chargeErr) {
+          // A hire must never fail because billing did. It is logged and the
+          // ledger can be corrected by hand.
+          console.error("[QuickHire Billing] charge creation failed:", chargeErr);
+        }
       }
 
       return res.status(200).json({
