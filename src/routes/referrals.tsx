@@ -361,7 +361,7 @@ function ReferralsPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Karim El-Sayed"
-                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
 
@@ -375,7 +375,7 @@ function ReferralsPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="01012345678"
-                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
 
@@ -386,7 +386,7 @@ function ReferralsPage() {
                   <select
                     value={payoutMethod}
                     onChange={(e) => setPayoutMethod(e.target.value as any)}
-                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   >
                     <option value="instapay" className="bg-surface-1">InstaPay (Instant)</option>
                     <option value="vodafone_cash" className="bg-surface-1">Vodafone Cash</option>
@@ -404,7 +404,7 @@ function ReferralsPage() {
                     value={payoutAccount}
                     onChange={(e) => setPayoutAccount(e.target.value)}
                     placeholder="e.g. name@instapay or 010xxxxxxxx"
-                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
               </div>
@@ -505,7 +505,7 @@ function ReferralsPage() {
               value={trackingQuery}
               onChange={(e) => setTrackingQuery(e.target.value)}
               placeholder="Enter referral code or phone number…"
-              className="flex-1 rounded-xl border border-white/10 bg-surface-1 px-4 py-3.5 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all shadow-xl"
+              className="flex-1 rounded-xl border border-white/10 bg-surface-1 px-4 py-3.5 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all shadow-xl"
             />
             <button
               type="submit"
@@ -798,7 +798,7 @@ function ReferralsPage() {
                   type="number"
                   value={requestAmount}
                   onChange={(e) => setRequestAmount(Number(e.target.value))}
-                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white font-mono font-bold outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm font-mono font-bold outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40"
                 />
               </div>
 
@@ -809,7 +809,7 @@ function ReferralsPage() {
                 <select
                   value={requestMethod}
                   onChange={(e) => setRequestMethod(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40"
                 >
                   <option value="instapay">InstaPay (Instant)</option>
                   <option value="vodafone_cash">Vodafone Cash</option>
@@ -828,7 +828,7 @@ function ReferralsPage() {
                   value={requestWallet}
                   onChange={(e) => setRequestWallet(e.target.value)}
                   placeholder="e.g. 010xxxxxxxx or handle@instapay"
-                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40"
                 />
               </div>
             </div>
