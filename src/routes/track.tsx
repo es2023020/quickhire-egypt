@@ -172,6 +172,8 @@ function TrackApplicationPage() {
     return "";
   });
   const [submittedQuery, setSubmittedQuery] = useState(queryInput);
+  const [offerPrompt, setOfferPrompt] = useState<{ appId: string; action: "accept_offer" | "decline_offer" } | null>(null);
+  const [offerPromptBusy, setOfferPromptBusy] = useState(false);
 
   const tracker = useQuery({
     queryKey: ["track-application", submittedQuery],
@@ -273,6 +275,68 @@ function TrackApplicationPage() {
 
                 return (
                   <div key={app.id} className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl overflow-hidden">
+                    {offerPrompt?.appId === app.id && (
+                      <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Confirm your offer decision">
+                        <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-surface-1 p-6 space-y-4 shadow-2xl">
+                          <h3 className="font-display text-lg font-bold text-white">
+                            {offerPrompt.action === "accept_offer" ? "Accept this offer?" : "Decline this offer?"}
+                          </h3>
+                          <p className="text-sm leading-relaxed text-zinc-300">
+                            {offerPrompt.action === "accept_offer"
+                              ? "You will be marked as accepting this role, and the hiring team will contact you with your start date."
+                              : "This closes your application for this role. You can still apply to other open roles."}
+                          </p>
+                          <div className="flex flex-wrap justify-end gap-2 pt-1">
+                            <button
+                              type="button"
+                              disabled={offerPromptBusy}
+                              onClick={() => setOfferPrompt(null)}
+                              className="rounded-xl border border-white/15 bg-surface-2 px-4 py-2 text-xs font-bold text-zinc-200 hover:text-white disabled:opacity-60 cursor-pointer"
+                            >
+                              {offerPrompt.action === "accept_offer" ? "Not yet" : "Keep my offer"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={offerPromptBusy}
+                              onClick={async () => {
+                                const target = offerPrompt;
+                                if (!target) return;
+                                setOfferPromptBusy(true);
+                                try {
+                                  const res = await fetch("/api/track", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ id: target.appId, query: submittedQuery, action: target.action }),
+                                  });
+                                  if (res.ok) {
+                                    toast.success(
+                                      target.action === "accept_offer"
+                                        ? "Offer accepted. The hiring team will be in touch."
+                                        : "Offer declined. Your application is closed."
+                                    );
+                                    setOfferPrompt(null);
+                                    tracker.refetch();
+                                  } else {
+                                    const err = await res.json().catch(() => ({}));
+                                    toast.error(err.error || "Could not record your decision. Please message the coordinator.");
+                                  }
+                                } finally {
+                                  setOfferPromptBusy(false);
+                                }
+                              }}
+                              className={cn(
+                                "rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60 cursor-pointer",
+                                offerPrompt.action === "accept_offer"
+                                  ? "bg-primary text-black hover:bg-[#c2ff47]"
+                                  : "border border-rose-500/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+                              )}
+                            >
+                              {offerPrompt.action === "accept_offer" ? "Accept offer" : "Decline offer"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     {/* Header Banner */}
                     <div className="border-b border-white/[0.08] bg-surface-2 p-7">
                       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -327,41 +391,14 @@ function TrackApplicationPage() {
                           <div className="flex flex-wrap gap-3">
                             <button
                               type="button"
-                              onClick={async () => {
-                                const res = await fetch("/api/track", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ id: app.id, query: submittedQuery, action: "accept_offer" }),
-                                });
-                                if (res.ok) {
-                                  toast.success("Offer accepted. The hiring team will be in touch.");
-                                  tracker.refetch();
-                                } else {
-                                  const err = await res.json().catch(() => ({}));
-                                  toast.error(err.error || "Could not record your acceptance. Please message the coordinator.");
-                                }
-                              }}
+                              onClick={() => setOfferPrompt({ appId: app.id, action: "accept_offer" })}
                               className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all cursor-pointer"
                             >
                               <CheckCircle2 className="size-3.5" /> Accept Offer
                             </button>
                             <button
                               type="button"
-                              onClick={async () => {
-                                if (!window.confirm("Decline this offer? This closes your application for this role.")) return;
-                                const res = await fetch("/api/track", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ id: app.id, query: submittedQuery, action: "decline_offer" }),
-                                });
-                                if (res.ok) {
-                                  toast.success("Offer declined. Your application is closed.");
-                                  tracker.refetch();
-                                } else {
-                                  const err = await res.json().catch(() => ({}));
-                                  toast.error(err.error || "Could not record your decision. Please message the coordinator.");
-                                }
-                              }}
+                              onClick={() => setOfferPrompt({ appId: app.id, action: "decline_offer" })}
                               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface-1 px-5 py-2.5 text-xs font-bold text-zinc-200 hover:text-white transition-all cursor-pointer"
                             >
                               Decline Offer
