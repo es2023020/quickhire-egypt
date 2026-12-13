@@ -344,20 +344,6 @@ function PipelineCandidateCard({
           <div className="text-[10px] text-muted-foreground font-mono">{app.offer?.company}</div>
         </div>
 
-        {app.total_score != null && (
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold font-mono border",
-              app.total_score >= 25
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : app.total_score >= 20
-                ? "border-blue-500/30 bg-blue-500/15 text-blue-300"
-                : "border-amber-500/30 bg-amber-500/15 text-amber-300"
-            )}
-          >
-            {app.total_score}/30
-          </span>
-        )}
       </div>
 
       {/* Badges */}

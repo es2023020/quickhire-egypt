@@ -17,7 +17,6 @@ import {
   adminListApplications,
   adminUpdateApplicationStatus,
   adminUpdateApplicant,
-  adminRescore,
   adminDeleteApplication,
   adminScheduleInterview,
   adminUpdateInterviewAttendance,
@@ -112,7 +111,6 @@ function buildCompanyShareMessage(app: {
 }) {
   const role = app.offer?.title ?? "the role";
   const company = app.offer?.company ?? "your company";
-  const grade = app.total_score != null ? totalGrade(app.total_score).label : "";
 
   const lines = [
     `📋 *Candidate Profile — QuickHire*`,
@@ -125,14 +123,6 @@ function buildCompanyShareMessage(app: {
     `🎯 *Applied for:* ${role} @ ${company}`,
     ``,
     `━━━━━━━━━━━━━━`,
-    `📊 *AI ASSESSMENT SCORES*`,
-    `━━━━━━━━━━━━━━`,
-    `🏆 *Total Score: ${app.total_score ?? "—"}/30* ${grade}`,
-    `🗣 ${languageScoreLabel(app.offer?.language)}: ${app.english_score ?? "—"}/10`,
-    `💬 Communication: ${app.comm_score ?? "—"}/10`,
-    `🏢 Experience: ${app.exp_score ?? "—"}/10`,
-    ``,
-    `━━━━━━━━━━━━━━`,
     `👤 *CANDIDATE DETAILS*`,
     `━━━━━━━━━━━━━━`,
     app.grad_status ? `• Education: ${app.grad_status}` : null,
@@ -142,10 +132,6 @@ function buildCompanyShareMessage(app: {
     ...Object.entries(app.answers ?? {}).filter(([, v]) => v).map(([k, v]) => `• ${k.replace(/_/g, " ")}: ${v}`),
     ``,
   ];
-
-  if (app.ai_notes) {
-    lines.push(`━━━━━━━━━━━━━━`, `🤖 *AI ANALYSIS*`, `━━━━━━━━━━━━━━`, `"${app.ai_notes}"`, ``);
-  }
 
   const transcriptEntries = Object.entries(app.transcripts ?? {});
   if (transcriptEntries.length > 0) {
@@ -419,21 +405,6 @@ function ApplicantDetail() {
       qc.invalidateQueries({ queryKey: ["admin", "applications"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to upload CV"),
-  });
-
-  const rescore = useMutation({
-    mutationFn: () => adminRescore({ data: { id } }),
-    onSuccess: (result) => {
-      if (result?.ok) {
-        toast.success(result.message || "Scored");
-      } else {
-        toast.error(result?.message || "Not scored");
-      }
-      qc.invalidateQueries({ queryKey: ["admin", "application", id] });
-      qc.invalidateQueries({ queryKey: ["admin", "applications"] });
-      qc.invalidateQueries({ queryKey: ["admin", "stats"] });
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
   const deleteApp = useMutation({
@@ -1337,13 +1308,6 @@ function ApplicantDetail() {
                     {app.interview_date ? "Reschedule Wave" : "Schedule Interview"}
                   </button>
                   <button
-                    onClick={() => rescore.mutate()}
-                    disabled={rescore.isPending}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-surface-3 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <RefreshCw className={cn("size-4", rescore.isPending && "animate-spin")} /> Re-score
-                  </button>
-                  <button
                     onClick={() => setShowDeleteConfirm(true)}
                     className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-950/40 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-900/50 transition-colors cursor-pointer"
                   >
@@ -1689,111 +1653,6 @@ function ApplicantDetail() {
           </div>
         )}
       </div>
-
-      {/* ── SCORES SECTION ── */}
-      <div className="rounded-2xl border border-white/10 bg-card shadow-sm p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-base font-semibold text-white flex items-center gap-2">
-            <Target className="size-4 text-primary" /> AI Assessment Scores
-          </h2>
-          <div className="flex items-center gap-2">
-            {editingScore !== null ? (
-              <>
-                <button
-                  onClick={saveScores}
-                  disabled={update.isPending}
-                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all disabled:opacity-60 cursor-pointer"
-                >
-                  <Check className="size-3.5" /> Save scores
-                </button>
-                <button
-                  onClick={() => {
-                    setScoreEdits({ english: app.english_score ?? 0, comm: app.comm_score ?? 0, exp: app.exp_score ?? 0 });
-                    setEditingScore(null);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-surface-3 hover:text-white cursor-pointer"
-                >
-                  <X className="size-3.5" /> Cancel
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => setEditingScore("english")}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-surface-3 hover:text-primary transition-colors cursor-pointer"
-              >
-                <Edit3 className="size-3.5" /> Edit scores
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-4">
-          <ScoreCard
-            label={languageScoreLabel(app.offer?.language)}
-            score={liveEng}
-            max={10}
-            editing={editingScore !== null}
-            onChange={(v) => { setScoreEdits(s => s ? { ...s, english: v } : s); setEditingScore("english"); }}
-          />
-          <ScoreCard
-            label="Communication"
-            score={liveComm}
-            max={10}
-            editing={editingScore !== null}
-            onChange={(v) => { setScoreEdits(s => s ? { ...s, comm: v } : s); setEditingScore("comm"); }}
-          />
-          <ScoreCard
-            label="Experience"
-            score={liveExp}
-            max={10}
-            editing={editingScore !== null}
-            onChange={(v) => { setScoreEdits(s => s ? { ...s, exp: v } : s); setEditingScore("exp"); }}
-          />
-          <div className={cn("rounded-2xl p-5 text-white bg-gradient-to-br shadow-soft flex flex-col", totalGradeInfo.color)}>
-            <div className="text-[10px] uppercase tracking-widest opacity-80 mb-1">Total Score</div>
-            <div className="font-display text-4xl font-bold mt-auto">
-              {app.total_score == null && !scoreEdits ? "Not scored yet" : `${liveTotal}/30`}
-            </div>
-            <div className="mt-2 text-xs font-semibold opacity-90">{app.total_score != null || scoreEdits ? totalGradeInfo.label : null}</div>
-            <div className="mt-1 text-[10px] opacity-70 capitalize">Status: {app.scoring_status}</div>
-          </div>
-        </div>
-
-        {/* Score bar visual */}
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          {[
-            { label: "English", val: liveEng },
-            { label: "Communication", val: liveComm },
-            { label: "Experience", val: liveExp },
-          ].map(({ label, val }) => {
-            const g = scoreGrade(val, 10);
-            return (
-              <div key={label}>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-muted-foreground">{label}</span>
-                  <span className={cn("font-bold", g.color)}>{val}/10 · {g.label}</span>
-                </div>
-                <div className="h-2 rounded-full bg-border overflow-hidden">
-                  <div className={cn("h-full rounded-full transition-all duration-500", g.bar)} style={{ width: `${(val / 10) * 100}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── AI ANALYSIS ── */}
-      {app.ai_notes && (
-        <div className="rounded-2xl border border-amber-200/80 bg-amber-50 p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="grid size-7 place-items-center rounded-lg bg-amber-200/60">
-              <Zap className="size-4 text-amber-700" />
-            </div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-800">AI Recommendation</div>
-          </div>
-          <p className="text-sm text-amber-900 leading-relaxed">{app.ai_notes}</p>
-        </div>
-      )}
 
       {/* ── CLIENT ASSESSMENT OUTCOME & SCORECARD ── */}
       <div className="rounded-2xl border border-white/10 bg-surface-1 shadow-sm p-5 space-y-4">

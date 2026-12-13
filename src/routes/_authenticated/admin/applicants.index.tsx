@@ -21,7 +21,6 @@ import {
 } from "@/lib/applications.functions";
 import { adminListOffers } from "@/lib/offers.functions";
 import { exportClientRosterCsv } from "@/lib/client-roster-export";
-import { ScorePill } from "@/components/score-pill";
 import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -83,7 +82,7 @@ function Applicants() {
   const [stageFilter, setStageFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"table" | "kanban">("table");
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<"score" | "date" | "name">("score");
+  const [sortBy, setSortBy] = useState<"date" | "name">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -203,8 +202,7 @@ function Applicants() {
     }
     list = [...list].sort((a, b) => {
       let v = 0;
-      if (sortBy === "score") v = (a.total_score ?? -1) - (b.total_score ?? -1);
-      else if (sortBy === "date") v = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      if (sortBy === "date") v = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       else v = a.full_name.localeCompare(b.full_name);
       return sortDir === "desc" ? -v : v;
     });
@@ -279,7 +277,7 @@ function Applicants() {
               </div>
             </div>
             <p className="text-xs text-[#E4E4E7]/80 mb-5">
-              All data including scores, voice notes, and assessments will be permanently removed.
+              All data including voice notes, CVs and application details will be permanently removed.
             </p>
             <div className="flex gap-2">
               <button
@@ -609,15 +607,7 @@ function Applicants() {
                               <div className="text-[10px] text-muted-foreground font-mono">
                                 {a.offer?.company}
                               </div>
-                              <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 font-mono mt-1">
-                                <span>Eng: <b className="text-zinc-200">{a.english_score ?? "—"}/10</b></span>
-                                <span>·</span>
-                                <span>Comm: <b className="text-zinc-200">{a.comm_score ?? "—"}/10</b></span>
-                                <span>·</span>
-                                <span>Exp: <b className="text-zinc-200">{a.exp_score ?? "—"}/10</b></span>
-                              </div>
                             </div>
-                            <ScorePill score={a.total_score} max={30} label="Total" />
                           </div>
 
                           {/* Badges */}
@@ -750,14 +740,6 @@ function Applicants() {
                     </button>
                   </th>
                   <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">English (/10)</th>
-                  <th className="px-4 py-3">Comm (/10)</th>
-                  <th className="px-4 py-3">Exp (/10)</th>
-                  <th className="px-4 py-3">
-                    <button onClick={() => toggleSort("score")} className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer">
-                      Total (/30) <ArrowUpDown className="size-3" />
-                    </button>
-                  </th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Stage</th>
                   <th className="px-4 py-3">Interview Wave</th>
@@ -829,12 +811,6 @@ function Applicants() {
                     <td className="px-4 py-3">
                       <div className="text-white font-semibold text-xs">{a.offer?.title ?? "—"}</div>
                       <div className="text-[11px] text-muted-foreground">{a.offer?.company}</div>
-                    </td>
-                    <td className="px-4 py-3"><ScorePill score={a.english_score} max={10} /></td>
-                    <td className="px-4 py-3"><ScorePill score={a.comm_score} max={10} /></td>
-                    <td className="px-4 py-3"><ScorePill score={a.exp_score} max={10} /></td>
-                    <td className="px-4 py-3">
-                      <ScorePill score={a.total_score} max={30} />
                     </td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <select
