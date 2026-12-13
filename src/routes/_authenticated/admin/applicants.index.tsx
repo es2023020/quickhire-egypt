@@ -392,7 +392,7 @@ function Applicants() {
       {selectedIds.size > 0 && (
         <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-primary/30 bg-surface-2 px-4 py-3 shadow-xl animate-in fade-in">
           <span className="text-xs font-bold font-mono text-primary mr-1">
-            {selectedIds.size} candidates selected:
+            {selectedIds.size} {selectedIds.size === 1 ? "candidate" : "candidates"} selected:
           </span>
           <button
             onClick={() => exportClientRosterCsv(rows.filter(r => selectedIds.has(r.id)), "Selection_Roster")}

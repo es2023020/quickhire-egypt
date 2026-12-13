@@ -176,7 +176,7 @@ function AdminEmployers() {
               <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-white">{e.company_name}</div>
-                  <div className="truncate text-xs text-muted-foreground">{e.email || "no sign-in email on record"}</div>
+                  <div className="truncate text-xs text-muted-foreground">{e.email || "seeded record, no login"}</div>
                   <div className="mt-0.5 text-[11px] text-zinc-400">
                     {e.roles} role{e.roles === 1 ? "" : "s"} ({e.liveRoles} live) · {e.applications} application{e.applications === 1 ? "" : "s"}
                   </div>

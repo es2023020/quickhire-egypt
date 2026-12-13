@@ -280,7 +280,14 @@ export async function upsertOffer({ data }: {
 // ─── Admin: delete offer ──────────────────────────────────────────────────────
 
 export async function deleteOffer({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {
-  const { error } = await supabase.from("offers").delete().eq("id", data.id);
+  const { data: removed, error } = await supabase
+    .from("offers")
+    .delete()
+    .eq("id", data.id)
+    .select("id");
   if (error) throw new Error(`Failed to delete offer: ${error.message}`);
+  if (!removed || removed.length === 0) {
+    throw new Error("Nothing was deleted. Your admin session may have expired - sign in again and retry.");
+  }
   return { ok: true };
 }
