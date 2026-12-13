@@ -229,7 +229,17 @@ function AdminOffers() {
                   <tr key={o.id} className="hover:bg-sand/40 transition-colors group">
                     <td className="px-4 py-3">
                       <div className="font-semibold text-ink">{o.title}</div>
-                      <div className="text-xs text-muted-foreground">{o.company}</div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span>{o.company}</span>
+                        {!(o as { employer_id?: string | null }).employer_id ? (
+                          <span
+                            title="No employer account owns this listing, so no hiring manager can sign in to review applicants."
+                            className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700"
+                          >
+                            No employer account
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
