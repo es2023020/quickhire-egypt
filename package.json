@@ -12,7 +12,9 @@
     "check:phone": "node scripts/check-phone-parity.mjs",
     "test:ratelimit": "npx --no-install esbuild api/_ratelimit.ts --format=esm --outfile=.tmp/ratelimit.mjs --platform=node --log-level=error && node scripts/test-ratelimit.mjs",
     "check:ratelimit": "node scripts/sync-ratelimit.mjs --check",
-    "check:api": "tsc --noEmit -p tsconfig.api.json"
+    "check:api": "tsc --noEmit -p tsconfig.api.json",
+    "newsletter:build": "node scripts/build-newsletter.mjs",
+    "check:newsletter": "node scripts/sync-newsletter.mjs --check"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -1,6 +1,120 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 
+// ─── newsletter issues: generated from src/content/newsletter/issues.json, do not edit here ───
+const NEWSLETTER_ISSUE_DATA: any[] = [
+  {
+    "number": 1,
+    "slug": "issue-01",
+    "publishedAt": "2026-12-13",
+    "title": "The number on the listing is not the number in your bank",
+    "dek": "Gross, net and \"up to\", explained in two minutes. Plus five roles paying what they say they pay.",
+    "subject": "The number on the listing is not the number in your bank",
+    "preheader": "Five roles this week, and two minutes on reading a salary properly.",
+    "opening": [
+      {
+        "type": "p",
+        "text": "This is the first issue, so here is what this is: every Sunday, one short letter with the roles worth your time this week and one thing about this market that nobody explains to you."
+      },
+      {
+        "type": "p",
+        "text": "Today's thing is money. Look at the pay line on any call centre listing in Egypt and you meet three different languages: \"up to 20,000\", \"12,000 plus commission\", \"18,000 gross\". They look like the same kind of number. They are not. One is a ceiling you may never reach, one is a base that grows with your sales, and one is a figure your deductions come out of."
+      },
+      {
+        "type": "p",
+        "text": "Compare them as written and you are picking the loudest number, not the best job. So: five roles below, with the pay copied exactly as the employer gave it. Then two minutes on how to read it."
+      }
+    ],
+    "rolesIntro": "Open on the site this week. The pay line is the employer's own wording. Where they did not say net or gross, we did not guess.",
+    "roles": [
+      {
+        "title": "Customer care representative, Dutch (bilingual)",
+        "employer": "Top BPO Multinational",
+        "location": "Cairo, Maadi",
+        "pay": "EGP 63,394 per month, gross",
+        "note": "The highest pay on the site right now. Dutch speakers are rare in Cairo, and the number says so.",
+        "offerSlug": "customer-care-representative-dutch-bilingual"
+      },
+      {
+        "title": "Customer care representative, German (bilingual)",
+        "employer": "Top BPO Multinational",
+        "location": "Cairo, Maadi",
+        "pay": "EGP 48,500 per month, gross",
+        "note": "German, same city, about 15,000 less than the Dutch role. Languages are priced by how many people have them.",
+        "offerSlug": "customer-care-representative-german-bilingual"
+      },
+      {
+        "title": "Customer care representative, English",
+        "employer": "Global Outsourcing Leader",
+        "location": "Cairo, Maadi",
+        "pay": "EGP 16,000 per month, net",
+        "note": "Net, not gross. Do not compare it with the two above until you have read the next section.",
+        "offerSlug": "customer-care-representative-english-3"
+      },
+      {
+        "title": "Back office representative, English (chat, email and outbound calls)",
+        "employer": "Confidential Company",
+        "location": "Cairo, Heliopolis",
+        "pay": "EGP 15,200 per month, net",
+        "note": "Mostly typing, not talking. If your written English is better than your spoken English, this is the door to walk through.",
+        "offerSlug": "back-office-representative-english-chat-email-and-outbound-calls"
+      },
+      {
+        "title": "Telesales agent, English (US accounts)",
+        "employer": "Confidential Company",
+        "location": "Cairo, Nasr City",
+        "pay": "EGP 12,000 per month, plus commission",
+        "note": "The smallest base here, and the commission is the real job. Ask what the average commission was for the last three months.",
+        "offerSlug": "telesales-agent-english-us-accounts"
+      }
+    ],
+    "useful": {
+      "heading": "Gross, net, and the question that settles it",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Gross (إجمالي) is the number before anything is taken out. Net (صافي) is the number that reaches your bank account. The gap between them is income tax and your share of social insurance. It is not a trick, and it is not small."
+        },
+        {
+          "type": "p",
+          "text": "So a 20,000 gross offer and a 16,000 net offer can be much closer than they look, and sometimes the net one is the better offer. You cannot know until both numbers are in the same language."
+        },
+        {
+          "type": "h3",
+          "text": "Three questions for the first call"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "\"Is that figure gross or net?\" Ask early. A recruiter who cannot answer is telling you something too.",
+            "\"What is the expected net for a full month, with no overtime and no commission?\" That is the number you budget with, not the headline.",
+            "\"Is the shift allowance inside that figure or on top of it?\" Accounts that run nights and weekends often pay an allowance for it. Inside and on top are different offers."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "\"Up to\" is the fourth language. It means the top of a band, and new hires usually start below the top. Ask where in the band you would start, and what moves you up."
+        },
+        {
+          "type": "callout",
+          "text": "One rule to keep: never compare a gross number with a net number. Convert first, then decide. If an employer will not say which one they quoted, treat it as gross."
+        }
+      ]
+    },
+    "closing": [
+      {
+        "type": "p",
+        "text": "Next Sunday: how to spot a fake recruiter in under a minute, and the three requests that should end the conversation."
+      },
+      {
+        "type": "p",
+        "text": "One thing before you go. Apply to one role today rather than five on Thursday. The person listening to your voice note can hear the difference between someone who wants this job and someone who wants any job."
+      }
+    ]
+  }
+];
+// ─── end newsletter issues ───
+
 export const config = {
   runtime: "nodejs",
 };
@@ -230,6 +344,11 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
     description:
       "Practice scripts, English fluency drills and interview scenarios for Egyptian sales and call centre roles.",
   },
+  "/newsletter": {
+    title: "The QuickHire Letter: weekly sales and call centre jobs in Egypt",
+    description:
+      "One short letter every Sunday: the sales and call centre roles worth applying to in Egypt, with the pay copied exactly as the employer gave it.",
+  },
 };
 
 function notFoundPage(origin: string, slug: string): string {
@@ -247,6 +366,88 @@ function notFoundPage(origin: string, slug: string): string {
 </body></html>`;
 }
 
+type NewsletterIssueRow = {
+  number: number;
+  slug: string;
+  publishedAt: string;
+  title: string;
+  dek: string;
+  roles: { title: string; employer: string; location: string; pay: string }[];
+};
+
+const NEWSLETTER_ISSUES = NEWSLETTER_ISSUE_DATA as unknown as NewsletterIssueRow[];
+
+function issueNotFoundPage(origin: string, slug: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, follow" />
+<title>Issue not found | QuickHire Egypt</title>
+<link rel="canonical" href="${origin}/newsletter" />
+</head><body style="margin:0;background:#08090b;color:#e4e4e7;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px">
+<div><h1 style="font-size:28px;margin:0 0 12px">That issue does not exist</h1>
+<p style="color:#a1a1aa;max-width:32rem;margin:0 auto 24px">${escapeHtml(
+    slug
+  )} is not one of the published issues. Every issue we have sent is in the archive.</p>
+<a href="/newsletter" style="display:inline-block;background:#b6ff2e;color:#08090b;font-weight:700;padding:12px 20px;border-radius:12px;text-decoration:none">Open the archive</a></div>
+</body></html>`;
+}
+
+function buildIssueHead(issue: NewsletterIssueRow, origin: string, canonical: string): string {
+  const image = `${origin}/og-image.png`;
+  const description = trimTo(issue.dek, 155);
+  const number = String(issue.number).padStart(2, "0");
+  const blogPosting = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: issue.title,
+    description,
+    datePublished: `${issue.publishedAt}T06:00:00+02:00`,
+    dateModified: `${issue.publishedAt}T06:00:00+02:00`,
+    url: canonical,
+    mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+    isPartOf: {
+      "@type": "Periodical",
+      name: "The QuickHire Letter",
+      url: `${origin}/newsletter`,
+    },
+    issueNumber: number,
+    inLanguage: "en",
+    author: { "@type": "Organization", name: "QuickHire Egypt", url: origin },
+    publisher: {
+      "@type": "Organization",
+      name: "QuickHire Egypt",
+      url: origin,
+      logo: { "@type": "ImageObject", url: `${origin}/quickhire-logo.png` },
+    },
+    about: issue.roles.map((role) => ({
+      "@type": "JobPosting",
+      title: role.title,
+      hiringOrganization: { "@type": "Organization", name: role.employer },
+      jobLocation: { "@type": "Place", address: role.location },
+    })),
+  };
+
+  return `    <title>${escapeHtml(`Issue ${number}: ${issue.title} | QuickHire Letter`)}</title>
+    <meta name="description" content="${escapeHtml(description)}" />
+    <link rel="canonical" href="${escapeHtml(canonical)}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="QuickHire Egypt" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="${escapeHtml(canonical)}" />
+    <meta property="og:title" content="${escapeHtml(issue.title)}" />
+    <meta property="og:description" content="${escapeHtml(description)}" />
+    <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="article:published_time" content="${escapeHtml(issue.publishedAt)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(issue.title)}" />
+    <meta name="twitter:description" content="${escapeHtml(description)}" />
+    <meta name="twitter:image" content="${escapeHtml(image)}" />
+    <script type="application/ld+json">${JSON.stringify(blogPosting).replace(/</g, "\\u003c")}</script>`;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const origin = requestOrigin(req);
   const slug = String((req.query?.slug as string) || "").trim();
@@ -254,6 +455,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
 
   const requestedPath = String((req.query?.path as string) || "").trim();
+  const issueSlug = String((req.query?.issue as string) || "").trim();
+
+  // Newsletter issues: /newsletter/:slug is rewritten here with ?issue=:slug, so the
+  // crawler gets real head tags (and BlogPosting data) without a new serverless
+  // function. All twelve are spoken for; this rides on the one that already renders
+  // every public page.
+  if (issueSlug) {
+    const issue = NEWSLETTER_ISSUES.find((i) => i.slug === issueSlug);
+    if (!issue) {
+      res.status(404).setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(issueNotFoundPage(origin, issueSlug));
+      return;
+    }
+    const canonical = `${origin}/newsletter/${issue.slug}`;
+    try {
+      const html = await baseHtml(origin);
+      res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(replaceMeta(html, buildIssueHead(issue, origin, canonical)));
+    } catch (err) {
+      console.error("[offer-page] issue base html failed:", err);
+      res.status(500).send("Temporarily unavailable.");
+    }
+    return;
+  }
 
   if (!slug) {
     const meta = STATIC_META[requestedPath || "/"];

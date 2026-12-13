@@ -67,6 +67,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link to="/newsletter" className="hover:text-white transition-colors">
+                The QuickHire Letter
+              </Link>
+            </li>
+            <li>
               <Link to="/how-it-works" className="hover:text-white transition-colors">
                 How It Works
               </Link>

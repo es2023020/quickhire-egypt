@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>The QuickHire Letter</title>
+    <link>https://quickhire-egypt.vercel.app/newsletter</link>
+    <description>Weekly sales and call centre jobs in Egypt, with the pay copied exactly as the employer gave it.</description>
+    <language>en</language>
+    <item>
+      <title>The number on the listing is not the number in your bank</title>
+      <link>https://quickhire-egypt.vercel.app/newsletter/issue-01</link>
+      <guid isPermaLink="true">https://quickhire-egypt.vercel.app/newsletter/issue-01</guid>
+      <pubDate>Sun, 13 Dec 2026 04:00:00 GMT</pubDate>
+      <description>Gross, net and &quot;up to&quot;, explained in two minutes. Plus five roles paying what they say they pay.</description>
+    </item>
+  </channel>
+</rss>

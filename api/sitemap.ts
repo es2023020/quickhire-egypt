@@ -1,6 +1,120 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 
+// ─── newsletter issues: generated from src/content/newsletter/issues.json, do not edit here ───
+const NEWSLETTER_ISSUE_DATA: any[] = [
+  {
+    "number": 1,
+    "slug": "issue-01",
+    "publishedAt": "2026-12-13",
+    "title": "The number on the listing is not the number in your bank",
+    "dek": "Gross, net and \"up to\", explained in two minutes. Plus five roles paying what they say they pay.",
+    "subject": "The number on the listing is not the number in your bank",
+    "preheader": "Five roles this week, and two minutes on reading a salary properly.",
+    "opening": [
+      {
+        "type": "p",
+        "text": "This is the first issue, so here is what this is: every Sunday, one short letter with the roles worth your time this week and one thing about this market that nobody explains to you."
+      },
+      {
+        "type": "p",
+        "text": "Today's thing is money. Look at the pay line on any call centre listing in Egypt and you meet three different languages: \"up to 20,000\", \"12,000 plus commission\", \"18,000 gross\". They look like the same kind of number. They are not. One is a ceiling you may never reach, one is a base that grows with your sales, and one is a figure your deductions come out of."
+      },
+      {
+        "type": "p",
+        "text": "Compare them as written and you are picking the loudest number, not the best job. So: five roles below, with the pay copied exactly as the employer gave it. Then two minutes on how to read it."
+      }
+    ],
+    "rolesIntro": "Open on the site this week. The pay line is the employer's own wording. Where they did not say net or gross, we did not guess.",
+    "roles": [
+      {
+        "title": "Customer care representative, Dutch (bilingual)",
+        "employer": "Top BPO Multinational",
+        "location": "Cairo, Maadi",
+        "pay": "EGP 63,394 per month, gross",
+        "note": "The highest pay on the site right now. Dutch speakers are rare in Cairo, and the number says so.",
+        "offerSlug": "customer-care-representative-dutch-bilingual"
+      },
+      {
+        "title": "Customer care representative, German (bilingual)",
+        "employer": "Top BPO Multinational",
+        "location": "Cairo, Maadi",
+        "pay": "EGP 48,500 per month, gross",
+        "note": "German, same city, about 15,000 less than the Dutch role. Languages are priced by how many people have them.",
+        "offerSlug": "customer-care-representative-german-bilingual"
+      },
+      {
+        "title": "Customer care representative, English",
+        "employer": "Global Outsourcing Leader",
+        "location": "Cairo, Maadi",
+        "pay": "EGP 16,000 per month, net",
+        "note": "Net, not gross. Do not compare it with the two above until you have read the next section.",
+        "offerSlug": "customer-care-representative-english-3"
+      },
+      {
+        "title": "Back office representative, English (chat, email and outbound calls)",
+        "employer": "Confidential Company",
+        "location": "Cairo, Heliopolis",
+        "pay": "EGP 15,200 per month, net",
+        "note": "Mostly typing, not talking. If your written English is better than your spoken English, this is the door to walk through.",
+        "offerSlug": "back-office-representative-english-chat-email-and-outbound-calls"
+      },
+      {
+        "title": "Telesales agent, English (US accounts)",
+        "employer": "Confidential Company",
+        "location": "Cairo, Nasr City",
+        "pay": "EGP 12,000 per month, plus commission",
+        "note": "The smallest base here, and the commission is the real job. Ask what the average commission was for the last three months.",
+        "offerSlug": "telesales-agent-english-us-accounts"
+      }
+    ],
+    "useful": {
+      "heading": "Gross, net, and the question that settles it",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Gross (إجمالي) is the number before anything is taken out. Net (صافي) is the number that reaches your bank account. The gap between them is income tax and your share of social insurance. It is not a trick, and it is not small."
+        },
+        {
+          "type": "p",
+          "text": "So a 20,000 gross offer and a 16,000 net offer can be much closer than they look, and sometimes the net one is the better offer. You cannot know until both numbers are in the same language."
+        },
+        {
+          "type": "h3",
+          "text": "Three questions for the first call"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "\"Is that figure gross or net?\" Ask early. A recruiter who cannot answer is telling you something too.",
+            "\"What is the expected net for a full month, with no overtime and no commission?\" That is the number you budget with, not the headline.",
+            "\"Is the shift allowance inside that figure or on top of it?\" Accounts that run nights and weekends often pay an allowance for it. Inside and on top are different offers."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "\"Up to\" is the fourth language. It means the top of a band, and new hires usually start below the top. Ask where in the band you would start, and what moves you up."
+        },
+        {
+          "type": "callout",
+          "text": "One rule to keep: never compare a gross number with a net number. Convert first, then decide. If an employer will not say which one they quoted, treat it as gross."
+        }
+      ]
+    },
+    "closing": [
+      {
+        "type": "p",
+        "text": "Next Sunday: how to spot a fake recruiter in under a minute, and the three requests that should end the conversation."
+      },
+      {
+        "type": "p",
+        "text": "One thing before you go. Apply to one role today rather than five on Thursday. The person listening to your voice note can hear the difference between someone who wants this job and someone who wants any job."
+      }
+    ]
+  }
+];
+// ─── end newsletter issues ───
+
 const STATIC_PAGES = [
   { loc: "/", changefreq: "daily", priority: "1.0" },
   { loc: "/offers", changefreq: "hourly", priority: "0.9" },
@@ -8,7 +122,14 @@ const STATIC_PAGES = [
   { loc: "/prep", changefreq: "monthly", priority: "0.6" },
   { loc: "/referrals", changefreq: "monthly", priority: "0.6" },
   { loc: "/employer", changefreq: "monthly", priority: "0.7" },
+  { loc: "/newsletter", changefreq: "weekly", priority: "0.7" },
 ];
+
+/** Every published issue, from the same file the pages and the email build read. */
+const NEWSLETTER_ISSUES = (NEWSLETTER_ISSUE_DATA as { slug: string; publishedAt: string }[]).map((issue) => ({
+  loc: `/newsletter/${escapeXml(issue.slug)}`,
+  lastmod: issue.publishedAt,
+}));
 
 function escapeXml(str: string): string {
   return String(str ?? "")
@@ -74,6 +195,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   </url>`
     );
 
+    const newsletterEntries = NEWSLETTER_ISSUES.map(
+      (issue) => `  <url>
+    <loc>${origin}${issue.loc}</loc>
+    <lastmod>${issue.lastmod}</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>`
+    );
+
     const offerEntries = offerUrls.map(
       (o) => `  <url>
     <loc>${origin}${o.loc}</loc>
@@ -85,7 +215,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticEntries, ...offerEntries].join("\n")}
+${[...staticEntries, ...newsletterEntries, ...offerEntries].join("\n")}
 </urlset>`;
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");

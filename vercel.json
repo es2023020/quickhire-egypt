@@ -519,6 +519,14 @@
       "destination": "/api/offer-page?path=/prep"
     },
     {
+      "source": "/newsletter",
+      "destination": "/api/offer-page?path=/newsletter"
+    },
+    {
+      "source": "/newsletter/:slug",
+      "destination": "/api/offer-page?issue=:slug"
+    },
+    {
       "source": "/offers/:slug",
       "destination": "/api/offer-page?slug=:slug"
     },
@@ -593,6 +601,15 @@
     },
     {
       "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/newsletter/email/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
