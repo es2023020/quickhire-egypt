@@ -186,6 +186,44 @@ async function baseHtml(origin: string): Promise<string> {
   return res.text();
 }
 
+const STATIC_META: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "Sales & Call Center Jobs in Egypt | QuickHire",
+    description:
+      "Apply once with your CV and a 60-second voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
+  },
+  "/offers": {
+    title: "Live Sales & Call Center Jobs in Egypt | QuickHire",
+    description:
+      "Browse verified sales, call center and support openings in Cairo, Giza and remote. Apply in minutes with your CV and a voice note.",
+  },
+  "/how-it-works": {
+    title: "How QuickHire Works: Apply Once, Get Hired",
+    description:
+      "One application, your CV and a voice note. Here is exactly what happens after you apply, and how the hiring team reaches you.",
+  },
+  "/employer": {
+    title: "Hire Sales & Call Center Staff in Egypt | QuickHire",
+    description:
+      "Post a role free, hear every candidate's voice note, and pay a fixed fee only when you hire. Scoped pipeline and simple billing.",
+  },
+  "/privacy": {
+    title: "Privacy Policy & Terms | QuickHire Egypt",
+    description:
+      "What QuickHire collects, how your CV and voice recording are stored, who can see them, and how to ask for deletion.",
+  },
+  "/referrals": {
+    title: "Referral Program: Earn Cash for Referrals | QuickHire",
+    description:
+      "Share a role, and earn a cash bounty when your friend is hired. How the program works and how you get paid.",
+  },
+  "/prep": {
+    title: "Free Interview Prep for Sales & Support Jobs | QuickHire",
+    description:
+      "Practice scripts, English fluency drills and interview scenarios for Egyptian sales and call centre roles.",
+  },
+};
+
 function notFoundPage(origin: string, slug: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -207,9 +245,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
 
+  const requestedPath = String((req.query?.path as string) || "").trim();
+
   if (!slug) {
-    res.status(404).setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(notFoundPage(origin, "this listing"));
+    const meta = STATIC_META[requestedPath || "/"];
+    if (!meta) {
+      res.status(404).setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(notFoundPage(origin, "this page"));
+      return;
+    }
+    const canonical = `${origin}${requestedPath === "/" ? "/" : requestedPath}`;
+    const image = `${origin}/og-image.png`;
+    const staticHead = `    <title>${escapeHtml(meta.title)}</title>
+    <meta name="description" content="${escapeHtml(meta.description)}" />
+    <link rel="canonical" href="${escapeHtml(canonical)}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QuickHire Egypt" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="${escapeHtml(canonical)}" />
+    <meta property="og:title" content="${escapeHtml(meta.title)}" />
+    <meta property="og:description" content="${escapeHtml(meta.description)}" />
+    <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(meta.title)}" />
+    <meta name="twitter:description" content="${escapeHtml(meta.description)}" />
+    <meta name="twitter:image" content="${escapeHtml(image)}" />`;
+    try {
+      const html = await baseHtml(origin);
+      res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(replaceMeta(html, staticHead));
+    } catch (err) {
+      console.error("[offer-page] static base html failed:", err);
+      res.status(500).send("Temporarily unavailable.");
+    }
     return;
   }
 

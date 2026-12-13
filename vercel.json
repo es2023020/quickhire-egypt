@@ -483,6 +483,34 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/offer-page?path=/"
+    },
+    {
+      "source": "/offers",
+      "destination": "/api/offer-page?path=/offers"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/api/offer-page?path=/how-it-works"
+    },
+    {
+      "source": "/employer",
+      "destination": "/api/offer-page?path=/employer"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/offer-page?path=/privacy"
+    },
+    {
+      "source": "/referrals",
+      "destination": "/api/offer-page?path=/referrals"
+    },
+    {
+      "source": "/prep",
+      "destination": "/api/offer-page?path=/prep"
+    },
+    {
       "source": "/offers/:slug",
       "destination": "/api/offer-page?slug=:slug"
     },
