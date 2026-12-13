@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { APPLY_RULES, clientIp, enforceRateLimits, sendRateLimited } from "./_ratelimit";
 import crypto from "node:crypto";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -945,6 +946,16 @@ export default async function handler(req: any, res: any) {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
+
+    // 0. Flood guard, before any work is done or any row is written. Counted per
+    // connection and per phone number: one connection is a family or an office,
+    // one phone number is one person.
+    const callerIp = clientIp(req);
+    const limit = await enforceRateLimits(supabase, APPLY_RULES(callerIp, cleanPhone));
+    if (!limit.ok) {
+      console.warn("[QuickHire Apply] rate limited", { ip: callerIp, retryAfter: limit.retryAfter });
+      return sendRateLimited(res, limit);
+    }
 
     // 1. Duplicate Application Check on specific offer
     const { data: existingApps, error: checkError } = await supabase

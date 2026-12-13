@@ -209,6 +209,7 @@ function ApplyPage() {
   const [voiceBlobs, setVoiceBlobs] = useState<Record<string, Blob | null>>({});
   const [voiceMetas, setVoiceMetas] = useState<Record<string, VoiceNoteMeta>>({});
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [rateLimitError, setRateLimitError] = useState<string | null>(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [voiceAiConsent, setVoiceAiConsent] = useState(false);
 
@@ -406,6 +407,11 @@ function ApplyPage() {
       if (msg.includes("already applied") || msg.includes("already submitted") || msg.includes("one application")) {
         setDuplicateError(msg);
         toast.error("You have already applied for this position.");
+      } else if (msg.includes("Too many")) {
+        // A limited applicant keeps everything they typed; the panel stays until
+        // they succeed, so the retry instruction does not vanish with the toast.
+        setRateLimitError(msg);
+        toast.error(msg);
       } else {
         toast.error(msg);
       }
@@ -736,6 +742,20 @@ function ApplyPage() {
             className="w-full rounded-xl border border-white/10 bg-surface-1 px-4 py-3 text-sm text-white uppercase tracking-wider font-mono outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
           />
         </section>
+
+        {/* Rate limited: say it plainly and keep the form intact */}
+        {rateLimitError && (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex items-start gap-3">
+            <AlertTriangle className="size-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-amber-300 text-sm">Please wait a moment</div>
+              <p className="text-xs text-amber-200/80 mt-1 leading-relaxed">{rateLimitError}</p>
+              <p className="text-xs text-amber-200/60 mt-2 leading-relaxed">
+                Everything you entered is still here. Come back in a little while and press submit again - it will go through.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Duplicate Application Error */}
         {duplicateError && (

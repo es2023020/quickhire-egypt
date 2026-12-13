@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { UPLOAD_MESSAGE, UPLOAD_RULES, clientIp, enforceRateLimits, sendRateLimited } from "./_ratelimit";
 
 export const config = {
   runtime: "nodejs",
@@ -52,6 +53,18 @@ export default async function handler(req: any, res: any) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
     const { bucket, fileName, fileData, candidateId, contentType } = body || {};
+
+    // Flood guard before the bytes are decoded or stored. Uploads are the most
+    // expensive public call in the product, so the per-connection budget is the
+    // first thing an automated flood would have to spend.
+    {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+      const limit = await enforceRateLimits(supabase, UPLOAD_RULES(clientIp(req)), UPLOAD_MESSAGE);
+      if (!limit.ok) {
+        console.warn("[QuickHire Storage] rate limited", { ip: clientIp(req), retryAfter: limit.retryAfter });
+        return sendRateLimited(res, limit);
+      }
+    }
 
     if (!bucket || !["resumes", "voice-notes"].includes(bucket)) {
       return res.status(400).json({ error: "Invalid bucket. Must be 'resumes' or 'voice-notes'." });

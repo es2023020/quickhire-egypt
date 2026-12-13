@@ -71,6 +71,12 @@ export async function uploadCandidateAsset({
       }
     } else {
       console.warn(`[QuickHire Storage] /api/upload returned ${result.status}:`, result.text?.slice(0, 300));
+      // A refused upload has to say why. Without this the applicant only saw the
+      // generic "could not upload" line and had no idea it was a wait, not a fault.
+      const serverMessage = typeof result.json?.error === "string" ? result.json.error : "";
+      if (serverMessage && (result.status === 429 || result.status === 413)) {
+        throw new Error(serverMessage);
+      }
     }
   } catch (err) {
     console.warn("[QuickHire Storage] Upload error:", err);

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "check:phone": "node scripts/check-phone-parity.mjs"
+    "check:phone": "node scripts/check-phone-parity.mjs",
+    "test:ratelimit": "npx --no-install esbuild api/_ratelimit.ts --format=esm --outfile=.tmp/ratelimit.mjs --platform=node --log-level=error && node scripts/test-ratelimit.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
