@@ -1003,6 +1003,19 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ ok: true, employer: updated, message: "Company profile updated." });
       }
 
+      // Admin: try the newsletter write path and report the raw reason, so a
+      // provider or schema problem is visible instead of a generic message.
+      if (body.action === "newsletter_diagnose") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Admins only." });
+        const address = String(body.email || "diagnose@example.com").trim().toLowerCase();
+        const ensured = await newsletterEnsurePending(supabase, address, "diagnose");
+        return res.status(200).json({
+          ok: ensured.ok,
+          token: ensured.token ?? null,
+          error: ensured.error ?? null,
+        });
+      }
+
       // Admin: the subscriber list, for sending an issue and for proving the
       // opt-in actually wrote what the page said it did.
       if (body.action === "newsletter_stats") {
