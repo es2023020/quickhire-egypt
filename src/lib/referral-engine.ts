@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site";
 // QuickHire Viral Referral & Ambassador Engine for Foreign Languages and BPO Mass Hiring
 
 export interface LanguageBounty {
@@ -113,7 +114,7 @@ export function generateCandidateReferralCode(
 }
 
 export function buildCandidateShareUrl(code: string, offerSlug?: string): string {
-  const base = typeof window !== "undefined" ? window.location.origin : "https://quickhire-egypt.vercel.app";
+  const base = SITE_ORIGIN;
   if (offerSlug) {
     return `${base}/offers/${offerSlug}/apply?ref=${encodeURIComponent(code)}`;
   }
@@ -176,7 +177,7 @@ export function buildAdminReferralRequestWhatsApp({
 
 كودك الخاص للترشيح: *${code}*
 خليهم يدخلوا يسجلوا من الرابط ده ويكتبوا كودك:
-https://quickhire-egypt.vercel.app/offers?ref=${encodeURIComponent(code)}
+${buildCandidateShareUrl(code)}
 
 المكافأة بتتحولك على فودافون كاش أو إنستاباي فور تعيينهم! 🎉`;
 
