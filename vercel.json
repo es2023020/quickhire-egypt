@@ -523,6 +523,14 @@
       "destination": "/api/offer-page?path=/newsletter"
     },
     {
+      "source": "/newsletter/confirm",
+      "destination": "/api/offer-page?newsletter=confirm"
+    },
+    {
+      "source": "/newsletter/unsubscribe",
+      "destination": "/api/offer-page?newsletter=unsubscribe"
+    },
+    {
       "source": "/newsletter/:slug",
       "destination": "/api/offer-page?issue=:slug"
     },

@@ -211,6 +211,7 @@ function ApplyPage() {
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const [rateLimitError, setRateLimitError] = useState<string | null>(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [voiceAiConsent, setVoiceAiConsent] = useState(false);
 
   // Questions
@@ -389,6 +390,7 @@ function ApplyPage() {
           voice_notes: voiceNotes,
           ...(AI_SCREENING_ENABLED && voiceAiConsent ? { voice_ai_consent: "ember-vertex-audio-v1" as const } : {}),
           referred_by: referralInput.trim() || null,
+          newsletter_opt_in: newsletterOptIn,
         },
       });
       if (referral_code) setGeneratedRefCode(referral_code);
@@ -781,6 +783,20 @@ function ApplyPage() {
             </div>
           </div>
         )}
+
+        {/* Newsletter opt-in: unticked, and staying unticked is a fine answer */}
+        <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5 cursor-pointer hover:border-white/20 transition-colors">
+          <input
+            type="checkbox"
+            checked={newsletterOptIn}
+            onChange={(e) => setNewsletterOptIn(e.target.checked)}
+            className="mt-0.5 size-4 rounded border-white/20 accent-primary cursor-pointer shrink-0"
+          />
+          <span className="text-xs leading-relaxed text-zinc-300">
+            Send me the QuickHire letter on Sundays: the roles that are open and the pay as the employer wrote it.
+            <span className="text-zinc-500"> Optional. We email you once to confirm, and every letter has a working unsubscribe.</span>
+          </span>
+        </label>
 
         {/* Privacy Consent */}
         <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5 cursor-pointer hover:border-white/20 transition-colors">

@@ -268,6 +268,7 @@ export async function submitApplication({ data }: {
     }>;
     transcripts?: Record<string, string>;
     referred_by?: string | null;
+    newsletter_opt_in?: boolean;
   };
 }): Promise<{ id: string; referral_code: string }> {
   let res: Response;

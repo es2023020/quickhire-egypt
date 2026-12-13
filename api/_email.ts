@@ -10,6 +10,24 @@
 //   EMAIL_REPLY_TO   - defaults to quickhireg@gmail.com, the inbox a person reads
 //   SITE_ORIGIN      - absolute links in the mail
 
+// HMAC without a top-level import: this block is copied into files that already
+// import node:crypto under other names, and a second import of the same binding
+// would collide.
+function emailHmac(key: string, data: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
+  return nodeCrypto.createHmac("sha256", key).update(data).digest("hex");
+}
+
+function emailSafeEqual(a: string, b: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  if (left.length !== right.length) return false;
+  return nodeCrypto.timingSafeEqual(left, right);
+}
+
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const EMAIL_TIMEOUT_MS = 8000;
 const DEFAULT_FROM = "QuickHire <onboarding@resend.dev>";
@@ -277,4 +295,103 @@ function offerExtendedEmail(input: {
     ],
   });
   return { subject: `Offer: ${input.roleTitle} at ${input.company}`, html, text };
+}
+
+// ── Newsletter list ──────────────────────────────────────────────────────────
+// The list lives in Resend, not in a table: it handles bounces and complaints,
+// which is the whole reason a list should not be hand-rolled. Nobody is added
+// until they click the link in their own inbox, and the link is signed so no
+// storage is needed for the pending state.
+
+function newsletterSecret(): string {
+  return process.env.RESEND_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+}
+
+function newsletterToken(email: string, action: "confirm" | "unsubscribe"): string {
+  const secret = newsletterSecret();
+  if (!secret) return "";
+  const payload = `${action}:${email.trim().toLowerCase()}`;
+  const sig = emailHmac(secret, `quickhire:newsletter:v1:${payload}`).slice(0, 32);
+  return `${Buffer.from(email.trim().toLowerCase()).toString("base64url")}.${sig}`;
+}
+
+function newsletterEmailFromToken(token: string, action: "confirm" | "unsubscribe"): string | null {
+  const secret = newsletterSecret();
+  if (!secret || !token || !token.includes(".")) return null;
+  const [encoded, sig] = token.split(".");
+  let email = "";
+  try {
+    email = Buffer.from(encoded, "base64url").toString("utf8").trim().toLowerCase();
+  } catch {
+    return null;
+  }
+  if (!email || !sig) return null;
+  const expected = emailHmac(secret, `quickhire:newsletter:v1:${action}:${email}`).slice(0, 32);
+  return emailSafeEqual(expected, sig) ? email : null;
+}
+
+function newsletterLinks(origin: string, email: string) {
+  const confirm = newsletterToken(email, "confirm");
+  const unsubscribe = newsletterToken(email, "unsubscribe");
+  return {
+    confirmUrl: `${origin}/newsletter/confirm?t=${encodeURIComponent(confirm)}`,
+    unsubscribeUrl: `${origin}/newsletter/unsubscribe?t=${encodeURIComponent(unsubscribe)}`,
+  };
+}
+
+function newsletterConfirmEmail(input: { email: string; origin: string }): { subject: string; html: string; text: string } {
+  const { confirmUrl, unsubscribeUrl } = newsletterLinks(input.origin, input.email);
+  const { html, text } = renderEmail({
+    preheader: "One click and you are on the list.",
+    heading: "One click and you are on the list",
+    blocks: [
+      { text: "You asked for the QuickHire letter: one short email a week with the roles worth your time in Egypt, and the pay exactly as the employer wrote it." },
+      { button: { label: "Add me to the list", href: confirmUrl } },
+      { text: "If you did not ask for this, ignore it. Nothing happens until you press that button, and we will not write to you again." },
+      { text: `Unsubscribe at any time: ${unsubscribeUrl}` },
+    ],
+  });
+  return { subject: "Confirm: the QuickHire letter", html, text };
+}
+
+function newsletterWelcomeEmail(input: { email: string; origin: string }): { subject: string; html: string; text: string } {
+  const { unsubscribeUrl } = newsletterLinks(input.origin, input.email);
+  const { html, text } = renderEmail({
+    preheader: "You are on the list.",
+    heading: "You are on the list",
+    blocks: [
+      { text: "The letter goes out on Sundays. One email, the roles that are actually open, and the pay as the employer gave it." },
+      { button: { label: "Read the latest issue", href: `${input.origin}/newsletter` } },
+      { text: `Unsubscribe whenever you like: ${unsubscribeUrl}` },
+    ],
+  });
+  return { subject: "You are on the QuickHire letter list", html, text };
+}
+
+// Resend Contacts. One audience holds the whole list.
+async function resendContact(action: "add" | "remove", email: string): Promise<{ ok: boolean; error?: string }> {
+  const apiKey = (process.env.RESEND_API_KEY || "").trim();
+  const audienceId = (process.env.RESEND_AUDIENCE_ID || "").trim();
+  if (!apiKey) return { ok: false, error: "Email is not configured." };
+  if (!audienceId) {
+    console.warn("[QuickHire Newsletter] RESEND_AUDIENCE_ID is not set; contact not changed.");
+    return { ok: false, error: "The list is not set up yet." };
+  }
+  try {
+    const res = await fetch(`https://api.resend.com/audiences/${audienceId}/contacts${action === "remove" ? `/${encodeURIComponent(email)}` : ""}`, {
+      method: action === "add" ? "POST" : "DELETE",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: action === "add" ? JSON.stringify({ email, unsubscribed: false }) : undefined,
+      signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      // Already on the list is a success from the person's point of view.
+      if (res.status === 409 || /already exists/i.test(body?.message || "")) return { ok: true };
+      return { ok: false, error: body?.message || `Provider returned ${res.status}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
 }

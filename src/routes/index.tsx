@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NewsletterSignup } from "@/components/newsletter-signup";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import {
   ArrowRight, CheckCircle2, Mic, FileCheck, Users2, Sparkles,
@@ -219,6 +220,10 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <div className="mx-auto w-full max-w-7xl px-6 pt-6 md:px-8">
+        <NewsletterSignup variant="inline" />
+      </div>
 
       {/* ── ROLE CATEGORIES (Spacious Grid + Layered Depth) ── */}
       <section className="mx-auto max-w-7xl px-6 py-24 md:py-32 md:px-8">
@@ -454,6 +459,7 @@ function Home() {
           </div>
         </div>
       </section>
-    </div>
+      <NewsletterSignup variant="floating" />
+      </div>
   );
 }
