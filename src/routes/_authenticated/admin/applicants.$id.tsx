@@ -69,6 +69,7 @@ const STATUS_CFG = {
   shortlisted: { label: "Shortlisted", cls: "bg-amber-950/60 text-amber-300 border-amber-500/40", dot: "bg-amber-400" },
   hired: { label: "Hired", cls: "bg-primary/20 text-primary border-primary/40", dot: "bg-primary" },
   rejected: { label: "Rejected", cls: "bg-rose-950/60 text-rose-300 border-rose-500/40", dot: "bg-rose-400" },
+  withdrawn: { label: "Withdrawn", cls: "bg-zinc-800/80 text-zinc-400 border-zinc-700", dot: "bg-zinc-500" },
 } as const;
 
 export const PIPELINE_STAGES = [
@@ -594,7 +595,21 @@ function ApplicantDetail() {
   const role = app.offer?.title ?? "—";
   const company = app.offer?.company ?? "—";
   const hrPhone = (app.offer as { hr_phone?: string | null } | null)?.hr_phone ?? null;
-  const statusCfg = STATUS_CFG[app.status as keyof typeof STATUS_CFG] ?? STATUS_CFG.new;
+  // status and pipeline_stage are separate columns and drift apart. The stage
+  // pill above already comes from pipeline_stage, so this badge follows the same
+  // source instead of contradicting it on the same screen.
+  const badgeStageKey = (app.pipeline_stage ?? "applied") as string;
+  const derivedStatusKey: keyof typeof STATUS_CFG =
+    app.status === "rejected" || badgeStageKey === "rejected"
+      ? "rejected"
+      : app.status === "withdrawn" || badgeStageKey === "withdrawn"
+      ? "withdrawn"
+      : badgeStageKey === "accepted" || badgeStageKey === "offer_extended"
+      ? "hired"
+      : badgeStageKey === "applied"
+      ? "new"
+      : "shortlisted";
+  const statusCfg = STATUS_CFG[derivedStatusKey];
   const liveEng = scoreEdits?.english ?? app.english_score ?? 0;
   const liveComm = scoreEdits?.comm ?? app.comm_score ?? 0;
   const liveExp = scoreEdits?.exp ?? app.exp_score ?? 0;

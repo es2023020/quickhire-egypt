@@ -274,6 +274,12 @@ function TrackApplicationPage() {
                     : app.pipeline_stage || "applied";
                 const isClosed = currentStageKey === "rejected" || currentStageKey === "withdrawn";
                 const stageMeta = STAGE_FRIENDLY_LABELS[currentStageKey] || STAGE_FRIENDLY_LABELS.applied;
+                // "Interview Scheduled" is set by hand; the wave logistics are a separate step.
+                // Do not promise a reserved slot until a date actually exists.
+                const stageDescription =
+                  currentStageKey === "interview_scheduled" && !hasInterview
+                    ? "You have moved to the interview stage. The team is confirming your date, assessment center and shuttle point. They will appear here and on WhatsApp as soon as they are set."
+                    : stageMeta.description;
                 const activeMilestoneIndex = getMilestoneIndex(app.pipeline_stage, hasInterview, app.status);
 
                 return (
@@ -380,7 +386,7 @@ function TrackApplicationPage() {
                           Stage Update
                         </div>
                         <p className="text-sm leading-relaxed text-[#E4E4E7]/90 font-normal">
-                          {stageMeta.description}
+                          {stageDescription}
                         </p>
                       </div>
 
@@ -456,7 +462,7 @@ function TrackApplicationPage() {
                       </div>
                       )}
 
-                      {app.gate_pass_code && (
+                      {hasInterview && app.gate_pass_code && (
                         <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary">
                           <ShieldCheck className="size-4" /> Gate Pass: {app.gate_pass_code}
                         </div>

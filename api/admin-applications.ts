@@ -1,0 +1,194 @@
+import { createClient } from "@supabase/supabase-js";
+
+export const config = {
+  runtime: "nodejs",
+};
+
+const SUPABASE_URL =
+  process.env.VITE_SUPABASE_URL ||
+  process.env.SUPABASE_URL ||
+  "https://nwkztzuwmrceixlnkuui.supabase.co";
+
+const SUPABASE_SERVICE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SECRET_KEY ||
+  "";
+
+const RESUME_BUCKET = "resumes";
+const VOICE_BUCKET = "voice-notes";
+const RESUME_PUBLIC_MARK = `/storage/v1/object/public/${RESUME_BUCKET}/`;
+const VOICE_PATH_PREFIX = "voice-notes:";
+
+// cv_path holds a public URL for uploads made through /api/upload, and a bare
+// path for older rows. Turn either into the object key the bucket uses.
+function resumeObjectKey(cvPath: unknown): string {
+  const raw = typeof cvPath === "string" ? cvPath.trim() : "";
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) {
+    const at = raw.indexOf(RESUME_PUBLIC_MARK);
+    if (at === -1) return "";
+    const tail = raw.slice(at + RESUME_PUBLIC_MARK.length).split("?")[0].split("#")[0];
+    try {
+      return decodeURIComponent(tail);
+    } catch {
+      return tail;
+    }
+  }
+  return raw;
+}
+
+// voice_notes[].path is stored as "voice-notes:<key>".
+function voiceObjectKey(path: unknown): string {
+  const raw = typeof path === "string" ? path.trim() : "";
+  if (!raw) return "";
+  const key = raw.startsWith(VOICE_PATH_PREFIX) ? raw.slice(VOICE_PATH_PREFIX.length) : raw;
+  if (!key || /^https?:\/\//i.test(key)) return "";
+  if (key.split("/").some((part) => !part || part === "." || part === "..")) return "";
+  return key;
+}
+
+type AssetRow = { id: string; cv_path?: string | null; voice_notes?: unknown };
+
+function collectKeys(rows: AssetRow[]) {
+  const resumeKeys = new Set<string>();
+  const voiceKeys = new Set<string>();
+  for (const row of rows) {
+    const resume = resumeObjectKey(row.cv_path);
+    if (resume) resumeKeys.add(resume);
+    const notes = Array.isArray(row.voice_notes) ? row.voice_notes : [];
+    for (const note of notes) {
+      const path = note && typeof note === "object" ? (note as { path?: unknown }).path : undefined;
+      const key = voiceObjectKey(path);
+      if (key) voiceKeys.add(key);
+    }
+  }
+  return { resumeKeys: [...resumeKeys], voiceKeys: [...voiceKeys] };
+}
+
+export default async function handler(req: any, res: any) {
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization"
+  );
+
+  if (req.method === "OPTIONS") {
+    res.status(200).end();
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Method not allowed." });
+    return;
+  }
+
+  res.setHeader("Cache-Control", "private, no-store");
+
+  if (!SUPABASE_SERVICE_KEY) {
+    res.status(500).json({ error: "Server storage credentials are not configured." });
+    return;
+  }
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+    auth: { persistSession: false },
+  });
+
+  const authHeader = req.headers?.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) {
+    res.status(401).json({ error: "Sign in as a QuickHire admin to delete candidate records." });
+    return;
+  }
+
+  const { data: userRes, error: userErr } = await supabase.auth.getUser(token);
+  if (userErr || !userRes?.user) {
+    res.status(401).json({ error: "Sign in as a QuickHire admin to delete candidate records." });
+    return;
+  }
+  const user = userRes.user;
+  const { data: roleRow } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .eq("role", "admin")
+    .maybeSingle();
+  const isAdmin = Boolean(roleRow) || user.app_metadata?.role === "admin";
+  if (!isAdmin) {
+    res.status(403).json({ error: "Only a QuickHire admin can delete candidate records." });
+    return;
+  }
+
+  let body: any = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      res.status(400).json({ error: "Invalid request body." });
+      return;
+    }
+  }
+
+  if (body?.action !== "delete_applications") {
+    res.status(400).json({ error: "Unknown action." });
+    return;
+  }
+
+  const ids: string[] = Array.isArray(body.ids)
+    ? [...new Set(body.ids.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0))]
+    : [];
+  if (!ids.length) {
+    res.status(400).json({ error: "No applications selected." });
+    return;
+  }
+  if (ids.length > 200) {
+    res.status(400).json({ error: "Delete at most 200 applications at a time." });
+    return;
+  }
+
+  try {
+    const { data: rows, error: readErr } = await supabase
+      .from("applications")
+      .select("id, cv_path, voice_notes")
+      .in("id", ids);
+    if (readErr) throw readErr;
+
+    const { resumeKeys, voiceKeys } = collectKeys((rows ?? []) as AssetRow[]);
+
+    // Objects first: if a bucket call fails the row stays, so "Delete
+    // Permanently" never leaves an unreferenced CV or voice note behind.
+    let resumesRemoved = 0;
+    if (resumeKeys.length) {
+      const { data: removedResumes, error: resumeErr } = await supabase.storage
+        .from(RESUME_BUCKET)
+        .remove(resumeKeys);
+      if (resumeErr) throw new Error(`CV cleanup failed: ${resumeErr.message}`);
+      resumesRemoved = removedResumes?.length ?? 0;
+    }
+
+    let voiceRemoved = 0;
+    if (voiceKeys.length) {
+      const { data: removedVoice, error: voiceErr } = await supabase.storage
+        .from(VOICE_BUCKET)
+        .remove(voiceKeys);
+      if (voiceErr) throw new Error(`Voice note cleanup failed: ${voiceErr.message}`);
+      voiceRemoved = removedVoice?.length ?? 0;
+    }
+
+    const { error: deleteErr, count } = await supabase
+      .from("applications")
+      .delete()
+      .in("id", ids);
+    if (deleteErr) throw deleteErr;
+
+    res.status(200).json({
+      ok: true,
+      count: count ?? ids.length,
+      assets: { resumes: resumesRemoved, voiceNotes: voiceRemoved },
+    });
+  } catch (err: any) {
+    console.error("[QuickHire] admin application delete failed:", err?.message || err);
+    res.status(500).json({ error: err?.message || "Could not delete the application." });
+  }
+}

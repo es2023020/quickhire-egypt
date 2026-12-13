@@ -234,6 +234,11 @@ function OffersPage() {
       list = list.filter(o => `${o.title} ${o.company} ${o.summary}`.toLowerCase().includes(s));
     }
 
+    // Matcher results should only offer roles a candidate can apply to.
+    if (matchScores) {
+      list = list.filter((o) => o.status !== "paused");
+    }
+
     // Sort: if match matcher scores is active, sort by percentage match desc. Otherwise by featured first
     if (matchScores) {
       list.sort((a, b) => (matchScores[b.id] ?? 0) - (matchScores[a.id] ?? 0));

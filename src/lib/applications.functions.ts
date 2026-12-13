@@ -546,13 +546,43 @@ export async function adminRerouteApplicant({ data }: {
 
 // ─── Admin: delete application ────────────────────────────────────────────────
 
-export async function adminDeleteApplication({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {
-  const { error } = await supabase.from("applications").delete().eq("id", data.id);
-  if (error) {
-    console.warn("[QuickHire] adminDeleteApplication error:", error.message);
-    return { ok: false };
+// Deleting the row alone leaves the CV and the voice note in storage, where the
+// CV is still reachable by its public URL. The server route removes both objects
+// first, then the row, using the service role.
+async function deleteApplicationsWithAssets(ids: string[]): Promise<{ ok: boolean; count: number }> {
+  if (!ids.length) return { ok: true, count: 0 };
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) {
+    console.warn("[QuickHire] deleteApplicationsWithAssets: no admin session");
+    return { ok: false, count: 0 };
   }
-  return { ok: true };
+
+  try {
+    const res = await fetch("/api/admin-applications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ action: "delete_applications", ids }),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) {
+      console.warn("[QuickHire] deleteApplicationsWithAssets error:", json?.error || res.status);
+      return { ok: false, count: 0 };
+    }
+    return { ok: true, count: json.count ?? ids.length };
+  } catch (err) {
+    console.warn("[QuickHire] deleteApplicationsWithAssets failed:", err instanceof Error ? err.message : err);
+    return { ok: false, count: 0 };
+  }
+}
+
+export async function adminDeleteApplication({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {
+  const { ok } = await deleteApplicationsWithAssets([data.id]);
+  return { ok };
 }
 
 // ─── Admin: signed URL (stub — no Supabase Storage configured) ───────────────
@@ -653,16 +683,8 @@ export async function adminBulkDeleteApplications({ data }: {
 }): Promise<{ count: number }> {
   if (!data.ids.length) return { count: 0 };
 
-  const { error, count } = await supabase
-    .from("applications")
-    .delete()
-    .in("id", data.ids);
-
-  if (error) {
-    console.warn("[QuickHire] adminBulkDeleteApplications error:", error.message);
-    return { count: 0 };
-  }
-  return { count: count ?? data.ids.length };
+  const { ok, count } = await deleteApplicationsWithAssets(data.ids);
+  return { count: ok ? count : 0 };
 }
 
 // ─── Tracking ─────────────────────────────────────────────────────────────────
