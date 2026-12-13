@@ -28,6 +28,7 @@ import { Route as OffersSlugApplyRouteImport } from './routes/offers/$slug/apply
 import { Route as AuthenticatedAdminPipelineRouteImport } from './routes/_authenticated/admin/pipeline'
 import { Route as AuthenticatedAdminOffersRouteImport } from './routes/_authenticated/admin/offers'
 import { Route as AuthenticatedAdminInterviewsRouteImport } from './routes/_authenticated/admin/interviews'
+import { Route as AuthenticatedAdminEmployersRouteImport } from './routes/_authenticated/admin/employers'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin/billing'
 import { Route as AuthenticatedAdminApplicantsRouteImport } from './routes/_authenticated/admin/applicants'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin/analytics'
@@ -131,6 +132,12 @@ const AuthenticatedAdminInterviewsRoute =
     path: '/interviews',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEmployersRoute =
+  AuthenticatedAdminEmployersRouteImport.update({
+    id: '/employers',
+    path: '/employers',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminBillingRoute =
   AuthenticatedAdminBillingRouteImport.update({
     id: '/billing',
@@ -178,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/applicants': typeof AuthenticatedAdminApplicantsRouteWithChildren
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/admin/employers': typeof AuthenticatedAdminEmployersRoute
   '/admin/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
@@ -201,6 +209,7 @@ export interface FileRoutesByTo {
   '/offers': typeof OffersIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/admin/employers': typeof AuthenticatedAdminEmployersRoute
   '/admin/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
@@ -228,6 +237,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/applicants': typeof AuthenticatedAdminApplicantsRouteWithChildren
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
+  '/_authenticated/admin/employers': typeof AuthenticatedAdminEmployersRoute
   '/_authenticated/admin/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/_authenticated/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/_authenticated/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/applicants'
     | '/admin/billing'
+    | '/admin/employers'
     | '/admin/interviews'
     | '/admin/offers'
     | '/admin/pipeline'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/offers'
     | '/admin/analytics'
     | '/admin/billing'
+    | '/admin/employers'
     | '/admin/interviews'
     | '/admin/offers'
     | '/admin/pipeline'
@@ -304,6 +316,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/applicants'
     | '/_authenticated/admin/billing'
+    | '/_authenticated/admin/employers'
     | '/_authenticated/admin/interviews'
     | '/_authenticated/admin/offers'
     | '/_authenticated/admin/pipeline'
@@ -466,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInterviewsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/employers': {
+      id: '/_authenticated/admin/employers'
+      path: '/employers'
+      fullPath: '/admin/employers'
+      preLoaderRoute: typeof AuthenticatedAdminEmployersRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/billing': {
       id: '/_authenticated/admin/billing'
       path: '/billing'
@@ -525,6 +545,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminApplicantsRoute: typeof AuthenticatedAdminApplicantsRouteWithChildren
   AuthenticatedAdminBillingRoute: typeof AuthenticatedAdminBillingRoute
+  AuthenticatedAdminEmployersRoute: typeof AuthenticatedAdminEmployersRoute
   AuthenticatedAdminInterviewsRoute: typeof AuthenticatedAdminInterviewsRoute
   AuthenticatedAdminOffersRoute: typeof AuthenticatedAdminOffersRoute
   AuthenticatedAdminPipelineRoute: typeof AuthenticatedAdminPipelineRoute
@@ -537,6 +558,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminApplicantsRoute:
       AuthenticatedAdminApplicantsRouteWithChildren,
     AuthenticatedAdminBillingRoute: AuthenticatedAdminBillingRoute,
+    AuthenticatedAdminEmployersRoute: AuthenticatedAdminEmployersRoute,
     AuthenticatedAdminInterviewsRoute: AuthenticatedAdminInterviewsRoute,
     AuthenticatedAdminOffersRoute: AuthenticatedAdminOffersRoute,
     AuthenticatedAdminPipelineRoute: AuthenticatedAdminPipelineRoute,

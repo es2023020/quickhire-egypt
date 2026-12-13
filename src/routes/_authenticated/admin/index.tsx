@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Briefcase, Users, ArrowRight, Loader2,
   TrendingUp, Clock, CheckCircle2, Zap, Star,
-  Activity, Calendar, BarChart3, Target,
+  Activity, Calendar, BarChart3, Target, Building2,
 } from "lucide-react";
 import { adminListOffers } from "@/lib/offers.functions";
 import { adminListApplications, adminStats } from "@/lib/applications.functions";
@@ -201,6 +201,7 @@ function AdminDashboard() {
                 { to: "/admin/pipeline", icon: Zap, label: "Pipeline" },
                 { to: "/admin/interviews", icon: Calendar, label: "Interviews" },
                 { to: "/admin/analytics", icon: BarChart3, label: "Analytics" },
+                { to: "/admin/employers", icon: Building2, label: "Employers" },
               ].map(({ to, icon: Icon, label }) => (
                 <Link
                   key={to}

@@ -434,6 +434,59 @@ export default async function handler(req: any, res: any) {
       }
 
       // Action 5: Open or close one of the employer's own roles
+      // Admin: create an employer account + company in one step
+      if (body.action === "create_employer") {
+        if (!actor.isAdmin) {
+          return res.status(403).json({ error: "Only a QuickHire admin can create employer accounts." });
+        }
+        const companyName = String(body.company_name || "").trim();
+        const email = String(body.email || "").trim().toLowerCase();
+        const contactName = String(body.contact_name || "").trim();
+        const password = String(body.password || "").trim();
+        if (!companyName || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          return res.status(400).json({ error: "Company name and a valid work email are required." });
+        }
+        if (password.length < 10) {
+          return res.status(400).json({ error: "Set a temporary password of at least 10 characters." });
+        }
+
+        const { data: created, error: authErr } = await supabase.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { company_name: companyName, contact_name: contactName || null },
+        });
+        if (authErr || !created?.user) {
+          const duplicate = /already|exists|registered/i.test(authErr?.message || "");
+          return res.status(duplicate ? 409 : 500).json({
+            error: duplicate ? "An account with that email already exists." : authErr?.message || "Could not create the account.",
+          });
+        }
+
+        const { data: employerRow, error: rowErr } = await supabase
+          .from("employers")
+          .insert({
+            auth_user_id: created.user.id,
+            company_name: companyName,
+            contact_name: contactName || null,
+            email,
+          })
+          .select()
+          .maybeSingle();
+
+        if (rowErr) {
+          await supabase.auth.admin.deleteUser(created.user.id).catch(() => undefined);
+          return res.status(500).json({ error: rowErr.message });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          employer: employerRow,
+          email,
+          message: `Employer account created for ${companyName}.`,
+        });
+      }
+
       if (action === "set_offer_status") {
         const offerId = body.offer_id as string;
         const nextStatus = body.status as string;
