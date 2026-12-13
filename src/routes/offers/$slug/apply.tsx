@@ -177,6 +177,16 @@ function ApplyPage() {
   const [iosInApp] = useState(() => detectIosInAppBrowser());
   const [submitting, setSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState("");
+
+  // Warm the upload function while the candidate fills the form. The first
+  // invocation after an idle period pays a serverless cold start (measured at
+  // ~18s on a 966-byte file), which is exactly the applicant who submits first.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void fetch("/api/upload", { method: "GET", keepalive: true }).catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
   const [submitProgress, setSubmitProgress] = useState<number | null>(null);
   const [done, setDone] = useState(false);
 

@@ -86,6 +86,57 @@ async function fetchEmployerOffers(supabase: any, employer: { id: string }) {
   return data ?? [];
 }
 
+// Employer removal must not leave candidate files behind in storage.
+function resumeKeyOf(cvPath: unknown): string {
+  const raw = typeof cvPath === "string" ? cvPath.trim() : "";
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) {
+    const mark = "/storage/v1/object/public/resumes/";
+    const at = raw.indexOf(mark);
+    if (at === -1) return "";
+    const tail = raw.slice(at + mark.length).split("?")[0].split("#")[0];
+    try {
+      return decodeURIComponent(tail);
+    } catch {
+      return tail;
+    }
+  }
+  return raw;
+}
+
+function voiceKeyOf(path: unknown): string {
+  const raw = typeof path === "string" ? path.trim() : "";
+  if (!raw) return "";
+  const key = raw.startsWith("voice-notes:") ? raw.slice("voice-notes:".length) : raw;
+  if (/^https?:\/\//i.test(key)) return "";
+  return key;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function removeApplicationAssets(supabase: any, rows: any[]): Promise<{ resumes: number; voiceNotes: number }> {
+  const resumeKeys = new Set<string>();
+  const voiceKeys = new Set<string>();
+  for (const row of rows) {
+    const cv = resumeKeyOf(row?.cv_path);
+    if (cv) resumeKeys.add(cv);
+    for (const note of Array.isArray(row?.voice_notes) ? row.voice_notes : []) {
+      const key = voiceKeyOf(note?.path);
+      if (key) voiceKeys.add(key);
+    }
+  }
+  let resumes = 0;
+  let voiceNotes = 0;
+  if (resumeKeys.size) {
+    const { data } = await supabase.storage.from("resumes").remove([...resumeKeys]);
+    resumes = data?.length ?? 0;
+  }
+  if (voiceKeys.size) {
+    const { data } = await supabase.storage.from("voice-notes").remove([...voiceKeys]);
+    voiceNotes = data?.length ?? 0;
+  }
+  return { resumes, voiceNotes };
+}
+
 // Only sign object keys already attached to an authorized candidate record.
 async function signVoiceNotes(supabase: any, candidateId: string, notes: any) {
   if (!Array.isArray(notes)) return [];
@@ -528,12 +579,55 @@ export default async function handler(req: any, res: any) {
       }
 
       // Admin: remove an employer account created in error (and their login)
+      // Every employer account, with what removing it would take with it.
+      if (body.action === "list_employers") {
+        if (!actor.isAdmin) {
+          return res.status(403).json({ error: "Only a QuickHire admin can list employer accounts." });
+        }
+        const { data: rows, error: listErr } = await supabase
+          .from("employers")
+          .select("id, company_name, contact_name, auth_user_id, created_at")
+          .order("created_at", { ascending: false });
+        if (listErr) return res.status(500).json({ error: listErr.message });
+
+        const employers = await Promise.all((rows ?? []).map(async (e: any) => {
+          const { data: offerRows } = await supabase.from("offers").select("id, status").eq("employer_id", e.id);
+          const offerIds = (offerRows ?? []).map((o: any) => o.id);
+          let applicationCount = 0;
+          if (offerIds.length) {
+            const { count } = await supabase
+              .from("applications")
+              .select("id", { count: "exact", head: true })
+              .in("offer_id", offerIds);
+            applicationCount = count ?? 0;
+          }
+          let email: string | null = null;
+          if (e.auth_user_id) {
+            const { data: userRes } = await supabase.auth.admin.getUserById(e.auth_user_id);
+            email = userRes?.user?.email ?? null;
+          }
+          return {
+            id: e.id,
+            company_name: e.company_name,
+            contact_name: e.contact_name ?? null,
+            email,
+            created_at: e.created_at ?? null,
+            roles: offerIds.length,
+            liveRoles: (offerRows ?? []).filter((o: any) => o.status === "active").length,
+            applications: applicationCount,
+          };
+        }));
+
+        return res.status(200).json({ ok: true, employers });
+      }
+
       if (body.action === "delete_employer") {
         if (!actor.isAdmin) {
           return res.status(403).json({ error: "Only a QuickHire admin can remove employer accounts." });
         }
         const employerId = String(body.employer_id || "").trim();
         if (!employerId) return res.status(400).json({ error: "Missing employer_id" });
+        const cascade = body.cascade === true;
 
         const { data: row } = await supabase
           .from("employers")
@@ -542,22 +636,50 @@ export default async function handler(req: any, res: any) {
           .maybeSingle();
         if (!row) return res.status(404).json({ error: "Employer not found." });
 
-        const { count: offerCount } = await supabase
-          .from("offers")
-          .select("id", { count: "exact", head: true })
-          .eq("employer_id", employerId);
-        if ((offerCount ?? 0) > 0) {
+        const { data: offerRows } = await supabase.from("offers").select("id").eq("employer_id", employerId);
+        const offerIds = (offerRows ?? []).map((o: any) => o.id);
+        if (offerIds.length && !cascade) {
           return res.status(409).json({
-            error: `That employer still owns ${offerCount} role(s). Delete or reassign those first.`,
+            error: `That employer still owns ${offerIds.length} role(s). Confirm the full removal to delete them with the account.`,
           });
         }
 
+        const { data: appRows } = offerIds.length
+          ? await supabase.from("applications").select("id, cv_path, voice_notes").in("offer_id", offerIds)
+          : { data: [] as any[] };
+        const applications = appRows ?? [];
+
+        // Files first: a failed row delete must not orphan a CV or voice note.
+        const assets = await removeApplicationAssets(supabase, applications);
+
+        if (applications.length) {
+          const { error: appErr } = await supabase
+            .from("applications")
+            .delete()
+            .in("id", applications.map((a: any) => a.id));
+          if (appErr) return res.status(500).json({ error: `Could not delete applications: ${appErr.message}` });
+        }
+        if (offerIds.length) {
+          const { error: offerErr } = await supabase.from("offers").delete().in("id", offerIds);
+          if (offerErr) return res.status(500).json({ error: `Could not delete roles: ${offerErr.message}` });
+        }
         const { error: delRowErr } = await supabase.from("employers").delete().eq("id", employerId);
         if (delRowErr) return res.status(500).json({ error: delRowErr.message });
         if (row.auth_user_id) {
-          await supabase.auth.admin.deleteUser(row.auth_user_id).catch(() => undefined);
+          const { error: authErr } = await supabase.auth.admin.deleteUser(row.auth_user_id);
+          if (authErr) {
+            return res.status(200).json({
+              ok: true,
+              removed: row.company_name,
+              warning: `Company and roles removed, but the sign-in account could not be deleted: ${authErr.message}`,
+            });
+          }
         }
-        return res.status(200).json({ ok: true, removed: row.company_name });
+        return res.status(200).json({
+          ok: true,
+          removed: row.company_name,
+          deleted: { roles: offerIds.length, applications: applications.length, assets },
+        });
       }
 
       if (action === "set_offer_status") {

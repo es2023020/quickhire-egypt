@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, Loader2, Copy, Check, UserPlus, AlertTriangle } from "lucide-react";
+import { Building2, Loader2, Copy, Check, UserPlus, AlertTriangle, Trash2, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -26,6 +26,74 @@ function AdminEmployers() {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ email: string; password: string; company: string } | null>(null);
   const [copied, setCopied] = useState(false);
+
+  type EmployerRow = {
+    id: string;
+    company_name: string;
+    contact_name: string | null;
+    email: string | null;
+    created_at: string | null;
+    roles: number;
+    liveRoles: number;
+    applications: number;
+  };
+  const [employers, setEmployers] = useState<EmployerRow[]>([]);
+  const [listBusy, setListBusy] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<EmployerRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadEmployers = useCallback(async () => {
+    setListBusy(true);
+    setListError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Sign in again to see employer accounts.");
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "list_employers" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not load employer accounts.");
+      setEmployers(Array.isArray(json.employers) ? json.employers : []);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : "Could not load employer accounts.");
+    } finally {
+      setListBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadEmployers();
+  }, [loadEmployers]);
+
+  async function deleteEmployer() {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your admin session expired. Sign in again and retry.");
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "delete_employer", employer_id: pendingDelete.id, cascade: true }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not delete the employer.");
+      toast.success(
+        json.warning
+          ? json.warning
+          : `Deleted ${json.removed}: ${json.deleted?.roles ?? 0} role(s) and ${json.deleted?.applications ?? 0} application(s).`
+      );
+      setPendingDelete(null);
+      await loadEmployers();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete the employer.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,6 +143,88 @@ function AdminEmployers() {
           password, posts roles, and sees only their own candidates.
         </p>
       </header>
+
+      <section className="space-y-3 rounded-2xl border border-white/[0.08] bg-surface-1 p-5 shadow-xl">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-bold text-white">
+            Employer accounts {employers.length > 0 && <span className="text-muted-foreground">({employers.length})</span>}
+          </h2>
+          <button
+            type="button"
+            onClick={() => void loadEmployers()}
+            disabled={listBusy}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white disabled:opacity-60"
+          >
+            <RefreshCw className={listBusy ? "size-3.5 animate-spin" : "size-3.5"} /> Refresh
+          </button>
+        </div>
+
+        {listError && (
+          <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>{listError}</span>
+          </div>
+        )}
+
+        {!listError && !listBusy && employers.length === 0 && (
+          <p className="text-sm text-muted-foreground">No employer accounts yet.</p>
+        )}
+
+        {employers.length > 0 && (
+          <ul className="divide-y divide-white/[0.06]">
+            {employers.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-white">{e.company_name}</div>
+                  <div className="truncate text-xs text-muted-foreground">{e.email || "no sign-in email on record"}</div>
+                  <div className="mt-0.5 text-[11px] text-zinc-400">
+                    {e.roles} role{e.roles === 1 ? "" : "s"} ({e.liveRoles} live) · {e.applications} application{e.applications === 1 ? "" : "s"}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingDelete(e)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="size-3.5" /> Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Confirm employer deletion">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/10 bg-surface-1 p-6 shadow-2xl">
+            <h3 className="font-display text-lg font-bold text-white">Delete {pendingDelete.company_name}?</h3>
+            <p className="text-sm leading-relaxed text-zinc-300">
+              This removes the company, its {pendingDelete.roles} role{pendingDelete.roles === 1 ? "" : "s"} and{" "}
+              {pendingDelete.applications} application{pendingDelete.applications === 1 ? "" : "s"} with their CVs and voice notes,
+              and the sign-in account {pendingDelete.email || "for this company"}. It cannot be undone.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                disabled={deleting}
+                className="rounded-xl border border-white/15 bg-surface-2 px-4 py-2 text-xs font-bold text-zinc-200 hover:text-white disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void deleteEmployer()}
+                disabled={deleting}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400 disabled:opacity-60"
+              >
+                {deleting ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+                {deleting ? "Deleting…" : "Delete company and everything in it"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/[0.08] bg-surface-1 p-5 shadow-xl">
         <label className="block space-y-1.5">
