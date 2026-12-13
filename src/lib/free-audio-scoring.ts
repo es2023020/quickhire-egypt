@@ -161,10 +161,11 @@ Listen to the attached recording and answer with the JSON object described in yo
           model: args.model,
           stream: false,
           ...(withAudio ? { instructions: SYSTEM_PROMPT, max_output_tokens: 1200 } : {}),
+          // No provider pin. Google Vertex serves text for this model but refuses
+          // the audio part, while Meta serves both, so pinning to Vertex is what
+          // turned every audio call into a 404. The zero price cap keeps the call
+          // free whichever provider answers.
           provider: {
-            only: ["google-vertex/global"],
-            order: ["google-vertex/global"],
-            allow_fallbacks: false,
             max_price: { prompt: 0, completion: 0 },
           },
           input: [

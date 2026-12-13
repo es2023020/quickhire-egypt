@@ -633,7 +633,7 @@ function ApplyPage() {
             className="mt-0.5 size-4 rounded border-white/20 accent-primary cursor-pointer shrink-0"
           />
           <span className="text-xs leading-relaxed text-zinc-300">
-            Optional: I agree that QuickHire may send my recording to OpenRouter and Google Vertex AI for transcription and scoring. The recording is not used to train AI models and may be retained for abuse prevention. I can still apply without agreeing.
+            Optional: I agree that QuickHire may send my recording to OpenRouter and the AI model provider it routes to, Google or Meta, so the recording can be transcribed and scored for this role. Neither provider trains AI models on it; the provider may keep it for up to 30 days. I can still apply without agreeing.
           </span>
         </label>
 
