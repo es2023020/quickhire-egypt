@@ -21,6 +21,7 @@ import { QuickHireLogo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { languageScoreLabel } from "@/lib/score-labels";
 import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
+import { dossierShortUrl } from "@/lib/short-links";
 
 const HR_PIPELINE_STAGES = [
   { key: "interview_done", label: "Interview Done / Under Evaluation", color: "bg-indigo-950/60 text-indigo-300 border-indigo-500/40" },
@@ -166,7 +167,7 @@ function ClientCandidateProfilePage() {
 
   function copyCandidateShareWhatsApp() {
     const code = expectedCode;
-    const url = `${window.location.origin}/c/${id}?code=${code}`;
+    const url = dossierShortUrl(window.location.origin, id, code);
     const role = candidate?.offer?.title || "Customer Operations & Sales";
     const company = candidate?.offer?.company || "BPO Partner";
     const english = candidate?.english_level || "C1 Advanced";

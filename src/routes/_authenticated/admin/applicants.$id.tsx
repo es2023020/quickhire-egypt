@@ -36,6 +36,7 @@ import {
   buildRerouteWhatsAppInvite,
   type PooledMatch,
 } from "@/lib/smart-pooling";
+import { dossierShortPath, dossierShortUrl } from "@/lib/short-links";
 import {
   buildAdminReferralRequestWhatsApp,
   generateCandidateReferralCode,
@@ -1415,7 +1416,7 @@ function ApplicantDetail() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <a
-              href={`/c/${app.id}?code=${(app.dossier_access_code ?? "")}`}
+              href={dossierShortPath(app.id, app.dossier_access_code)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all shadow-[0_0_12px_rgba(182,255,46,0.3)] cursor-pointer"
@@ -1425,7 +1426,7 @@ function ApplicantDetail() {
             <button
               type="button"
               onClick={() => {
-                const url = `${window.location.origin}/c/${app.id}?code=${(app.dossier_access_code ?? "")}`;
+                const url = dossierShortUrl(window.location.origin, app.id, app.dossier_access_code);
                 navigator.clipboard.writeText(url);
                 toast.success("Employer Review URL copied to clipboard!");
               }}
@@ -1437,7 +1438,7 @@ function ApplicantDetail() {
               type="button"
               onClick={() => {
                 const accessCode = (app.dossier_access_code ?? "");
-                const shareUrl = `${window.location.origin}/c/${app.id}?code=${accessCode}`;
+                const shareUrl = dossierShortUrl(window.location.origin, app.id, accessCode);
                 const msg =
                   `🌟 *QuickHire Candidate Profile: ${app.full_name}*\n` +
                   `💼 *Role:* ${role} (${company})\n` +
@@ -1461,7 +1462,7 @@ function ApplicantDetail() {
           <span className="font-mono font-bold text-zinc-400 select-none shrink-0">Review URL:</span>
           <input
             readOnly
-            value={typeof window !== "undefined" ? `${window.location.origin}/c/${app.id}?code=${(app.dossier_access_code ?? "")}` : `/c/${app.id}?code=${(app.dossier_access_code ?? "")}`}
+            value={typeof window !== "undefined" ? dossierShortUrl(window.location.origin, app.id, app.dossier_access_code) : dossierShortPath(app.id, app.dossier_access_code)}
             className="flex-1 bg-transparent font-mono text-xs text-primary outline-none select-all truncate"
             onClick={(e) => (e.target as HTMLInputElement).select()}
           />
@@ -2306,7 +2307,7 @@ function ApplicantDetail() {
                 {/* WhatsApp with CV link */}
                 {hrPhone && (
                   <a
-                    href={`https://wa.me/${waNumber(hrPhone)}?text=${encodeURIComponent(`Hi, please find the CV for candidate *${app.full_name}* for the *${role}* role at *${company}*.\n\nQuickHire Dossier: ${window.location.origin}/c/${app.id}?code=${(app.dossier_access_code ?? "")}`)}`}
+                    href={`https://wa.me/${waNumber(hrPhone)}?text=${encodeURIComponent(`Hi, please find the CV for candidate *${app.full_name}* for the *${role}* role at *${company}*.\n\nQuickHire Dossier: ${dossierShortUrl(window.location.origin, app.id, app.dossier_access_code)}`)}`}
                     target="_blank" rel="noreferrer"
                     className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 transition-colors"
                   >

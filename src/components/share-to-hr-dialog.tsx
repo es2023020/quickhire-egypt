@@ -25,6 +25,7 @@ import { ScorePill } from "@/components/score-pill";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SITE_ORIGIN } from "@/lib/site";
+import { dossierShortUrl } from "@/lib/short-links";
 
 export type ShareCandidateInfo = {
   dossier_access_code?: string | null;
@@ -88,7 +89,7 @@ export function ShareToHrDialog({
 
   const accessCode = (candidate.dossier_access_code ?? "");
   const origin = SITE_ORIGIN;
-  const dossierUrl = `${origin}/c/${candidate.id}?code=${accessCode}`;
+  const dossierUrl = dossierShortUrl(origin, candidate.id, accessCode);
 
   const role = candidate.offer?.title || "Sales & Customer Representative";
   const company = candidate.offer?.company || "Hiring Partner";
