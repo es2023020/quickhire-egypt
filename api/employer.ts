@@ -85,7 +85,7 @@ async function sendEmail(message: { to: string; subject: string; html: string; t
 // Same colours and type as the site, built for a phone: one column, no images to
 // load, nothing that collapses into a mess in Gmail.
 
-function escapeHtml(value: string): string {
+function emailEscapeHtml(value: string): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -107,13 +107,13 @@ function renderEmail(options: {
 
   for (const block of options.blocks) {
     if ("text" in block) {
-      parts.push(`<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#e4e4e7">${escapeHtml(block.text)}</p>`);
+      parts.push(`<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#e4e4e7">${emailEscapeHtml(block.text)}</p>`);
       textParts.push(block.text, "");
     } else if ("detail" in block) {
       const rows = block.detail
         .map(
           (d) =>
-            `<tr><td style="padding:6px 0;font-size:13px;color:#a1a1aa;width:38%">${escapeHtml(d.label)}</td><td style="padding:6px 0;font-size:15px;color:#ffffff;font-weight:600">${escapeHtml(d.value)}</td></tr>`
+            `<tr><td style="padding:6px 0;font-size:13px;color:#a1a1aa;width:38%">${emailEscapeHtml(d.label)}</td><td style="padding:6px 0;font-size:15px;color:#ffffff;font-weight:600">${emailEscapeHtml(d.value)}</td></tr>`
         )
         .join("");
       parts.push(
@@ -122,7 +122,7 @@ function renderEmail(options: {
       textParts.push(block.detail.map((d) => `${d.label}: ${d.value}`).join("\n"), "");
     } else {
       parts.push(
-        `<p style="margin:0 0 20px"><a href="${escapeHtml(block.button.href)}" style="display:inline-block;background:#b6ff2e;color:#08090b;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;text-decoration:none">${escapeHtml(block.button.label)}</a></p>`
+        `<p style="margin:0 0 20px"><a href="${emailEscapeHtml(block.button.href)}" style="display:inline-block;background:#b6ff2e;color:#08090b;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;text-decoration:none">${emailEscapeHtml(block.button.label)}</a></p>`
       );
       textParts.push(`${block.button.label}: ${block.button.href}`, "");
     }
@@ -131,9 +131,9 @@ function renderEmail(options: {
   const signoff = options.signoff ?? "QuickHire";
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${escapeHtml(options.heading)}</title></head>
+<title>${emailEscapeHtml(options.heading)}</title></head>
 <body style="margin:0;padding:0;background:#08090b">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(options.preheader)}</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${emailEscapeHtml(options.preheader)}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#08090b;padding:28px 16px">
 <tr><td align="center">
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#0e1013;border:1px solid #1f2126;border-radius:18px;padding:28px 24px">
@@ -141,9 +141,9 @@ function renderEmail(options: {
 <span style="font-size:13px;letter-spacing:2px;color:#b6ff2e;font-weight:700">QUICKHIRE</span>
 <span style="font-size:11px;letter-spacing:1.5px;color:#71717a;font-weight:600"> EGYPT</span>
 </td></tr>
-<tr><td><h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:#ffffff;font-weight:700">${escapeHtml(options.heading)}</h1></td></tr>
+<tr><td><h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:#ffffff;font-weight:700">${emailEscapeHtml(options.heading)}</h1></td></tr>
 <tr><td>${parts.join("")}</td></tr>
-<tr><td style="padding-top:8px;font-size:14px;color:#a1a1aa">${escapeHtml(signoff)}</td></tr>
+<tr><td style="padding-top:8px;font-size:14px;color:#a1a1aa">${emailEscapeHtml(signoff)}</td></tr>
 <tr><td style="padding-top:18px;border-top:1px solid #1f2126;font-size:12px;line-height:1.6;color:#71717a">
 Reply to this email and a person reads it. QuickHire is free for candidates; employers pay a fee when they hire.
 <br /><a href="${origin}/offers" style="color:#b6ff2e;text-decoration:none">${origin}/offers</a>

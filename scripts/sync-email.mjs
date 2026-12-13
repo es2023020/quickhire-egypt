@@ -16,6 +16,29 @@ const body = readFileSync(SOURCE, "utf8")
   .trim();
 
 const block = `${BEGIN}\n${body}\n${END}`;
+
+// A duplicate top-level name in one module is a syntax error in the deployed
+// function (it 500'd the newsletter signup once). Refuse to write a block that
+// collides with something the target already declares.
+function declaredNames(text) {
+  const names = new Set();
+  for (const line of text.split("\n")) {
+    const m = line.match(/^(?:export )?(?:async )?function ([A-Za-z0-9_]+)/) || line.match(/^(?:export )?const ([A-Za-z0-9_]+)/);
+    if (m) names.add(m[1]);
+  }
+  return names;
+}
+
+const blockNames = declaredNames(body);
+for (const target of TARGETS) {
+  const outside = readFileSync(target, "utf8").split(BEGIN)[0] + readFileSync(target, "utf8").split(END).slice(1).join(END);
+  const clash = [...declaredNames(outside)].filter((n) => blockNames.has(n));
+  if (clash.length) {
+    console.error(`${target}: name clash with the email block: ${clash.join(", ")}`);
+    bad++;
+  }
+}
+
 const check = process.argv.includes("--check");
 let bad = 0;
 
