@@ -30,6 +30,7 @@ import { checkCandidateCooldown } from "@/lib/cooldown-engine";
 import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { adminListOffers } from "@/lib/offers.functions";
 import { languageScoreLabel } from "@/lib/score-labels";
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import {
   calculateSmartPoolMatches,
   buildRerouteWhatsAppInvite,
@@ -125,7 +126,7 @@ function buildCompanyShareMessage(app: {
     `🎯 *Applied for:* ${role} @ ${company}`,
     ``,
     `━━━━━━━━━━━━━━`,
-    `📊 *AI ASSESSMENT SCORES*`,
+    ...(AI_SCREENING_ENABLED ? [`📊 *AI ASSESSMENT SCORES*`] : []),
     `━━━━━━━━━━━━━━`,
     `🏆 *Total Score: ${app.total_score ?? "—"}/30* ${grade}`,
     `🗣 ${languageScoreLabel(app.offer?.language)}: ${app.english_score ?? "—"}/10`,
@@ -143,7 +144,7 @@ function buildCompanyShareMessage(app: {
     ``,
   ];
 
-  if (app.ai_notes) {
+  if (AI_SCREENING_ENABLED && app.ai_notes) {
     lines.push(`━━━━━━━━━━━━━━`, `🤖 *AI ANALYSIS*`, `━━━━━━━━━━━━━━`, `"${app.ai_notes}"`, ``);
   }
 
@@ -1336,6 +1337,7 @@ function ApplicantDetail() {
                     <CalendarCheck className="size-4" />
                     {app.interview_date ? "Reschedule Wave" : "Schedule Interview"}
                   </button>
+                  {AI_SCREENING_ENABLED && (
                   <button
                     onClick={() => rescore.mutate()}
                     disabled={rescore.isPending}
@@ -1343,6 +1345,7 @@ function ApplicantDetail() {
                   >
                     <RefreshCw className={cn("size-4", rescore.isPending && "animate-spin")} /> Re-score
                   </button>
+                  )}
                   <button
                     onClick={() => setShowDeleteConfirm(true)}
                     className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-950/40 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-900/50 transition-colors cursor-pointer"
@@ -1690,6 +1693,8 @@ function ApplicantDetail() {
         )}
       </div>
 
+      {AI_SCREENING_ENABLED && (
+        <>
       {/* ── SCORES SECTION ── */}
       <div className="rounded-2xl border border-white/10 bg-card shadow-sm p-5">
         <div className="flex items-center justify-between mb-4">
@@ -1793,6 +1798,9 @@ function ApplicantDetail() {
           </div>
           <p className="text-sm text-amber-900 leading-relaxed">{app.ai_notes}</p>
         </div>
+      )}
+
+        </>
       )}
 
       {/* ── CLIENT ASSESSMENT OUTCOME & SCORECARD ── */}

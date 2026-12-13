@@ -22,6 +22,7 @@ import {
 import { adminListOffers } from "@/lib/offers.functions";
 import { exportClientRosterCsv } from "@/lib/client-roster-export";
 import { ScorePill } from "@/components/score-pill";
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { ShareToHrDialog } from "@/components/share-to-hr-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -609,15 +610,17 @@ function Applicants() {
                               <div className="text-[10px] text-muted-foreground font-mono">
                                 {a.offer?.company}
                               </div>
-                              <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 font-mono mt-1">
-                                <span>Eng: <b className="text-zinc-200">{a.english_score ?? "—"}/10</b></span>
-                                <span>·</span>
-                                <span>Comm: <b className="text-zinc-200">{a.comm_score ?? "—"}/10</b></span>
-                                <span>·</span>
-                                <span>Exp: <b className="text-zinc-200">{a.exp_score ?? "—"}/10</b></span>
-                              </div>
+                              {AI_SCREENING_ENABLED && (
+                                <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 font-mono mt-1">
+                                  <span>Eng: <b className="text-zinc-200">{a.english_score ?? "—"}/10</b></span>
+                                  <span>·</span>
+                                  <span>Comm: <b className="text-zinc-200">{a.comm_score ?? "—"}/10</b></span>
+                                  <span>·</span>
+                                  <span>Exp: <b className="text-zinc-200">{a.exp_score ?? "—"}/10</b></span>
+                                </div>
+                              )}
                             </div>
-                            <ScorePill score={a.total_score} max={30} label="Total" />
+                            {AI_SCREENING_ENABLED && <ScorePill score={a.total_score} max={30} label="Total" />}
                           </div>
 
                           {/* Badges */}
@@ -750,14 +753,18 @@ function Applicants() {
                     </button>
                   </th>
                   <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">English (/10)</th>
-                  <th className="px-4 py-3">Comm (/10)</th>
-                  <th className="px-4 py-3">Exp (/10)</th>
-                  <th className="px-4 py-3">
-                    <button onClick={() => toggleSort("score")} className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer">
-                      Total (/30) <ArrowUpDown className="size-3" />
-                    </button>
-                  </th>
+                  {AI_SCREENING_ENABLED && (
+                    <>
+                      <th className="px-4 py-3">English (/10)</th>
+                      <th className="px-4 py-3">Comm (/10)</th>
+                      <th className="px-4 py-3">Exp (/10)</th>
+                      <th className="px-4 py-3">
+                        <button onClick={() => toggleSort("score")} className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer">
+                          Total (/30) <ArrowUpDown className="size-3" />
+                        </button>
+                      </th>
+                    </>
+                  )}
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Stage</th>
                   <th className="px-4 py-3">Interview Wave</th>
@@ -830,12 +837,16 @@ function Applicants() {
                       <div className="text-white font-semibold text-xs">{a.offer?.title ?? "—"}</div>
                       <div className="text-[11px] text-muted-foreground">{a.offer?.company}</div>
                     </td>
-                    <td className="px-4 py-3"><ScorePill score={a.english_score} max={10} /></td>
-                    <td className="px-4 py-3"><ScorePill score={a.comm_score} max={10} /></td>
-                    <td className="px-4 py-3"><ScorePill score={a.exp_score} max={10} /></td>
-                    <td className="px-4 py-3">
-                      <ScorePill score={a.total_score} max={30} />
-                    </td>
+                    {AI_SCREENING_ENABLED && (
+                      <>
+                        <td className="px-4 py-3"><ScorePill score={a.english_score} max={10} /></td>
+                        <td className="px-4 py-3"><ScorePill score={a.comm_score} max={10} /></td>
+                        <td className="px-4 py-3"><ScorePill score={a.exp_score} max={10} /></td>
+                        <td className="px-4 py-3">
+                          <ScorePill score={a.total_score} max={30} />
+                        </td>
+                      </>
+                    )}
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <select
                         value={a.status}

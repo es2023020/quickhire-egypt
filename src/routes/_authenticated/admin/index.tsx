@@ -8,6 +8,7 @@ import {
 import { adminListOffers } from "@/lib/offers.functions";
 import { adminListApplications, adminStats } from "@/lib/applications.functions";
 import { ScorePill } from "@/components/score-pill";
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -61,7 +62,7 @@ function AdminDashboard() {
     { label: "Hired", value: hired, icon: CheckCircle2, color: "text-primary", bg: "bg-primary/10", trend: total ? `${Math.round(hired / total * 100)}% close` : "" },
     { label: "Active Offers", value: activeOffers, icon: Briefcase, color: "text-white", bg: "bg-surface-3", trend: `${offers.data?.length ?? 0} total` },
     { label: "New Today", value: todayApps, icon: Clock, color: "text-primary", bg: "bg-primary/10", trend: "last 24 hrs" },
-    { label: "Avg AI Score", value: `${avgScore}/30`, icon: Target, color: "text-white", bg: "bg-surface-3", trend: `${scored.length} scored` },
+    ...(AI_SCREENING_ENABLED ? [{ label: "Avg AI Score", value: `${avgScore}/30`, icon: Target, color: "text-white", bg: "bg-surface-3", trend: `${scored.length} scored` }] : []),
   ];
 
   return (
@@ -136,7 +137,7 @@ function AdminDashboard() {
                   <div className="truncate text-xs text-muted-foreground mt-0.5">{a.offer?.title ?? "—"} · {a.offer?.company}</div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  {a.total_score != null && (
+                  {AI_SCREENING_ENABLED && a.total_score != null && (
                     <span className="hidden font-display text-sm font-bold text-primary sm:block">{a.total_score}/30</span>
                   )}
                   <span className={cn(
@@ -154,7 +155,8 @@ function AdminDashboard() {
         {/* Right column */}
         <div className="flex flex-col gap-6">
 
-          {/* Top scored */}
+          {AI_SCREENING_ENABLED && (
+          /* Top scored */
           <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4.5">
               <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
@@ -186,6 +188,8 @@ function AdminDashboard() {
               ))}
             </div>
           </div>
+
+          )}
 
           {/* Quick actions */}
           <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl p-6">

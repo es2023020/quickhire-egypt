@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { AI_SCREENING_ENABLED } from "./ai-screening";
 
 // Inlined for standalone Vercel runtime.
 export function transcriptionApiKey(): string {
@@ -843,6 +844,10 @@ export default async function handler(req: any, res: any) {
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed. Use POST." });
+  }
+
+  if (!AI_SCREENING_ENABLED) {
+    return res.status(503).json({ error: "AI screening is switched off." });
   }
 
   if (!SUPABASE_SERVICE_ROLE_KEY) {

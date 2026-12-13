@@ -1,3 +1,4 @@
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -159,13 +160,15 @@ function AnalyticsPage() {
           color="text-primary"
           sub={`${hired} candidates placed`}
         />
-        <KpiCard
-          icon={Sparkles}
-          label="Mean AI Fluency Score"
-          value={avgScore}
-          color="text-primary"
-          sub="out of 30 total evaluation points"
-        />
+        {AI_SCREENING_ENABLED && (
+          <KpiCard
+            icon={Sparkles}
+            label="Mean AI Fluency Score"
+            value={avgScore}
+            color="text-primary"
+            sub="out of 30 total evaluation points"
+          />
+        )}
       </div>
 
       {/* ── 8-STAGE BPO RECRUITMENT FUNNEL ── */}
@@ -238,7 +241,7 @@ function AnalyticsPage() {
 
       {/* Grid: AI Score Distribution & Roles Breakdown */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Score Distribution */}
+        {AI_SCREENING_ENABLED && (
         <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl p-6 md:p-8 space-y-5">
           <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
             <Sparkles className="size-4 text-primary" /> AI Assessment Fluency Tiers
@@ -260,6 +263,8 @@ function AnalyticsPage() {
             ))}
           </div>
         </div>
+
+        )}
 
         {/* Applications by Role */}
         <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl p-6 md:p-8 space-y-5">

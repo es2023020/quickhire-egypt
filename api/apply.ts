@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { AI_SCREENING_ENABLED } from "./ai-screening";
 
 // Inlined for standalone Vercel runtime.
 export function transcriptionApiKey(): string {
@@ -948,7 +949,7 @@ export default async function handler(req: any, res: any) {
     const now = new Date().toISOString();
 
     const consentedToEmberAudio = data.voice_ai_consent === "ember-vertex-audio-v1";
-    const autoScore = autoScoreEnabled && consentedToEmberAudio;
+    const autoScore = AI_SCREENING_ENABLED && autoScoreEnabled && consentedToEmberAudio;
     const initialScoring = pendingScoring(autoScore);
     const storedVoiceNotes = [];
     for (const note of Array.isArray(data.voice_notes) ? data.voice_notes : []) {

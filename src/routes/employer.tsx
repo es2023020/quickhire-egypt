@@ -17,6 +17,7 @@ import { FIXED_FEE_SCHEDULE, calculateFixedPlacementFee } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { roleLanguageName } from "@/lib/score-labels";
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 
 export const Route = createFileRoute("/employer")({
   head: () => ({
@@ -732,7 +733,8 @@ function EmployerPortalPage() {
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-display text-lg font-bold text-white">{candidate.full_name}</h3>
-                          {candidate.total_score == null ? <span>Not scored yet</span> : <ScorePill score={candidate.total_score} max={30} label="AI" />}
+                          {AI_SCREENING_ENABLED &&
+                            (candidate.total_score == null ? <span>Not scored yet</span> : <ScorePill score={candidate.total_score} max={30} label="AI" />)}
                           {candidate.outcome_code && (
                             <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold border", getOutcomeDefinition(candidate.outcome_code)?.badgeStyle)}>
                               {getOutcomeDefinition(candidate.outcome_code)?.shortLabel || candidate.outcome_code}
@@ -751,9 +753,11 @@ function EmployerPortalPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-zinc-200">
-                          {roleLanguageName(candidate.offer?.language) || "Language"}: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
-                        </span>
+                        {AI_SCREENING_ENABLED && (
+                          <span className="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-zinc-200">
+                            {roleLanguageName(candidate.offer?.language) || "Language"}: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
+                          </span>
+                        )}
                         {candidate.cv_data || candidate.cv_path ? (
                           <button
                             onClick={() => openDocumentSafely(candidate.cv_data || candidate.cv_path, candidate.full_name)}
@@ -780,7 +784,7 @@ function EmployerPortalPage() {
                     </div>
 
                     {/* One-Line AI Reason */}
-                    {(candidate.ai_reason || candidate.ai_notes) && (
+                    {AI_SCREENING_ENABLED && (candidate.ai_reason || candidate.ai_notes) && (
                       <div className="rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-xs text-zinc-200">
                         <span className="font-bold text-primary mr-1.5">AI Verdict:</span>
                         {candidate.ai_reason || candidate.ai_notes}

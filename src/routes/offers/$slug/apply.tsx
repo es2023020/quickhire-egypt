@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { getOfferBySlug, listOffers } from "@/lib/offers.functions";
 import { submitApplication } from "@/lib/applications.functions";
 import { VoiceRecorder, type VoiceNoteMeta } from "@/components/voice-recorder";
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { saveFile } from "@/lib/db";
 import { LANGUAGE_BOUNTIES, buildCandidateReferralShareMessage, buildCandidateShareUrl } from "@/lib/referral-engine";
 import { uploadCandidateAsset } from "@/lib/storage";
@@ -266,7 +267,7 @@ function ApplyPage() {
           cv_path: cvPath,
           cv_data: uploadedCv?.publicUrl ? null : cvDataUrl,
           voice_notes: voiceNotes,
-          ...(voiceAiConsent ? { voice_ai_consent: "ember-vertex-audio-v1" as const } : {}),
+          ...(AI_SCREENING_ENABLED && voiceAiConsent ? { voice_ai_consent: "ember-vertex-audio-v1" as const } : {}),
           referred_by: referralInput.trim() || null,
         },
       });
@@ -309,7 +310,9 @@ function ApplyPage() {
         </div>
         <h1 className="mt-8 font-display text-4xl md:text-5xl font-bold text-white tracking-tight">Application Sent</h1>
         <p className="mt-4 text-base text-[#E4E4E7]/90 leading-relaxed max-w-md font-normal">
-          Your profile for <b>{offer.title}</b> is currently being scored by our AI engine.
+          {AI_SCREENING_ENABLED
+            ? `Your profile for ${offer.title} is currently being scored by our AI engine.`
+            : `Your application for ${offer.title} is with the hiring team, along with your voice note.`}
           Shortlisted candidates receive a direct call or WhatsApp from HR within <b>24–48 hours</b>.
         </p>
 
@@ -543,9 +546,13 @@ function ApplyPage() {
         {voiceReqs.length > 0 && (
           <section className="space-y-4">
             <div>
-              <h2 className="font-display text-2xl font-bold text-white">AI Voice Assessment</h2>
+              <h2 className="font-display text-2xl font-bold text-white">
+                {AI_SCREENING_ENABLED ? "AI Voice Assessment" : "Your Voice Note"}
+              </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                Record directly or upload audio. Our AI evaluates pronunciation, confidence and tone.
+                {AI_SCREENING_ENABLED
+                  ? "Record directly or upload audio. Our AI evaluates pronunciation, confidence and tone."
+                  : "Record directly or upload audio. The hiring team listens to it themselves."}
               </p>
             </div>
             {voiceReqs.map((v) => (
@@ -625,6 +632,7 @@ function ApplyPage() {
           </span>
         </label>
 
+        {AI_SCREENING_ENABLED && (
         <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-surface-1 p-5 cursor-pointer hover:border-white/20 transition-colors">
           <input
             type="checkbox"
@@ -636,6 +644,8 @@ function ApplyPage() {
             Optional: I agree that QuickHire may send my recording to OpenRouter and the AI model provider it routes to, Google or Meta, so the recording can be transcribed and scored for this role. Neither provider trains AI models on it; the provider may keep it for up to 30 days. I can still apply without agreeing.
           </span>
         </label>
+
+        )}
 
         {/* Submit (1 Primary Lime Action) */}
         <div className="space-y-4 pt-2">

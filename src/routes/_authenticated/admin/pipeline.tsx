@@ -1,3 +1,4 @@
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -344,7 +345,7 @@ function PipelineCandidateCard({
           <div className="text-[10px] text-muted-foreground font-mono">{app.offer?.company}</div>
         </div>
 
-        {app.total_score != null && (
+        {AI_SCREENING_ENABLED && app.total_score != null && (
           <span
             className={cn(
               "shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold font-mono border",
