@@ -435,7 +435,7 @@ function Home() {
 
             <div className="md:col-span-5 grid gap-3">
               {[
-                { icon: Shield, text: "Data stays private until shortlisted" },
+                { icon: Shield, text: "Only the employer you applied to can see your CV and recording" },
                 { icon: Mic, text: "Voice note review in English & German" },
                 { icon: Phone, text: "Direct WhatsApp handoff to HR teams" },
                 { icon: Clock, text: "Feedback guaranteed within 48 hours" },
