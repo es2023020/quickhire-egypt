@@ -1047,6 +1047,7 @@ export default async function handler(req: any, res: any) {
           location: "Cairo - Maadi",
           count: 1,
           candidateName: "Sayed Shoeip",
+          email: to,
         };
         const built =
           template === "interview" ? interviewInvitationEmail(sample)
