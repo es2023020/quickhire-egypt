@@ -1021,6 +1021,23 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ ok: true, employer: updated, message: "Company profile updated." });
       }
 
+      // Admin: the subscriber list, for sending an issue and for proving the
+      // opt-in actually wrote what the page said it did.
+      if (body.action === "newsletter_stats") {
+        if (!actor.isAdmin) {
+          return res.status(403).json({ error: "Only a QuickHire admin can read the list." });
+        }
+        const { data: rows, error } = await supabase
+          .from("newsletter_subscribers")
+          .select("email, status, source, created_at, confirmed_at, unsubscribed_at")
+          .order("updated_at", { ascending: false })
+          .limit(20);
+        if (error) return res.status(500).json({ error: error.message });
+        const counts: Record<string, number> = {};
+        for (const row of rows ?? []) counts[row.status] = (counts[row.status] || 0) + 1;
+        return res.status(200).json({ ok: true, counts, subscribers: rows ?? [] });
+      }
+
       // Admin: send any template to any address, so every message can be proved
       // from inside the app instead of from a terminal.
       if (body.action === "send_test_email") {
