@@ -942,7 +942,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     } catch (err) {
       console.error("[QuickHire Newsletter] subscribe failed at", step, err);
-      res.status(502).json({ error: "We could not set that up. Try again in a minute.", step });
+      res.status(502).json({
+        error: "We could not set that up. Try again in a minute.",
+        step,
+        reason: err instanceof Error ? err.message.slice(0, 120) : "unknown",
+      });
       return;
     }
   }
