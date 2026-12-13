@@ -300,6 +300,36 @@ function offerExtendedEmail(input: {
 // until they click the link in their own inbox, and the link is signed so no
 // storage is needed for the pending state.
 
+function newsletterConfirmEmail(input: { email: string; origin: string; token: string }): { subject: string; html: string; text: string } {
+  const confirmUrl = `${input.origin}/n/${input.token}`;
+  const unsubscribeUrl = `${input.origin}/x/${input.token}`;
+  const { html, text } = renderEmail({
+    preheader: "One click and you are on the list.",
+    heading: "One click and you are on the list",
+    blocks: [
+      { text: "You asked for the QuickHire letter: one short email a week with the roles worth your time in Egypt, and the pay exactly as the employer wrote it." },
+      { button: { label: "Add me to the list", href: confirmUrl } },
+      { text: "If you did not ask for this, ignore it. Nothing happens until you press that button." },
+      { text: `Unsubscribe: ${unsubscribeUrl}` },
+    ],
+  });
+  return { subject: "Confirm: the QuickHire letter", html, text };
+}
+
+function newsletterWelcomeEmail(input: { email: string; origin: string; token: string }): { subject: string; html: string; text: string } {
+  const unsubscribeUrl = `${input.origin}/x/${input.token}`;
+  const { html, text } = renderEmail({
+    preheader: "You are on the list.",
+    heading: "You are on the list",
+    blocks: [
+      { text: "The letter goes out on Sundays. One email, the roles that are actually open, and the pay as the employer gave it." },
+      { button: { label: "Read the latest issue", href: `${input.origin}/newsletter` } },
+      { text: `Unsubscribe: ${unsubscribeUrl}` },
+    ],
+  });
+  return { subject: "You are on the QuickHire letter list", html, text };
+}
+
 // ── The subscriber list ──────────────────────────────────────────────────────
 // The list is ours: one table, service-role only. Each row carries a short
 // random token (12 base62 characters, about 70 bits) and the links in the mail
