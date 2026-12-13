@@ -268,7 +268,7 @@ function OffersPage() {
               Explore Live Roles &amp; Opportunities
             </h1>
             <p className="text-base text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Browse {offers.length} verified listings with transparent compensation. Apply in 5 minutes with your CV and a 60-second voice note.
+              Browse {filtered.length} verified listings with transparent compensation. Apply in 5 minutes with your CV and a 60-second voice note.
             </p>
           </div>
 

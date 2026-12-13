@@ -483,6 +483,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/robots"
     },
@@ -523,11 +527,31 @@
       "destination": "/api/sitemap"
     },
     {
-      "source": "/api/(.*)",
-      "destination": "/api/$1"
+      "source": "/offers/:slug/apply",
+      "destination": "/index.html"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/track",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/c/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/wave/(.*)",
       "destination": "/index.html"
     }
   ],

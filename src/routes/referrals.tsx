@@ -499,18 +499,18 @@ function ReferralsPage() {
 
         {/* Tracker Search Bar */}
         <div className="max-w-md mx-auto space-y-3">
-          <form onSubmit={handleSearchTracker} className="flex items-center gap-3">
+          <form onSubmit={handleSearchTracker} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <input
               type="text"
               value={trackingQuery}
               onChange={(e) => setTrackingQuery(e.target.value)}
               placeholder="Enter referral code or phone number…"
-              className="flex-1 rounded-xl border border-white/10 bg-surface-1 px-4 py-3.5 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all shadow-xl"
+              className="w-full min-w-0 flex-1 rounded-xl border border-white/10 bg-surface-1 px-4 py-3.5 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all shadow-xl"
             />
             <button
               type="submit"
               disabled={dashboardQuery.isFetching}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_0_12px_rgba(182,255,46,0.3)] hover:shadow-[0_0_18px_rgba(182,255,46,0.55)] hover:bg-[#c2ff47] transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground sm:w-auto shadow-[0_0_12px_rgba(182,255,46,0.3)] hover:shadow-[0_0_18px_rgba(182,255,46,0.55)] hover:bg-[#c2ff47] transition-all cursor-pointer disabled:opacity-60"
             >
               {dashboardQuery.isFetching ? <RefreshCw className="size-4 animate-spin" /> : <Wallet className="size-4" />}
               <span>Lookup</span>

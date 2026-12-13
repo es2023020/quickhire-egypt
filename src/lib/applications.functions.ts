@@ -555,29 +555,32 @@ async function deleteApplicationsWithAssets(ids: string[]): Promise<{ ok: boolea
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData?.session?.access_token;
   if (!token) {
-    console.warn("[QuickHire] deleteApplicationsWithAssets: no admin session");
-    return { ok: false, count: 0 };
+    throw new Error("Your admin session expired. Sign in again and retry the delete.");
   }
 
-  try {
-    const res = await fetch("/api/admin-applications", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ action: "delete_applications", ids }),
-    });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.ok) {
-      console.warn("[QuickHire] deleteApplicationsWithAssets error:", json?.error || res.status);
-      return { ok: false, count: 0 };
+  const res = await fetch("/api/admin-applications", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ action: "delete_applications", ids }),
+  }).catch((err) => {
+    throw new Error(err instanceof Error ? err.message : "Could not reach the server. Check your connection and retry.");
+  });
+
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok) {
+    // An expired admin session is normal, so name it instead of a generic failure.
+    if (res.status === 401) {
+      throw new Error("Your admin session expired. Sign in again and retry the delete.");
     }
-    return { ok: true, count: json.count ?? ids.length };
-  } catch (err) {
-    console.warn("[QuickHire] deleteApplicationsWithAssets failed:", err instanceof Error ? err.message : err);
-    return { ok: false, count: 0 };
+    if (res.status === 403) {
+      throw new Error("Only a QuickHire admin can delete candidate records.");
+    }
+    throw new Error(json?.error || "Could not delete this applicant. Nothing was removed.");
   }
+  return { ok: true, count: json.count ?? ids.length };
 }
 
 export async function adminDeleteApplication({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {

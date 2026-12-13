@@ -1029,44 +1029,10 @@ export default async function handler(req: any, res: any) {
       required_language: null as string | null,
       transcript: "",
     };
-    if (autoScore) try {
-      const outcome = await runApplicationScoring({
-        supabase,
-        serviceKey: SUPABASE_SERVICE_ROLE_KEY,
-        applicationId: newId,
-      });
-      if (outcome) {
-        scored = {
-          english_score: outcome.english_score,
-          comm_score: outcome.comm_score,
-          exp_score: outcome.exp_score,
-          total_score: outcome.total_score,
-          ai_reason: outcome.ai_notes,
-          scoring_status: outcome.status,
-        };
-        heard = {
-          detected_language: outcome.voice_notes?.[0]?.detected_language ?? null,
-          required_language: outcome.scored_language,
-          transcript: Object.values(outcome.transcripts)[0] ?? "",
-        };
-      }
-    } catch (err) {
-      console.error("[QuickHire Apply] scoring failed:", err);
-      scored.ai_reason = "Not scored: scoring could not run.";
-      scored.scoring_status = "error";
-      // Leave the row honest rather than stuck on "pending" with no reason.
-      await supabase
-        .from("applications")
-        .update({
-          scoring_status: "error",
-          ai_notes: scored.ai_reason,
-          ai_reason: scored.ai_reason,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", newId);
-    }
-
-    return res.status(200).json({
+    // Answer the candidate first. Scoring is a model call that can take a minute,
+    // and the submit screen must not sit on "Uploading 100%" while it runs. The
+    // row already carries scoring_status "pending", so the score lands on its own.
+    res.status(200).json({
       ok: true,
       id: newId,
       referral_code: refCode,
@@ -1086,6 +1052,31 @@ export default async function handler(req: any, res: any) {
         transcript: heard.transcript,
       },
     });
+
+    if (autoScore) try {
+      const outcome = await runApplicationScoring({
+        supabase,
+        serviceKey: SUPABASE_SERVICE_ROLE_KEY,
+        applicationId: newId,
+      });
+      if (!outcome) {
+        console.warn("[QuickHire Apply] scoring returned no outcome for", newId);
+      }
+    } catch (err) {
+      console.error("[QuickHire Apply] scoring failed:", err);
+      // Leave the row honest rather than stuck on "pending" with no reason.
+      await supabase
+        .from("applications")
+        .update({
+          scoring_status: "error",
+          ai_notes: "Not scored: scoring could not run.",
+          ai_reason: "Not scored: scoring could not run.",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", newId);
+    }
+
+    return;
   } catch (err: any) {
     console.error("[QuickHire Apply Exception]:", err);
     return res.status(500).json({ error: err.message || "Internal server error" });
