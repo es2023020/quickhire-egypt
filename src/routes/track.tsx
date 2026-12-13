@@ -462,13 +462,13 @@ function TrackApplicationPage() {
                       </div>
                       )}
 
-                      {hasInterview && app.gate_pass_code && (
+                      {hasInterview && !isClosed && app.gate_pass_code && (
                         <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary">
                           <ShieldCheck className="size-4" /> Gate Pass: {app.gate_pass_code}
                         </div>
                       )}
-                      {/* Interview logistics, shown only when scheduled */}
-                      {hasInterview && (
+                      {/* Interview logistics, shown only when scheduled and still open */}
+                      {hasInterview && !isClosed && (
                         <div className="rounded-2xl border border-primary/30 bg-surface-2 p-6 shadow-xl space-y-5">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary shadow-[0_0_10px_rgba(182,255,46,0.2)]">

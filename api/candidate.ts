@@ -1,6 +1,39 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
+// CVs live in the private "resumes" bucket, so the dossier hands out a
+// short-lived signed URL. cv_path holds a legacy public URL or a bare key.
+const RESUME_BUCKET = "resumes";
+const RESUME_PUBLIC_MARK = `/storage/v1/object/public/${RESUME_BUCKET}/`;
+
+function resumeObjectKey(cvPath: unknown): string {
+  const raw = typeof cvPath === "string" ? cvPath.trim() : "";
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) {
+    const at = raw.indexOf(RESUME_PUBLIC_MARK);
+    if (at === -1) return "";
+    const tail = raw.slice(at + RESUME_PUBLIC_MARK.length).split("?")[0].split("#")[0];
+    try {
+      return decodeURIComponent(tail);
+    } catch {
+      return tail;
+    }
+  }
+  return raw;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function signCvUrl(supabase: any, cvPath: unknown, expiresIn = 600): Promise<string | null> {
+  const key = resumeObjectKey(cvPath);
+  if (!key || key.split("/").some((part) => !part || part === "." || part === "..")) return null;
+  try {
+    const { data } = await supabase.storage.from(RESUME_BUCKET).createSignedUrl(key, expiresIn);
+    return data?.signedUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const config = {
   runtime: "nodejs",
 };
@@ -95,6 +128,9 @@ export default async function handler(req: any, res: any) {
       }
       const { dossier_access_code: _code, ...candidate } = row;
       candidate.voice_notes = await signVoiceNotes(supabase, row.id, candidate.voice_notes);
+      if (candidate.cv_path) {
+        candidate.cv_path = await signCvUrl(supabase, candidate.cv_path);
+      }
       return res.status(200).json({ candidate, isValidCode: true });
     } catch (err) {
       console.error("[QuickHire] Candidate API error:", err);

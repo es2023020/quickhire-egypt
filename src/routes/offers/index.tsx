@@ -237,8 +237,11 @@ function OffersPage() {
     // Matcher results should only offer roles a candidate can apply to. A role
     // on hold renders as "Paused" and its apply page blocks applications, so it
     // must not be ranked as a match. Browse keeps showing it.
+    // Excluding on_hold rather than requiring "active" is deliberate: any other
+    // status value (a new state, or a row that arrives without one) must never
+    // empty the whole result list for every candidate.
     if (matchScores) {
-      list = list.filter((o) => o.status === "active");
+      list = list.filter((o) => o.status !== "on_hold");
     }
 
     // Sort: if match matcher scores is active, sort by percentage match desc. Otherwise by featured first
@@ -578,8 +581,23 @@ function OffersPage() {
         {filtered.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-white/15 bg-surface-1 p-16 text-center text-muted-foreground shadow-xl">
             <Compass className="size-10 mx-auto text-muted-foreground/30 animate-pulse" />
-            <p className="mt-4 text-base font-semibold text-white">No positions match your selected criteria.</p>
-            <p className="text-xs text-muted-foreground mt-1">Try resetting the language or category filters to view more.</p>
+            <p className="mt-4 text-base font-semibold text-white">
+              {q ? `No roles match "${q}".` : "No positions match your selected criteria."}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {q
+                ? "Clear the search to see every ranked role again."
+                : "Try resetting the language or category filters to view more."}
+            </p>
+            {q && (
+              <button
+                type="button"
+                onClick={() => setQ("")}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-surface-2 border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+              >
+                Clear search
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
