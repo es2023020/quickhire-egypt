@@ -234,9 +234,11 @@ function OffersPage() {
       list = list.filter(o => `${o.title} ${o.company} ${o.summary}`.toLowerCase().includes(s));
     }
 
-    // Matcher results should only offer roles a candidate can apply to.
+    // Matcher results should only offer roles a candidate can apply to. A role
+    // on hold renders as "Paused" and its apply page blocks applications, so it
+    // must not be ranked as a match. Browse keeps showing it.
     if (matchScores) {
-      list = list.filter((o) => o.status !== "paused");
+      list = list.filter((o) => o.status === "active");
     }
 
     // Sort: if match matcher scores is active, sort by percentage match desc. Otherwise by featured first
