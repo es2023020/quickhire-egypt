@@ -8,7 +8,7 @@ export const Route = createFileRoute("/privacy")({
       {
         name: "description",
         content:
-          "How QuickHire Egypt collects, stores, scores, and protects candidate CVs, phone numbers, and voice note recordings.",
+          "How QuickHire Egypt collects, stores, and protects candidate CVs, phone numbers, and voice note recordings.",
       },
     ],
     links: [{ rel: "canonical", href: "https://quickhire-egypt.vercel.app/privacy" }],
@@ -50,10 +50,10 @@ function PrivacyPage() {
 
           <section className="space-y-2.5">
             <h2 className="font-display text-xl font-bold text-white flex items-center gap-2">
-              <Mic className="size-4 text-primary" /> 2. Voice Recordings &amp; AI Evaluation
+              <Mic className="size-4 text-primary" /> 2. Voice Recordings &amp; Privacy
             </h2>
             <p className="text-sm leading-relaxed text-zinc-300">
-              If you choose optional AI voice scoring, QuickHire sends your voice recording through OpenRouter to Google Vertex AI, a third-party AI provider, for transcription and to assess your spoken language and communication against the role&apos;s criteria. Your recording is not used to train AI models. It may be retained for abuse prevention. You may apply without agreeing to AI scoring. Authorized recruiters at the hiring company may review your recording for the role you applied to and see a score if one is available.
+              When you apply, your voice recording is stored securely and linked to your application. While AI screening is switched off, your recording is not sent to any AI provider: it is not transcribed, scored, or analysed by AI. Only the employer who received your application can play it, and only for the role you applied to. If AI screening is switched on in future, we will ask for your consent before your recording is sent to a third-party AI provider for transcription and evaluation, and we will name that provider first. You can always apply without agreeing to AI scoring. Authorized recruiters at the hiring company may review your recording for the role you applied to.
             </p>
           </section>
 
