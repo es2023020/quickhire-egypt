@@ -10,6 +10,7 @@ import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { saveFile } from "@/lib/db";
 import { LANGUAGE_BOUNTIES, buildCandidateReferralShareMessage, buildCandidateShareUrl } from "@/lib/referral-engine";
 import { uploadCandidateAsset } from "@/lib/storage";
+import { normalizeEgyptMobile } from "@/lib/phone";
 
 const QUICKHIRE_WA = "201029324783";
 const QUICKHIRE_EMAIL = "hello@quickhire-eg.com";
@@ -283,6 +284,11 @@ function ApplyPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!offer) return;
+    const phoneCheck = normalizeEgyptMobile(phone);
+    if (!phoneCheck.ok) {
+      toast.error(phoneCheck.reason);
+      return;
+    }
     if (!cvFile) return toast.error("Please upload your CV (PDF or DOCX)");
     if (cvFile.size > 5 * 1024 * 1024) {
       return toast.error("CV file is too large. Maximum size is 5MB.");
@@ -369,7 +375,7 @@ function ApplyPage() {
           offer_id: offer.id,
           full_name: fullName,
           email,
-          phone,
+          phone: phoneCheck.e164,
           age: age ? Number(age) : null,
           location: location || null,
           grad_status: gradStatus || null,
@@ -630,7 +636,12 @@ function ApplyPage() {
               {cvFile ? (
                 <div>
                   <div className="font-bold text-sm text-white truncate">{cvFile.name}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{(cvFile.size / 1024 / 1024).toFixed(1)} MB · Tap to replace</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {cvFile.size >= 1024 * 1024
+                      ? `${(cvFile.size / (1024 * 1024)).toFixed(1)} MB`
+                      : `${Math.max(1, Math.round(cvFile.size / 1024))} KB`}{" "}
+                    · Tap to replace
+                  </div>
                 </div>
               ) : (
                 <div>
@@ -645,11 +656,23 @@ function ApplyPage() {
               accept=".pdf,.doc,.docx"
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
-                if (file && file.size > 5 * 1024 * 1024) {
-                  toast.error("CV file is too large. Maximum size allowed is 5MB.");
-                  e.target.value = "";
-                  setCvFile(null);
-                  return;
+                if (file) {
+                  // The accept attribute is only a hint the picker can ignore,
+                  // so the file itself is checked rather than trusted.
+                  const looksAllowed = /\.(pdf|doc|docx)$/i.test(file.name);
+                  const mimeAllowed = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/i.test(file.type);
+                  if (!looksAllowed && !mimeAllowed) {
+                    toast.error("That file is not a PDF or Word document. Choose your CV as PDF or DOCX.");
+                    e.target.value = "";
+                    setCvFile(null);
+                    return;
+                  }
+                  if (file.size > 5 * 1024 * 1024) {
+                    toast.error("CV file is too large. Maximum size allowed is 5MB.");
+                    e.target.value = "";
+                    setCvFile(null);
+                    return;
+                  }
                 }
                 setCvFile(file);
               }}

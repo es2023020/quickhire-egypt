@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
+import { egyptMobileLookupForms } from "../src/lib/phone";
 
 export const config = {
   runtime: "nodejs",
@@ -16,13 +17,10 @@ const SUPABASE_SERVICE_KEY =
   process.env.SUPABASE_SECRET_KEY ||
   "";
 
+// Same rule as the apply form (src/lib/phone.ts): a candidate can type either
+// the leading-zero or the +20 form and still find their application.
 function phoneVariants(raw: unknown): string[] {
-  if (typeof raw !== "string" || !/^\+?[0-9 ()-]+$/.test(raw.trim())) return [];
-  const digits = raw.replace(/\D/g, "");
-  const local = digits.replace(/^(?:0020|20)(?=1[0125]\d{8}$)/, "0");
-  if (!/^01[0125]\d{8}$/.test(local)) return [];
-  const national = local.slice(1);
-  return [local, `+20${national}`, `20${national}`, `0020${national}`];
+  return typeof raw === "string" ? egyptMobileLookupForms(raw) : [];
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

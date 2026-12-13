@@ -23,6 +23,7 @@ import { trackApplicationByPhone } from "@/lib/applications.functions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
+import { normalizeEgyptMobile } from "@/lib/phone";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
@@ -186,11 +187,13 @@ function TrackApplicationPage() {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (queryInput.trim().length < 4) {
-      toast.error("Please enter your full Egyptian mobile number.");
+    const parsed = normalizeEgyptMobile(queryInput);
+    if (!parsed.ok) {
+      toast.error(parsed.reason);
       return;
     }
-    setSubmittedQuery(queryInput.trim());
+    // Send the number the way it is stored, whichever form was typed.
+    setSubmittedQuery(parsed.e164);
   }
 
   return (

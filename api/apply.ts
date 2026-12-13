@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { normalizeEgyptMobile } from "../src/lib/phone";
 import crypto from "node:crypto";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -834,12 +835,11 @@ const SUPABASE_SERVICE_ROLE_KEY =
 const voiceReceipt = (path: string) => createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY)
   .update(`quickhire:voice-upload:v1:${path}`).digest("hex");
 
+// The number rule lives in src/lib/phone.ts so the form, the tracker and both
+// routes cannot drift apart. Stored form is E.164.
 function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[^0-9]/g, "");
-  if (digits.startsWith("0020")) return "0" + digits.slice(4);
-  if (digits.startsWith("20")) return "0" + digits.slice(2);
-  if (digits.startsWith("01")) return digits;
-  return digits;
+  const parsed = normalizeEgyptMobile(raw);
+  return parsed.ok ? parsed.e164 : "";
 }
 
 function extractCleanFirstName(fullName: string): string {
@@ -899,6 +899,12 @@ export default async function handler(req: any, res: any) {
 
     const cleanEmail = data.email.trim().toLowerCase();
     const cleanPhone = normalizePhone(data.phone);
+    if (!cleanPhone) {
+      const parsed = normalizeEgyptMobile(data.phone);
+      return res.status(400).json({
+        error: parsed.ok ? "Enter a valid Egyptian mobile number." : parsed.reason,
+      });
+    }
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
