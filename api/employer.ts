@@ -468,8 +468,6 @@ export default async function handler(req: any, res: any) {
           .insert({
             auth_user_id: created.user.id,
             company_name: companyName,
-            contact_name: contactName || null,
-            email,
           })
           .select()
           .maybeSingle();
