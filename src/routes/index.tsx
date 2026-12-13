@@ -88,9 +88,9 @@ const ROLE_CATEGORIES = [
 
 const PLATFORM_PILLARS = [
   {
-    title: "Transparent /30 Rubric",
-    badge: "10 · 10 · 10",
-    text: "Every voice note is graded on English fluency (/10), communication clarity (/10), and relevant experience (/10)—with a clear 1-line reason and direct audio playback for the hiring manager.",
+    title: "Your Own Voice, Heard",
+    badge: "60 sec",
+    text: "Your voice note reaches the hiring manager exactly as you recorded it. They listen to it and decide, with no automatic grading between you and the employer.",
   },
   {
     title: "Wave Gate-Pass Logistics",
@@ -130,7 +130,7 @@ function Home() {
             </h1>
 
             <p className="max-w-xl text-lg md:text-xl text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Apply once with your CV and a 60-second voice note. Our AI engine scores your fluency and communication, connecting you directly with hiring teams across Egypt.
+              Apply once with your CV and a 60-second voice note. Your recording goes straight to the hiring team, who listen to it and decide.
             </p>
 
             {/* Actionable Visual Guide: 1 Primary Lime Green CTA per view */}
@@ -165,33 +165,33 @@ function Home() {
             </div>
           </div>
 
-          {/* Right Column: Honest Scoring Rubric & Live Platform Overview */}
+          {/* Right Column: How applications are reviewed */}
           <div className="relative hidden md:flex md:col-span-5 flex-col justify-center gap-5">
             <div className="relative rounded-3xl border border-white/10 bg-surface-1 p-7 shadow-2xl shadow-black/80 backdrop-blur-md">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <span className="size-2.5 rounded-full bg-primary" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">Scoring Rubric</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">How You Are Reviewed</span>
                 </div>
                 <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                  30-Point Scale
+                  By a Person
                 </span>
               </div>
-              <div className="font-display text-xl font-bold text-white">Voice + CV Screening</div>
-              <div className="mt-1 text-sm text-muted-foreground">Evaluated automatically from your 60s recording</div>
+              <div className="font-display text-xl font-bold text-white">Your CV + Your Voice</div>
+              <div className="mt-1 text-sm text-muted-foreground">Sent to the hiring team exactly as you submitted them</div>
 
               <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="rounded-xl border border-white/10 bg-surface-2 p-2.5">
-                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Language</div>
-                  <div className="text-white font-bold mt-0.5">/ 10</div>
+                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">CV</div>
+                  <div className="text-white font-bold mt-0.5">Reviewed</div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-surface-2 p-2.5">
-                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Clarity</div>
-                  <div className="text-white font-bold mt-0.5">/ 10</div>
+                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Voice note</div>
+                  <div className="text-white font-bold mt-0.5">Listened to</div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-surface-2 p-2.5">
-                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Experience</div>
-                  <div className="text-white font-bold mt-0.5">/ 10</div>
+                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Answers</div>
+                  <div className="text-white font-bold mt-0.5">Reviewed</div>
                 </div>
               </div>
 
@@ -294,7 +294,7 @@ function Home() {
                 icon: Users2,
                 step: "03",
                 title: "Direct HR Interview",
-                body: "Our AI objectively ranks your submission. Top scorers get scheduled for a direct interview with the employer within 24 to 48 hours.",
+                body: "The hiring team reviews your CV, voice note and answers, then schedules a direct interview with the employer, usually within 24 to 48 hours.",
               },
             ].map(({ icon: Icon, step, title, body }) => (
               <div
@@ -381,7 +381,7 @@ function Home() {
               Why Candidates &amp; Employers Use QuickHire
             </h2>
             <p className="text-base text-muted-foreground leading-relaxed">
-              Clear scoring criteria, real audio playback, and verified interview-day logistics—with zero guesswork.
+              Plain requirements, real audio playback, and verified interview-day logistics, with zero guesswork.
             </p>
           </div>
 

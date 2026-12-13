@@ -26,7 +26,7 @@ export function SiteFooter() {
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
             Egypt's premier recruitment and hiring platform for high-velocity sales, call center,
-            and business development talent. Direct HR connection with AI screening.
+            and business development talent. Direct HR connection: your voice note goes straight to the hiring team.
           </p>
           <div className="space-y-2.5 text-sm text-muted-foreground pt-1">
             <div className="flex items-center gap-2.5 text-zinc-300">

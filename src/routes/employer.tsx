@@ -394,7 +394,7 @@ function EmployerPortalPage() {
                 Listen to candidates in 10 seconds. Pay a fixed fee only when you hire.
               </h1>
               <p className="text-base text-zinc-300 leading-relaxed">
-                No percentage guesswork. Every candidate arrives with a scored English/language voice recording, verified CV, and Wave Gate Pass logistics. Zero upfront cost.
+                No percentage guesswork. Every candidate arrives with their own voice recording, a CV, and Wave Gate Pass logistics. Zero upfront cost.
               </p>
             </div>
 
@@ -659,7 +659,7 @@ function EmployerPortalPage() {
                     <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
                       Candidates can only apply to a role you have published. Post your first role (title, language,
                       salary and location), then share its apply link. Every application lands here within seconds with
-                      the candidate&apos;s name, phone, AI screening score, their voice note and their CV.
+                      the candidate&apos;s name, phone, their voice note and their CV.
                     </p>
                     <button
                       onClick={() => setActiveMainTab("post_job")}
@@ -673,7 +673,7 @@ function EmployerPortalPage() {
                     <h3 className="font-display text-lg font-bold text-white">No one has applied yet</h3>
                     <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
                       Your role is live on the QuickHire job board. Applications appear here automatically, newest
-                      first, each with the candidate&apos;s voice note, AI screening score and CV. To speed it up, share
+                      first, each with the candidate&apos;s voice note and CV. To speed it up, share
                       the apply link directly:
                     </p>
                     <div className="mx-auto max-w-xl space-y-2">
@@ -884,7 +884,7 @@ function EmployerPortalPage() {
               <div>
                 <h2 className="font-display text-2xl font-bold text-white">Post a New Role</h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Published immediately to QuickHire&apos;s job board with built-in AI voice screening.
+                  Published immediately to QuickHire&apos;s job board. Every applicant arrives with their own voice note and CV.
                 </p>
               </div>
 

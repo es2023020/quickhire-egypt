@@ -66,13 +66,13 @@ const CANDIDATE_MILESTONES = [
   {
     key: "applied",
     label: "Application Received",
-    desc: "CV & voice note scored by AI engine",
+    desc: "CV and voice note received",
     activeStages: ["applied"],
   },
   {
     key: "assessment",
     label: "Assessment & Scoring",
-    desc: "Language fluency benchmark validated",
+    desc: "Language check completed",
     activeStages: ["test_invited", "test_completed"],
   },
   {
@@ -118,7 +118,7 @@ const STAGE_FRIENDLY_LABELS: Record<string, { label: string; badgeCls: string; d
   test_completed: {
     label: "Assessment Complete",
     badgeCls: "bg-primary/10 text-primary border-primary/30",
-    description: "Your scores have qualified you for upcoming interview cohort waves.",
+    description: "You have moved forward to the interview stage.",
   },
   interview_scheduled: {
     label: "Interview Wave Confirmed",

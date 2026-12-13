@@ -8,7 +8,7 @@ export const Route = createFileRoute("/how-it-works")({
       {
         name: "description",
         content:
-          "Learn how QuickHire matches Egyptian candidates to top employers using AI-scored voice notes and CVs. One application. Objective AI grading. Direct HR contact within 48 hours.",
+          "Learn how QuickHire matches Egyptian candidates to top employers: one application, your own voice note, and direct HR contact.",
       },
       {
         name: "keywords",
@@ -43,8 +43,8 @@ export const Route = createFileRoute("/how-it-works")({
 const steps = [
   { icon: FileText, title: "1 · Pick a Verified Role", body: "Every listing is officially confirmed with the hiring company — transparent salary packages, real requirements, zero ghost listings." },
   { icon: Mic, title: "2 · Apply with CV & Voice Note", body: "Submit your profile and record a 60-second voice note in the required languages directly from your smartphone or laptop." },
-  { icon: Sparkles, title: "3 · Objective AI Scoring", body: "Our AI model analyzes pronunciation, vocabulary, and communication clarity against a transparent public rubric without recruiter bias." },
-  { icon: Users2, title: "4 · Instant Shortlist to Hiring Managers", body: "Top-scoring candidates are matched directly to company HR teams, who reach out via phone or WhatsApp within 24 to 48 hours." },
+  { icon: Mic, title: "3 · Your Voice Note Reaches the Employer", body: "Your CV and your 60-second recording go to the hiring team exactly as you submitted them. No automatic grading sits between you and the employer." },
+  { icon: Users2, title: "4 · Direct Contact From the Hiring Team", body: "The hiring team reviews your application and voice note, then reaches out by phone or WhatsApp, usually within 24 to 48 hours." },
   { icon: MessageCircle, title: "5 · Interview & Accept Offer", body: "Review the free interview prep kit, attend your assessment slot with your gate pass, and start your new career." },
 ];
 
@@ -64,7 +64,7 @@ function HowItWorks() {
             One Application. Zero Ghosting.
           </h1>
           <p className="max-w-2xl mx-auto text-base md:text-lg text-[#E4E4E7]/90 leading-relaxed font-normal">
-            QuickHire bridges Egyptian sales, call-center, and customer professionals with verified employers through AI-scored voice screening.
+            QuickHire connects Egyptian sales, call-center, and customer professionals with verified employers: one application, and a voice note the employer hears for themselves.
           </p>
         </div>
       </section>
@@ -97,7 +97,7 @@ function HowItWorks() {
               <h2 className="font-display text-2xl md:text-3xl font-bold text-white">Your Data Stays Private</h2>
               <p className="text-sm md:text-base text-[#E4E4E7]/90 leading-relaxed font-normal">
                 CVs and voice recordings are stored securely in encrypted storage. Only HR coordinators for the specific job you applied to
-                receive access — and only when you meet the score benchmark.
+                receive access, and only for that role.
               </p>
             </div>
           </div>

@@ -125,7 +125,7 @@ function OfferDetail() {
       contactType: "Human Resources",
       url: `https://quickhire-eg.com/offers/${offer.slug}/apply`,
     },
-    jobBenefits: "Free for candidates. Direct HR contact. AI-scored shortlisting.",
+    jobBenefits: "Free for candidates. Direct HR contact. Your voice note heard by the hiring team.",
     skills: offer.language
       ? `${offer.language} language proficiency`
       : "Sales, Communication",
@@ -270,7 +270,7 @@ function OfferDetail() {
           <div className="rounded-2xl border border-white/10 bg-surface-2 p-6 shadow-xl space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-primary">Screening Tip</div>
             <p className="text-sm leading-relaxed text-[#E4E4E7]/90 font-normal">
-              Record in a quiet environment. Speak naturally for 45–60 seconds. Our AI evaluates pronunciation clarity and commercial enthusiasm.
+              Record in a quiet environment. Speak naturally for 45–60 seconds. The hiring team listens to this recording themselves.
             </p>
           </div>
 

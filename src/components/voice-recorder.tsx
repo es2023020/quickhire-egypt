@@ -445,14 +445,14 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
                     <AlertTriangle className="size-4 text-destructive shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-white block font-semibold">⚠️ No sound was recorded:</strong>
-                      Your microphone picked up nothing. A silent recording cannot be scored, so please check that the microphone is unmuted and record your pitch again.
+                      Your microphone picked up nothing. A silent recording cannot be reviewed, so please check that the microphone is unmuted and record your pitch again.
                     </div>
                   </div>
                 ) : (
                   <div className="rounded-xl bg-surface-2 border border-white/10 p-2.5 flex items-center gap-2 text-xs text-zinc-300">
                     <CheckCircle2 className="size-3.5 text-primary shrink-0" />
                     <span>
-                      Audio attached ({recordedMeta.duration_seconds}s). We check the language you spoke and score it against this role after you submit.
+                      Audio attached ({recordedMeta.duration_seconds}s). The hiring team listens to this recording after you submit.
                     </span>
                   </div>
                 )}
