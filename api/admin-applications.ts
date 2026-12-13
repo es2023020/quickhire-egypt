@@ -130,6 +130,90 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  // Read-only inventory of stored candidate assets. Used to find objects that
+  // outlived their application row.
+  if (body?.action === "list_assets") {
+    const bucket = String(body.bucket || "");
+    if (![RESUME_BUCKET, VOICE_BUCKET].includes(bucket)) {
+      res.status(400).json({ error: "Unknown bucket." });
+      return;
+    }
+    try {
+      const objects: { bucket: string; path: string; size: number; created_at: string | null }[] = [];
+      const walk = async (prefix: string, depth: number) => {
+        if (depth > 3) return;
+        const { data, error } = await supabase.storage.from(bucket).list(prefix, {
+          limit: 200,
+          sortBy: { column: "created_at", order: "desc" },
+        });
+        if (error) throw error;
+        for (const entry of data ?? []) {
+          const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (!entry.id) {
+            await walk(path, depth + 1);
+            continue;
+          }
+          objects.push({
+            bucket,
+            path,
+            size: Number((entry.metadata as any)?.size ?? 0),
+            created_at: entry.created_at ?? null,
+          });
+        }
+      };
+      await walk("", 0);
+      res.status(200).json({ ok: true, count: objects.length, objects });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Could not list stored assets." });
+    }
+    return;
+  }
+
+  // Remove named objects that no application row references. Refuses anything
+  // still attached to a candidate record.
+  if (body?.action === "delete_assets") {
+    const bucket = String(body.bucket || "");
+    if (![RESUME_BUCKET, VOICE_BUCKET].includes(bucket)) {
+      res.status(400).json({ error: "Unknown bucket." });
+      return;
+    }
+    const keys: string[] = Array.isArray(body.keys)
+      ? [...new Set(body.keys.filter((k: unknown): k is string => typeof k === "string" && k.trim().length > 0))]
+      : [];
+    if (!keys.length) {
+      res.status(400).json({ error: "No object keys given." });
+      return;
+    }
+    if (keys.length > 50) {
+      res.status(400).json({ error: "Delete at most 50 objects at a time." });
+      return;
+    }
+    try {
+      const { data: rows, error: readErr } = await supabase
+        .from("applications")
+        .select("id, cv_path, voice_notes");
+      if (readErr) throw readErr;
+      const referenced = collectKeys((rows ?? []) as AssetRow[]);
+      const live = new Set(bucket === RESUME_BUCKET ? referenced.resumeKeys : referenced.voiceKeys);
+      const blocked = keys.filter((key) => live.has(key));
+      if (blocked.length) {
+        res.status(409).json({ error: "Some objects still belong to an application.", blocked });
+        return;
+      }
+      const { data: removed, error: removeErr } = await supabase.storage.from(bucket).remove(keys);
+      if (removeErr) throw removeErr;
+      res.status(200).json({
+        ok: true,
+        bucket,
+        removed: (removed ?? []).map((item: any) => item?.name ?? item?.path ?? null).filter(Boolean),
+        removedCount: removed?.length ?? 0,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Could not remove the objects." });
+    }
+    return;
+  }
+
   if (body?.action !== "delete_applications") {
     res.status(400).json({ error: "Unknown action." });
     return;
