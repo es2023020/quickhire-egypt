@@ -292,7 +292,7 @@ export default async function handler(req: any, res: any) {
             rowOffer?.title || "Customer Operations",
             rowOffer?.language || r.english_level
           );
-          return {
+          const row: any = {
             ...r,
             voice_notes: await signVoiceNotes(supabase, r.id, r.voice_notes),
             cv_path: await signCvUrl(supabase, r.cv_path),
@@ -301,6 +301,16 @@ export default async function handler(req: any, res: any) {
             placement_fee_egp: r.placement_fee || rowFee.fee,
             fee_tier: rowFee.tier,
           };
+          // Contact details are admin-only. An employer reviews the CV, the voice
+          // note and the answers; how to reach the person stays with QuickHire.
+          // Stripped here, on the server, because a field that is merely hidden in
+          // the interface still arrives in the JSON.
+          if (!actor.isAdmin) {
+            row.email = null;
+            row.phone = null;
+            row.contact_hidden = true;
+          }
+          return row;
         });
       }
 

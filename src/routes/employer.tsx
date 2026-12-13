@@ -865,9 +865,7 @@ function EmployerPortalPage() {
                           <span>·</span>
                           <span>{candidate.offer?.company}</span>
                           <span>·</span>
-                          <span className="flex items-center gap-1"><Phone className="size-3" /> {candidate.phone}</span>
-                          <span>·</span>
-                          <span className="flex items-center gap-1"><Mail className="size-3" /> {candidate.email}</span>
+                          <span className="flex items-center gap-1"><Phone className="size-3" /> Contact handled by QuickHire</span>
                         </div>
                       </div>
 
