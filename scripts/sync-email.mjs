@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const SOURCE = "api/_email.ts";
-const TARGETS = ["api/apply.ts"];
+const TARGETS = ["api/apply.ts", "api/employer.ts"];
 const BEGIN = "// ─── email: generated from api/_email.ts, do not edit here ───";
 const END = "// ─── end email ───";
 
