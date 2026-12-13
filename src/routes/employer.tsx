@@ -1654,6 +1654,57 @@ function EmployerPortalPage() {
           </div>
         )}
       </main>
+
+      {/* One line, after the fact: the app never mails a candidate because a status changed. */}
+      {pendingEmail && (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-surface-1/95 px-4 py-3 backdrop-blur">
+          <div className="mx-auto w-full max-w-3xl space-y-3">
+            {emailPreview && (
+              <div className="max-h-56 overflow-auto rounded-2xl border border-white/10 bg-surface-2 p-4">
+                <p className="text-xs font-bold text-white">{emailPreview.subject}</p>
+                <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted-foreground">
+                  {emailPreview.text}
+                </pre>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-zinc-200">
+                Send the {pendingEmail.kind === "rejection" ? "update" : "offer"} to {pendingEmail.name}?
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {!emailPreview && (
+                  <button
+                    type="button"
+                    onClick={readPendingEmail}
+                    disabled={previewLoading}
+                    className="rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-white cursor-pointer disabled:opacity-60"
+                  >
+                    {previewLoading ? "Opening…" : "Read it"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingEmail(null);
+                    setEmailPreview(null);
+                  }}
+                  className="rounded-xl border border-white/15 bg-surface-2 px-4 py-2 text-xs font-bold text-zinc-200 hover:text-white cursor-pointer"
+                >
+                  Don't send
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendPendingEmail.mutate()}
+                  disabled={sendPendingEmail.isPending}
+                  className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer disabled:opacity-60"
+                >
+                  {sendPendingEmail.isPending ? "Sending…" : "Send"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
