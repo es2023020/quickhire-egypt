@@ -114,6 +114,8 @@ function buildJobPosting(offer: OfferRow, origin: string, canonical: string) {
     )} listens to the recording and decides.</p>`,
   ].filter(Boolean);
 
+  const isRemote = /remote|work from home|wfh/i.test(`${offer.location || ""} ${offer.title || ""}`);
+
   const postedAt = offer.created_at ? new Date(offer.created_at) : new Date();
   const validThrough = new Date(postedAt.getTime() + 60 * 24 * 60 * 60 * 1000);
 
@@ -138,6 +140,12 @@ function buildJobPosting(offer: OfferRow, origin: string, canonical: string) {
       sameAs: origin,
       logo: `${origin}/quickhire-logo.png`,
     },
+    ...(isRemote
+      ? {
+          jobLocationType: "TELECOMMUTE",
+          applicantLocationRequirements: { "@type": "Country", name: "Egypt" },
+        }
+      : {}),
     jobLocation: {
       "@type": "Place",
       address: {
