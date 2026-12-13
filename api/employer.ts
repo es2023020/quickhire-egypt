@@ -586,7 +586,7 @@ export default async function handler(req: any, res: any) {
         }
         const { data: rows, error: listErr } = await supabase
           .from("employers")
-          .select("id, company_name, contact_name, auth_user_id, created_at")
+          .select("id, company_name, auth_user_id, created_at")
           .order("created_at", { ascending: false });
         if (listErr) return res.status(500).json({ error: listErr.message });
 
@@ -609,7 +609,7 @@ export default async function handler(req: any, res: any) {
           return {
             id: e.id,
             company_name: e.company_name,
-            contact_name: e.contact_name ?? null,
+            contact_name: null as string | null,
             email,
             created_at: e.created_at ?? null,
             roles: offerIds.length,
