@@ -1041,15 +1041,21 @@ export default async function handler(req: any, res: any) {
         if (!applicationId || !["interview", "offer", "rejection"].includes(kind)) {
           return res.status(400).json({ error: "Choose which message to send." });
         }
-        if (!(await verifyOwnership([applicationId]))) {
-          return res.status(403).json({ error: "That candidate is outside your company scope." });
-        }
         const { data: row, error: readErr } = await supabase
           .from("applications")
-          .select("id, full_name, email, interview_date, interview_time, interview_site, interview_address, gate_pass_code, interview_maps_link, offer:offers(title, company, salary_text, location)")
+          .select("id, offer_id, full_name, email, interview_date, interview_time, interview_site, interview_address, gate_pass_code, interview_maps_link, offer:offers(title, company, salary_text, location)")
           .eq("id", applicationId)
           .maybeSingle();
         if (readErr) return res.status(500).json({ error: readErr.message });
+        if (!row) return res.status(404).json({ error: "That candidate is no longer here." });
+        if (!actor.isAdmin) {
+          const mine = actor.employer
+            ? (await fetchEmployerOffers(supabase, actor.employer)).map((o: { id: string }) => o.id)
+            : [];
+          if (!row.offer_id || !mine.includes(row.offer_id)) {
+            return res.status(403).json({ error: "That candidate is outside your company scope." });
+          }
+        }
         if (!row?.email) return res.status(409).json({ error: "That candidate has no email address on record." });
         const offerRow = Array.isArray(row.offer) ? row.offer[0] : row.offer;
         const built =

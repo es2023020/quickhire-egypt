@@ -142,7 +142,7 @@ export default async function handler(req: any, res: any) {
     try {
       const { data, error } = await supabase.storage.updateBucket(bucket, { public: isPublic });
       if (error) throw error;
-      res.status(200).json({ ok: true, bucket, public: data?.public ?? isPublic });
+      res.status(200).json({ ok: true, bucket, public: (data as { public?: boolean } | null)?.public ?? isPublic });
     } catch (err: any) {
       res.status(500).json({ error: err?.message || "Could not change the bucket visibility." });
     }
@@ -197,7 +197,7 @@ export default async function handler(req: any, res: any) {
       return;
     }
     const keys: string[] = Array.isArray(body.keys)
-      ? [...new Set(body.keys.filter((k: unknown): k is string => typeof k === "string" && k.trim().length > 0))]
+      ? [...new Set<string>((body.keys as unknown[]).filter((k): k is string => typeof k === "string" && k.trim().length > 0))]
       : [];
     if (!keys.length) {
       res.status(400).json({ error: "No object keys given." });
@@ -239,7 +239,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const ids: string[] = Array.isArray(body.ids)
-    ? [...new Set(body.ids.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0))]
+    ? [...new Set<string>((body.ids as unknown[]).filter((id): id is string => typeof id === "string" && id.trim().length > 0))]
     : [];
   if (!ids.length) {
     res.status(400).json({ error: "No applications selected." });

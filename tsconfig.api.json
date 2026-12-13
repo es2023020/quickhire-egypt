@@ -2,7 +2,20 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["api/apply.ts", "api/upload.ts", "api/track.ts", "api/_ratelimit.ts"]
+  "include": [
+    "api/apply.ts",
+    "api/upload.ts",
+    "api/track.ts",
+    "api/_ratelimit.ts",
+    "api/_email.ts",
+    "api/admin-applications.ts",
+    "api/candidate.ts",
+    "api/employer.ts",
+    "api/score.ts",
+    "api/wave.ts"
+  ]
 }
