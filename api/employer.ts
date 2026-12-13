@@ -6,6 +6,8 @@ export const config = {
   runtime: "nodejs",
 };
 
+const UNDO_WINDOW_MS = 15 * 60 * 1000;
+
 function calculateAgencyPlacementFee(offerTitle: string, language?: string | null): { fee: number; tier: string } {
   const lang = (language || "").toLowerCase();
   const title = (offerTitle || "").toLowerCase();
@@ -199,11 +201,20 @@ export default async function handler(req: any, res: any) {
           console.error("[QuickHire Employer API] Supabase query error:", error);
         }
 
-        allCandidates = await Promise.all((rawApps ?? []).map(async (r: any) => ({
-          ...r,
-          voice_notes: await signVoiceNotes(supabase, r.id, r.voice_notes),
-          offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
-        })));
+        allCandidates = await Promise.all((rawApps ?? []).map(async (r: any) => {
+          const rowOffer = Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null;
+          const rowFee = calculateAgencyPlacementFee(
+            rowOffer?.title || "Customer Operations",
+            rowOffer?.language || r.english_level
+          );
+          return {
+            ...r,
+            voice_notes: await signVoiceNotes(supabase, r.id, r.voice_notes),
+            offer: rowOffer,
+            placement_fee_egp: r.placement_fee || rowFee.fee,
+            fee_tier: rowFee.tier,
+          };
+        });
       }
 
       const totalCandidates = allCandidates.length;
@@ -504,6 +515,44 @@ export default async function handler(req: any, res: any) {
           message: `Approved ${candidateIds.length} candidate placements for corporate monthly invoicing.`,
           signedOffCount: candidateIds.length,
         });
+      }
+
+      // Action 2b: Undo a decision made in the last few minutes
+      if (body.action === "undo_decision") {
+        if (!id) return res.status(400).json({ error: "Missing candidate id" });
+        if (!(await verifyOwnership([id]))) {
+          return res.status(403).json({ error: "Forbidden: candidate outside your company scope." });
+        }
+        const { data: current, error: readErr } = await supabase
+          .from("applications")
+          .select("id, outcome_code, updated_at")
+          .eq("id", id)
+          .maybeSingle();
+        if (readErr) return res.status(500).json({ error: readErr.message });
+        if (!current?.outcome_code) {
+          return res.status(409).json({ error: "There is no decision to undo on this candidate." });
+        }
+        const decidedAt = current.updated_at ? new Date(current.updated_at).getTime() : 0;
+        if (!decidedAt || Date.now() - decidedAt > UNDO_WINDOW_MS) {
+          return res.status(409).json({ error: "That decision is older than 15 minutes and can no longer be undone." });
+        }
+        const nowIso = new Date().toISOString();
+        const { data: reverted, error: undoErr } = await supabase
+          .from("applications")
+          .update({
+            outcome_code: null,
+            outcome_notes: null,
+            status: "applied",
+            pipeline_stage: "applied",
+            billing_status: null,
+            placement_fee: null,
+            updated_at: nowIso,
+          })
+          .eq("id", id)
+          .select()
+          .maybeSingle();
+        if (undoErr) return res.status(500).json({ error: undoErr.message });
+        return res.status(200).json({ ok: true, applicant: reverted, undone: true });
       }
 
       // Action 3: Individual Candidate Decision or Wave Check-In

@@ -154,11 +154,49 @@ function EmployerPortalPage() {
       if (!res.ok) throw new Error(json.error || "Failed to update candidate decision");
       return json;
     },
-    onSuccess: () => {
+    onSuccess: (_json, params) => {
       qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
-      toast.success("Candidate status updated!");
+      if (params.outcome_code) {
+        setUndoable((prev) => ({ ...prev, [params.id]: Date.now() }));
+        toast.success("Decision saved.", {
+          action: { label: "Undo", onClick: () => undoDecisionMutation.mutate(params.id) },
+        });
+      } else {
+        toast.success("Candidate status updated!");
+      }
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Update failed"),
+  });
+
+  const [hireTarget, setHireTarget] = useState<{
+    id: string;
+    full_name: string;
+    offer?: { title?: string; company?: string } | null;
+    placement_fee_egp?: number | null;
+  } | null>(null);
+  const [undoable, setUndoable] = useState<Record<string, number>>({});
+
+  const undoDecisionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ action: "undo_decision", id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not undo that decision");
+      return json;
+    },
+    onSuccess: (_json, id) => {
+      setUndoable((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
+      toast.success("Decision undone. The candidate is back in review.");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not undo that decision"),
   });
 
   const postJobMutation = useMutation({
@@ -844,11 +882,20 @@ function EmployerPortalPage() {
                           </button>
                         )}
                         <button
-                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_offer" })}
+                          onClick={() => setHireTarget(candidate)}
                           className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
                         >
                           <Award className="size-3" /> Hire / Extend Offer
                         </button>
+                        {undoable[candidate.id] && (
+                          <button
+                            onClick={() => undoDecisionMutation.mutate(candidate.id)}
+                            disabled={undoDecisionMutation.isPending}
+                            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-surface-2 px-2.5 py-1 text-xs font-bold text-zinc-200 hover:text-white disabled:opacity-60 cursor-pointer"
+                          >
+                            Undo decision
+                          </button>
+                        )}
                         <button
                           onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_backup" })}
                           className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-300 hover:bg-amber-500/20 cursor-pointer"
@@ -863,6 +910,41 @@ function EmployerPortalPage() {
                         </button>
                       </div>
                     </div>
+
+                    {hireTarget?.id === candidate.id && (
+                      <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Confirm offer extension">
+                        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface-1 p-6 space-y-4 shadow-2xl">
+                          <h3 className="font-display text-lg font-bold text-white">Extend an offer to {candidate.full_name}?</h3>
+                          <dl className="space-y-1.5 text-sm text-zinc-300">
+                            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Candidate</dt><dd className="font-semibold text-white text-right">{candidate.full_name}</dd></div>
+                            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Role</dt><dd className="text-right">{candidate.offer?.title || "Position"}</dd></div>
+                            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Company</dt><dd className="text-right">{candidate.offer?.company || "Hiring company"}</dd></div>
+                            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Placement fee</dt><dd className="font-semibold text-primary text-right">{(candidate.placement_fee_egp ?? 0).toLocaleString()} EGP</dd></div>
+                          </dl>
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            The candidate is notified and can accept or decline. Accepting creates a billable placement of {(candidate.placement_fee_egp ?? 0).toLocaleString()} EGP for {candidate.offer?.company || "the hiring company"}. You can undo this for 15 minutes.
+                          </p>
+                          <div className="flex flex-wrap justify-end gap-2 pt-1">
+                            <button
+                              onClick={() => setHireTarget(null)}
+                              className="rounded-xl border border-white/15 bg-surface-2 px-4 py-2 text-xs font-bold text-zinc-200 hover:text-white cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={() => {
+                                const target = hireTarget;
+                                setHireTarget(null);
+                                if (target) updateDecisionMutation.mutate({ id: target.id, outcome_code: "passed_offer" });
+                              }}
+                              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
+                            >
+                              Extend offer
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
