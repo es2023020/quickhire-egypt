@@ -368,59 +368,27 @@ function newsletterWelcomeEmail(input: { email: string; origin: string }): { sub
   return { subject: "You are on the QuickHire letter list", html, text };
 }
 
-// Resend Contacts. One audience holds the whole list, and the audience is found
-// rather than configured: RESEND_AUDIENCE_ID wins when it is set, otherwise the
-// account's first audience is used and one is created if there is none. That way
-// the list works without another dashboard step.
-let cachedAudienceId: string | null = null;
-
-async function resendAudienceId(apiKey: string): Promise<string> {
-  const configured = (process.env.RESEND_AUDIENCE_ID || "").trim();
-  if (configured) return configured;
-  if (cachedAudienceId) return cachedAudienceId;
-  const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
-  const list = await fetch("https://api.resend.com/audiences", { headers, signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS) });
-  if (list.ok) {
-    const body = await list.json().catch(() => ({}));
-    const first = Array.isArray(body?.data) ? body.data[0] : null;
-    if (first?.id) {
-      cachedAudienceId = String(first.id);
-      return cachedAudienceId;
-    }
-  }
-  const created = await fetch("https://api.resend.com/audiences", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ name: "QuickHire letter" }),
-    signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
-  });
-  const createdBody = await created.json().catch(() => ({}));
-  if (created.ok && createdBody?.id) {
-    cachedAudienceId = String(createdBody.id);
-    return cachedAudienceId;
-  }
-  return "";
-}
-
+// Resend Contacts. The list lives with the provider so bounces and complaints
+// are handled by something that understands them. Current API: POST /contacts to
+// add, DELETE /contacts/{email} to remove.
 async function resendContact(action: "add" | "remove", email: string): Promise<{ ok: boolean; error?: string }> {
   const apiKey = (process.env.RESEND_API_KEY || "").trim();
   if (!apiKey) return { ok: false, error: "Email is not configured." };
-  const audienceId = await resendAudienceId(apiKey);
-  if (!audienceId) {
-    console.warn("[QuickHire Newsletter] no Resend audience available; contact not changed.");
-    return { ok: false, error: "The list is not set up yet." };
-  }
   try {
-    const res = await fetch(`https://api.resend.com/audiences/${audienceId}/contacts${action === "remove" ? `/${encodeURIComponent(email)}` : ""}`, {
-      method: action === "add" ? "POST" : "DELETE",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: action === "add" ? JSON.stringify({ email, unsubscribed: false }) : undefined,
-      signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
-    });
+    const res = await fetch(
+      action === "add" ? "https://api.resend.com/contacts" : `https://api.resend.com/contacts/${encodeURIComponent(email)}`,
+      {
+        method: action === "add" ? "POST" : "DELETE",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: action === "add" ? JSON.stringify({ email, unsubscribed: false }) : undefined,
+        signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
+      }
+    );
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      // Already on the list is a success from the person's point of view.
-      if (res.status === 409 || /already exists/i.test(body?.message || "")) return { ok: true };
+      // Already on the list, or already gone: both are what the person wanted.
+      if (res.status === 409 || res.status === 404 || /already exists/i.test(body?.message || "")) return { ok: true };
+      console.error("[QuickHire Newsletter] contact change refused:", res.status, body?.message || "");
       return { ok: false, error: body?.message || `Provider returned ${res.status}` };
     }
     return { ok: true };
