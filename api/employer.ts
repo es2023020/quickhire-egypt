@@ -1119,6 +1119,28 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ ok: true });
       }
 
+      if (body.action === "ledger_delete_charge") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can remove a charge." });
+        const chargeId = String(body.charge_id || "").trim();
+        if (!chargeId) return res.status(400).json({ error: "Choose the charge to remove." });
+        const { data: payments } = await supabase
+          .from("billing_payments")
+          .select("id")
+          .eq("charge_id", chargeId);
+        if ((payments ?? []).length > 0 && body.cascade !== true) {
+          return res.status(409).json({
+            error: `That charge already has ${payments!.length} payment(s) recorded. Confirm the full removal if it was raised in error.`,
+          });
+        }
+        if ((payments ?? []).length > 0) {
+          const { error: payErr } = await supabase.from("billing_payments").delete().eq("charge_id", chargeId);
+          if (payErr) return res.status(500).json({ error: payErr.message });
+        }
+        const { error: chargeErr } = await supabase.from("hire_charges").delete().eq("id", chargeId);
+        if (chargeErr) return res.status(500).json({ error: chargeErr.message });
+        return res.status(200).json({ ok: true, removed_payments: (payments ?? []).length });
+      }
+
       if (body.action === "ledger_set_price") {
         if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can set a price." });
         const amount = Number(body.amount_minor);
