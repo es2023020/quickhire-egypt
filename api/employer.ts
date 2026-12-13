@@ -1570,16 +1570,29 @@ export default async function handler(req: any, res: any) {
             .eq("application_id", updated.id)
             .maybeSingle();
           if (!existingCharge) {
+            // The hire response does not carry the offer, so read it: the charge
+            // needs the company name as it is today and the employer it belongs to.
+            let chargeEmployerId = updated.offer?.employer_id ?? actor.employer?.id ?? null;
+            let chargeCompany = updated.offer?.company || actor.employer?.company_name || "";
+            if (!chargeCompany || !chargeEmployerId) {
+              const { data: offerRow } = await supabase
+                .from("offers")
+                .select("company, employer_id")
+                .eq("id", updated.offer_id)
+                .maybeSingle();
+              chargeCompany = chargeCompany || offerRow?.company || "Unknown company";
+              chargeEmployerId = chargeEmployerId || offerRow?.employer_id || null;
+            }
             const { data: priceRows } = await supabase.rpc("price_in_force", {
-              p_employer_id: updated.offer?.employer_id ?? actor.employer?.id ?? null,
+              p_employer_id: chargeEmployerId,
             });
             const price = Array.isArray(priceRows) ? priceRows[0] : priceRows;
             if (price) {
               await supabase.from("hire_charges").insert({
                 application_id: updated.id,
-                employer_id: updated.offer?.employer_id ?? actor.employer?.id ?? null,
+                employer_id: chargeEmployerId,
                 offer_id: updated.offer_id ?? null,
-                company_name: updated.offer?.company || actor.employer?.company_name || "Unknown company",
+                company_name: chargeCompany,
                 amount_minor: price.amount_minor,
                 currency: price.currency || "EGP",
                 charged_on: new Date().toISOString().slice(0, 10),
