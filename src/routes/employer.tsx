@@ -193,14 +193,16 @@ function EmployerPortalPage() {
       status?: string;
       attendance?: string;
       outcome_notes?: string | null;
+      name?: string;
     }) => {
+      const { name: _name, ...payload } = params;
       const res = await fetch("/api/employer", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${sessionToken}`,
         },
-        body: JSON.stringify(params),
+        body: JSON.stringify(payload),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Failed to update candidate decision");
@@ -210,6 +212,14 @@ function EmployerPortalPage() {
       qc.invalidateQueries({ queryKey: ["employer", "workspace"] });
       if (params.outcome_code) {
         setUndoable((prev) => ({ ...prev, [params.id]: Date.now() }));
+        if (params.outcome_code === "rejected_client" || params.outcome_code === "passed_offer") {
+          setPendingEmail({
+            id: params.id,
+            kind: params.outcome_code === "rejected_client" ? "rejection" : "offer",
+            name: params.name || "this candidate",
+          });
+          setEmailPreview(null);
+        }
         toast.success("Decision saved.", {
           action: { label: "Undo", onClick: () => undoDecisionMutation.mutate(params.id) },
         });
@@ -234,6 +244,61 @@ function EmployerPortalPage() {
     placement_fee_egp?: number | null;
   } | null>(null);
   const [undoable, setUndoable] = useState<Record<string, number>>({});
+  const [pendingEmail, setPendingEmail] = useState<{
+    id: string;
+    kind: "interview" | "offer" | "rejection";
+    name: string;
+  } | null>(null);
+  const [emailPreview, setEmailPreview] = useState<{ subject: string; text: string } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  const readPendingEmail = async () => {
+    if (!pendingEmail) return;
+    setPreviewLoading(true);
+    try {
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({
+          action: "send_stage_email",
+          application_id: pendingEmail.id,
+          kind: pendingEmail.kind,
+          preview: true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not open the message.");
+      setEmailPreview({ subject: json.subject || "", text: json.preview || "" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not open the message.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const sendPendingEmail = useMutation({
+    mutationFn: async () => {
+      if (!pendingEmail) throw new Error("Nothing to send.");
+      const res = await fetch("/api/employer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({
+          action: "send_stage_email",
+          application_id: pendingEmail.id,
+          kind: pendingEmail.kind,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "The message could not be sent.");
+      return json;
+    },
+    onSuccess: () => {
+      toast.success("Message sent.");
+      setPendingEmail(null);
+      setEmailPreview(null);
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "The message could not be sent."),
+  });
 
   const undoDecisionMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -980,7 +1045,7 @@ function EmployerPortalPage() {
                           Shortlist
                         </button>
                         <button
-                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "rejected_client" })}
+                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "rejected_client", name: candidate.full_name })}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                         >
                           <X className="size-3" /> Reject
@@ -1014,7 +1079,7 @@ function EmployerPortalPage() {
                               onClick={() => {
                                 const target = hireTarget;
                                 setHireTarget(null);
-                                if (target) updateDecisionMutation.mutate({ id: target.id, outcome_code: "passed_offer" });
+                                if (target) updateDecisionMutation.mutate({ id: target.id, outcome_code: "passed_offer", name: target.full_name });
                               }}
                               className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
                             >

@@ -813,7 +813,7 @@ export default async function handler(req: any, res: any) {
           // the interface still arrives in the JSON.
           if (!actor.isAdmin) return forEmployer(row);
           return row;
-        });
+        }));
       }
 
       const totalCandidates = allCandidates.length;
@@ -1030,6 +1030,64 @@ export default async function handler(req: any, res: any) {
         }
 
         return res.status(200).json({ ok: true, employer: updated, message: "Company profile updated." });
+      }
+
+      // Sending a stage message is its own action, on purpose: the app never
+      // mails a candidate because somebody changed a status. The person who made
+      // the change is asked first, in one line, and this is what their yes calls.
+      if (body.action === "send_stage_email") {
+        const applicationId = String(body.application_id || "").trim();
+        const kind = String(body.kind || "").trim();
+        if (!applicationId || !["interview", "offer", "rejection"].includes(kind)) {
+          return res.status(400).json({ error: "Choose which message to send." });
+        }
+        if (!(await verifyOwnership([applicationId]))) {
+          return res.status(403).json({ error: "That candidate is outside your company scope." });
+        }
+        const { data: row, error: readErr } = await supabase
+          .from("applications")
+          .select("id, full_name, email, interview_date, interview_time, interview_site, interview_address, gate_pass_code, interview_maps_link, offer:offers(title, company, salary_text, location)")
+          .eq("id", applicationId)
+          .maybeSingle();
+        if (readErr) return res.status(500).json({ error: readErr.message });
+        if (!row?.email) return res.status(409).json({ error: "That candidate has no email address on record." });
+        const offerRow = Array.isArray(row.offer) ? row.offer[0] : row.offer;
+        const built =
+          kind === "interview"
+            ? interviewInvitationEmail({
+                fullName: row.full_name,
+                roleTitle: offerRow?.title || "the role",
+                company: offerRow?.company || "",
+                date: row.interview_date || "",
+                time: row.interview_time || "",
+                site: row.interview_site || "",
+                address: row.interview_address || "",
+                gatePass: row.gate_pass_code || "",
+                applicationId: row.id,
+                mapsUrl: row.interview_maps_link || null,
+              })
+            : kind === "offer"
+              ? offerExtendedEmail({
+                  fullName: row.full_name,
+                  roleTitle: offerRow?.title || "the role",
+                  company: offerRow?.company || "",
+                  salaryText: offerRow?.salary_text || "",
+                  location: offerRow?.location || "",
+                  applicationId: row.id,
+                })
+              : applicationRejectedEmail({
+                  fullName: row.full_name,
+                  roleTitle: offerRow?.title || "the role",
+                  company: offerRow?.company || "",
+                });
+        if (body.preview === true) {
+          return res.status(200).json({ ok: true, previewOnly: true, subject: built.subject, preview: built.text });
+        }
+        const sent = await sendEmail({ to: row.email, ...built });
+        if (!sent.ok && !sent.skipped) {
+          return res.status(502).json({ error: "The message could not be sent. Try again in a minute." });
+        }
+        return res.status(200).json({ ok: true, sent: sent.ok, subject: built.subject, preview: built.text.slice(0, 400) });
       }
 
       // ── Hire ledger ────────────────────────────────────────────────────────
