@@ -333,13 +333,13 @@ function ApplicantDetail() {
           url = URL.createObjectURL(file);
           setCvUrl(url);
         } else if (active) {
-          // Fallback to bundled placeholder CV for demo candidates
-          setCvUrl("/placeholder-cv.pdf");
+          // No sample document: if the file cannot be found, say so.
+          setCvUrl(null);
         }
       } catch (e) {
         console.error("Error reading CV from IndexedDB", e);
         if (active) {
-          setCvUrl("/placeholder-cv.pdf");
+          setCvUrl(null);
         }
       }
     }
@@ -544,13 +544,26 @@ function ApplicantDetail() {
     });
   }
 
+  function openCv(fileName: string) {
+    if (!cvUrl) {
+      toast.error("This CV could not be opened. Ask QuickHire to re-upload it.");
+      return;
+    }
+    openDocumentSafely(cvUrl, fileName);
+  }
+
+  function downloadCv(fileName: string) {
+    if (!cvUrl) {
+      toast.error("This CV could not be opened. Ask QuickHire to re-upload it.");
+      return;
+    }
+    downloadDocumentSafely(cvUrl, fileName);
+  }
+
   async function handleCopyCv() {
     try {
       let blob: Blob | null = null;
-      if (cvUrl === "/placeholder-cv.pdf") {
-        const res = await fetch("/placeholder-cv.pdf");
-        blob = await res.blob();
-      } else {
+      if (cvUrl) {
         const file = await getFile(`${id}-cv`);
         if (file) blob = file;
       }
@@ -568,7 +581,7 @@ function ApplicantDetail() {
       console.error(err);
       toast.info("Browser security restricts copying document files directly to clipboard. The CV is downloading instead — drag & drop it directly into WhatsApp!");
       
-      downloadDocumentSafely(cvUrl || "/placeholder-cv.pdf", app?.cv_path?.split("/").pop() || "cv.pdf");
+      downloadCv(app?.cv_path?.split("/").pop() || "cv.pdf");
     }
   }
 
@@ -2289,14 +2302,14 @@ function ApplicantDetail() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => openDocumentSafely(cvUrl || "/placeholder-cv.pdf", app.cv_path?.split("/").pop() || "candidate-cv.pdf")}
+                      onClick={() => openCv(app.cv_path?.split("/").pop() || "candidate-cv.pdf")}
                       className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-1 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:border-white/20 transition-colors cursor-pointer"
                     >
                       <ExternalLink className="size-3" /> Open
                     </button>
                     <button
                       type="button"
-                      onClick={() => downloadDocumentSafely(cvUrl || "/placeholder-cv.pdf", app.cv_path?.split("/").pop() || "candidate-cv.pdf")}
+                      onClick={() => downloadCv(app.cv_path?.split("/").pop() || "candidate-cv.pdf")}
                       className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-1 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:border-white/20 transition-colors cursor-pointer"
                     >
                       <Download className="size-3" /> Download
@@ -2396,7 +2409,7 @@ function ApplicantDetail() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => downloadDocumentSafely(cvUrl || "/placeholder-cv.pdf", app.cv_path?.split("/").pop() || "candidate-cv.pdf")}
+                      onClick={() => downloadCv(app.cv_path?.split("/").pop() || "candidate-cv.pdf")}
                       className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-1 px-3 py-1 text-xs font-medium text-white hover:bg-surface-3 transition-colors cursor-pointer"
                     >
                       <Download className="size-3" /> Download
@@ -2411,7 +2424,7 @@ function ApplicantDetail() {
                 </div>
                 <div className="flex-1 bg-surface-3 p-2 overflow-hidden">
                   <iframe
-                    src={cvUrl || "/placeholder-cv.pdf"}
+                    src={cvUrl || "about:blank"}
                     title="Candidate Resume"
                     className="w-full h-full rounded-xl border border-white/10 bg-white"
                   />
