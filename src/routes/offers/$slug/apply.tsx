@@ -96,10 +96,85 @@ function getRoleQuestions(category: string) {
   return key ? ROLE_SPECIFIC_QUESTIONS[key] : [];
 }
 
+/**
+ * iOS in-app browsers (WhatsApp, Facebook, Instagram, LinkedIn and friends) cannot
+ * grant microphone access, so recording dies with a bare permission error. Detect
+ * them and point the candidate at Safari instead of leaving them stuck. The rest of
+ * the form still works: they can upload an audio file without recording.
+ */
+function detectIosInAppBrowser(): { inApp: boolean; app: string } {
+  if (typeof navigator === "undefined") return { inApp: false, app: "" };
+  const ua = navigator.userAgent || "";
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  if (!isIos) return { inApp: false, app: "" };
+  const apps: Array<[RegExp, string]> = [
+    [/WhatsApp/i, "WhatsApp"],
+    [/FBAN|FBAV|FB_IAB|Messenger/i, "Facebook"],
+    [/Instagram/i, "Instagram"],
+    [/LinkedInApp/i, "LinkedIn"],
+    [/Snapchat/i, "Snapchat"],
+    [/Line\//i, "LINE"],
+    [/TikTok|BytedanceWebview/i, "TikTok"],
+  ];
+  for (const [re, name] of apps) if (re.test(ua)) return { inApp: true, app: name };
+  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+  return { inApp: !isSafari, app: "this app" };
+}
+
+function IosRecordNotice({ app }: { app: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2.5">
+      <div className="flex items-start gap-2.5">
+        <AlertTriangle className="size-4 text-amber-300 shrink-0 mt-0.5" />
+        <div className="space-y-1">
+          <div className="text-sm font-bold text-amber-200">Open this page in Safari to record your voice note</div>
+          <p className="text-xs leading-relaxed text-amber-100/85">
+            {app === "this app" ? "This in-app browser" : `The ${app} browser`} on iPhone is not allowed to use the
+            microphone, so recording cannot start here. Tap the menu at the top of this screen and choose
+            &quot;Open in Safari&quot;, or copy the link and paste it into Safari. Everything else on this form works
+            here, and you can also upload an audio file instead of recording.
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            const url = typeof window !== "undefined" ? window.location.href : "";
+            // iOS honours this scheme by handing the URL to Safari.
+            if (url) window.location.href = `x-safari-${url}`;
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-black"
+        >
+          Open in Safari
+        </button>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(window.location.href);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              setCopied(false);
+            }
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-400/40 px-3 py-1.5 text-xs font-bold text-amber-200"
+        >
+          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? "Link copied" : "Copy link"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ApplyPage() {
   const { slug } = Route.useParams();
   const { data: offer } = useSuspenseQuery(offerQO(slug));
   const navigate = useNavigate();
+  const [iosInApp] = useState(() => detectIosInAppBrowser());
   const [submitting, setSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState("");
   const [submitProgress, setSubmitProgress] = useState<number | null>(null);
@@ -576,6 +651,7 @@ function ApplyPage() {
         {/* Voice Notes */}
         {voiceReqs.length > 0 && (
           <section className="space-y-4">
+            {iosInApp.inApp && <IosRecordNotice app={iosInApp.app} />}
             <div>
               <h2 className="font-display text-2xl font-bold text-white">
                 {AI_SCREENING_ENABLED ? "AI Voice Assessment" : "Your Voice Note"}
