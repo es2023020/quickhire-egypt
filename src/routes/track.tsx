@@ -71,7 +71,7 @@ const CANDIDATE_MILESTONES = [
   },
   {
     key: "assessment",
-    label: "Assessment & Scoring",
+    label: "Assessment",
     desc: "Language check completed",
     activeStages: ["test_invited", "test_completed"],
   },
