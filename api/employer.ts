@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 // ─── email: generated from api/_email.ts, do not edit here ───
+import { createHmac as emailCreateHmac, timingSafeEqual as emailTimingSafeEqual } from "node:crypto";
 // Transactional email. Self-contained on purpose: a module imported into an api/
 // function is not bundled the way the app is, so this file is copied into each
 // function that sends mail by scripts/sync-email.mjs and checked by --check.
@@ -14,22 +15,17 @@ import { createClient } from "@supabase/supabase-js";
 //   EMAIL_REPLY_TO   - defaults to quickhireg@gmail.com, the inbox a person reads
 //   SITE_ORIGIN      - absolute links in the mail
 
-// HMAC without a top-level import: this block is copied into files that already
-// import node:crypto under other names, and a second import of the same binding
-// would collide.
+// The aliased import travels with this block into every function that sends
+// mail, so it never collides with a function's own crypto import.
 function emailHmac(key: string, data: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
-  return nodeCrypto.createHmac("sha256", key).update(data).digest("hex");
+  return emailCreateHmac("sha256", key).update(data).digest("hex");
 }
 
 function emailSafeEqual(a: string, b: string): boolean {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
   const left = Buffer.from(a);
   const right = Buffer.from(b);
   if (left.length !== right.length) return false;
-  return nodeCrypto.timingSafeEqual(left, right);
+  return emailTimingSafeEqual(left, right);
 }
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
