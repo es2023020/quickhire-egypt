@@ -129,7 +129,7 @@ function AnalyticsPage() {
           <BarChart3 className="size-3.5" /> RECRUITMENT INTELLIGENCE
         </div>
         <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-white flex items-center gap-2.5">
-          Recruitment Funnel Analytics
+          Recruitment Funnel &amp; AI Analytics
         </h1>
         <p className="mt-1 text-sm text-[#E4E4E7]/80">
           Real-time BPO throughput, qualification yield, drop-off rates, and talent distribution.
@@ -158,6 +158,13 @@ function AnalyticsPage() {
           value={`${conversionRate}%`}
           color="text-primary"
           sub={`${hired} candidates placed`}
+        />
+        <KpiCard
+          icon={Sparkles}
+          label="Mean AI Fluency Score"
+          value={avgScore}
+          color="text-primary"
+          sub="out of 30 total evaluation points"
         />
       </div>
 
@@ -229,8 +236,31 @@ function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Grid: applications by role */}
+      {/* Grid: AI Score Distribution & Roles Breakdown */}
       <div className="grid gap-6 lg:grid-cols-2">
+        {/* Score Distribution */}
+        <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl p-6 md:p-8 space-y-5">
+          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+            <Sparkles className="size-4 text-primary" /> AI Assessment Fluency Tiers
+          </h2>
+          <div className="space-y-4">
+            {scoreBuckets.map(({ label, count, color }) => (
+              <div key={label} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-zinc-300 font-semibold">{label}</span>
+                  <span className="font-mono font-bold text-white">{count} candidates</span>
+                </div>
+                <div className="h-2 rounded-full bg-surface-2 overflow-hidden border border-white/5">
+                  <div
+                    className={cn("h-full rounded-full transition-all", color)}
+                    style={{ width: `${total > 0 ? (count / total) * 100 : 0}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Applications by Role */}
         <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl p-6 md:p-8 space-y-5">
           <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">

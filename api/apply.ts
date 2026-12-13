@@ -947,9 +947,9 @@ export default async function handler(req: any, res: any) {
     const gatePassCode = generateGatePassCode();
     const now = new Date().toISOString();
 
-    // No AI screening: the recording is stored for the employer to listen to and
-    // is never sent to a model provider.
-    const initialScoring = pendingScoring(false);
+    const consentedToEmberAudio = data.voice_ai_consent === "ember-vertex-audio-v1";
+    const autoScore = autoScoreEnabled && consentedToEmberAudio;
+    const initialScoring = pendingScoring(autoScore);
     const storedVoiceNotes = [];
     for (const note of Array.isArray(data.voice_notes) ? data.voice_notes : []) {
       const path = note?.path;
@@ -963,6 +963,7 @@ export default async function handler(req: any, res: any) {
         .update(JSON.stringify(["quickhire:stored-voice:v1", newId, path])).digest("hex");
       storedVoiceNotes.push({
         lang: note.lang, path: `voice-notes:${path}`, storageProof, duration_seconds: note.duration_seconds,
+        ...(consentedToEmberAudio ? { emberAudioConsentProof: emberAudioConsentProof(SUPABASE_SERVICE_ROLE_KEY, newId, path) } : {}),
       });
     }
 
@@ -1007,17 +1008,59 @@ export default async function handler(req: any, res: any) {
       return res.status(500).json({ error: `Failed to record application: ${insertError.message}` });
     }
 
-    // Nothing is scored. The row keeps null scores and a plain reason so the
-    // employer's list reads honestly: listen and decide.
-    const scored = {
+    // Listen to the recording and score it against this role. If anything fails,
+    // the application is already saved and the row keeps the reason instead of a score.
+    let scored = {
       english_score: null as number | null,
       comm_score: null as number | null,
       exp_score: null as number | null,
       total_score: null as number | null,
-      ai_reason: null as string | null,
-      scoring_status: initialScoring.scoring_status,
+      ai_reason: autoScore ? "Scoring in progress" : "Not scored yet",
+      scoring_status: autoScore ? "pending" : "failed",
     };
-    const heard = { detected_language: null as string | null, required_language: null as string | null, transcript: "" };
+    // Returned to the candidate so they can see what was heard, and so the same
+    // answer proves on the spot whether the deployed model actually listened.
+    let heard = {
+      detected_language: null as string | null,
+      required_language: null as string | null,
+      transcript: "",
+    };
+    if (autoScore) try {
+      const outcome = await runApplicationScoring({
+        supabase,
+        serviceKey: SUPABASE_SERVICE_ROLE_KEY,
+        applicationId: newId,
+      });
+      if (outcome) {
+        scored = {
+          english_score: outcome.english_score,
+          comm_score: outcome.comm_score,
+          exp_score: outcome.exp_score,
+          total_score: outcome.total_score,
+          ai_reason: outcome.ai_notes,
+          scoring_status: outcome.status,
+        };
+        heard = {
+          detected_language: outcome.voice_notes?.[0]?.detected_language ?? null,
+          required_language: outcome.scored_language,
+          transcript: Object.values(outcome.transcripts)[0] ?? "",
+        };
+      }
+    } catch (err) {
+      console.error("[QuickHire Apply] scoring failed:", err);
+      scored.ai_reason = "Not scored: scoring could not run.";
+      scored.scoring_status = "error";
+      // Leave the row honest rather than stuck on "pending" with no reason.
+      await supabase
+        .from("applications")
+        .update({
+          scoring_status: "error",
+          ai_notes: scored.ai_reason,
+          ai_reason: scored.ai_reason,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", newId);
+    }
 
     return res.status(200).json({
       ok: true,

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { adminListOffers } from "@/lib/offers.functions";
 import { adminListApplications, adminStats } from "@/lib/applications.functions";
+import { ScorePill } from "@/components/score-pill";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -49,8 +50,9 @@ function AdminDashboard() {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 10);
 
-  const latestApps = [...allApps]
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  const topApps = [...allApps]
+    .filter(a => a.total_score != null)
+    .sort((a, b) => (b.total_score ?? 0) - (a.total_score ?? 0))
     .slice(0, 5);
 
   const statCards = [
@@ -152,17 +154,17 @@ function AdminDashboard() {
         {/* Right column */}
         <div className="flex flex-col gap-6">
 
-          {/* Latest applications */}
+          {/* Top scored */}
           <div className="rounded-3xl border border-white/[0.08] bg-surface-1 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4.5">
               <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
-                <Users className="size-4 text-primary" /> Latest Applications
+                <TrendingUp className="size-4 text-primary" /> Top AI Scored
               </h2>
             </div>
             <div className="divide-y divide-white/[0.06]">
-              {latestApps.length === 0 ? (
-                <div className="px-6 py-8 text-center text-xs text-muted-foreground">No applications yet</div>
-              ) : latestApps.map((a, i) => (
+              {topApps.length === 0 ? (
+                <div className="px-6 py-8 text-center text-xs text-muted-foreground">No scored candidates yet</div>
+              ) : topApps.map((a, i) => (
                 <Link
                   key={a.id}
                   to="/admin/applicants/$id"
@@ -179,7 +181,7 @@ function AdminDashboard() {
                     <div className="truncate text-xs font-bold text-white">{a.full_name}</div>
                     <div className="truncate text-[11px] text-muted-foreground">{a.offer?.title}</div>
                   </div>
-                  <div className="text-[11px] text-muted-foreground shrink-0">{new Date(a.created_at).toLocaleDateString()}</div>
+                  <div className="font-display text-sm font-bold text-primary shrink-0">{a.total_score}<span className="text-xs font-normal text-muted-foreground">/30</span></div>
                 </Link>
               ))}
             </div>

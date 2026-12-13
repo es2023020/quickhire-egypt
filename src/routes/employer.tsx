@@ -10,11 +10,13 @@ import {
 import { toast } from "sonner";
 import { QuickHireLogo } from "@/components/logo";
 import { VoiceAudioPlayer } from "@/components/voice-audio-player";
+import { ScorePill } from "@/components/score-pill";
 import { openDocumentSafely } from "@/lib/document-utils";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { FIXED_FEE_SCHEDULE, calculateFixedPlacementFee } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { roleLanguageName } from "@/lib/score-labels";
 
 export const Route = createFileRoute("/employer")({
   head: () => ({
@@ -391,7 +393,7 @@ function EmployerPortalPage() {
                 Listen to candidates in 10 seconds. Pay a fixed fee only when you hire.
               </h1>
               <p className="text-base text-zinc-300 leading-relaxed">
-                No percentage guesswork. Every candidate arrives with a voice note you can play, a verified CV, and Wave Gate Pass logistics. Zero upfront cost.
+                No percentage guesswork. Every candidate arrives with a scored English/language voice recording, verified CV, and Wave Gate Pass logistics. Zero upfront cost.
               </p>
             </div>
 
@@ -656,7 +658,7 @@ function EmployerPortalPage() {
                     <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
                       Candidates can only apply to a role you have published. Post your first role (title, language,
                       salary and location), then share its apply link. Every application lands here within seconds with
-                      the candidate&apos;s name, phone, their voice note and their CV.
+                      the candidate&apos;s name, phone, AI screening score, their voice note and their CV.
                     </p>
                     <button
                       onClick={() => setActiveMainTab("post_job")}
@@ -670,7 +672,7 @@ function EmployerPortalPage() {
                     <h3 className="font-display text-lg font-bold text-white">No one has applied yet</h3>
                     <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
                       Your role is live on the QuickHire job board. Applications appear here automatically, newest
-                      first, each with the candidate&apos;s voice note and CV. To speed it up, share
+                      first, each with the candidate&apos;s voice note, AI screening score and CV. To speed it up, share
                       the apply link directly:
                     </p>
                     <div className="mx-auto max-w-xl space-y-2">
@@ -730,6 +732,7 @@ function EmployerPortalPage() {
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-display text-lg font-bold text-white">{candidate.full_name}</h3>
+                          {candidate.total_score == null ? <span>Not scored yet</span> : <ScorePill score={candidate.total_score} max={30} label="AI" />}
                           {candidate.outcome_code && (
                             <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold border", getOutcomeDefinition(candidate.outcome_code)?.badgeStyle)}>
                               {getOutcomeDefinition(candidate.outcome_code)?.shortLabel || candidate.outcome_code}
@@ -748,6 +751,9 @@ function EmployerPortalPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-xs text-zinc-200">
+                          {roleLanguageName(candidate.offer?.language) || "Language"}: <b>{candidate.english_score ?? "—"}/10</b> · Comm: <b>{candidate.comm_score ?? "—"}/10</b> · Exp: <b>{candidate.exp_score ?? "—"}/10</b>
+                        </span>
                         {candidate.cv_data || candidate.cv_path ? (
                           <button
                             onClick={() => openDocumentSafely(candidate.cv_data || candidate.cv_path, candidate.full_name)}
@@ -772,6 +778,14 @@ function EmployerPortalPage() {
                         ) : null}
                       </div>
                     </div>
+
+                    {/* One-Line AI Reason */}
+                    {(candidate.ai_reason || candidate.ai_notes) && (
+                      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-xs text-zinc-200">
+                        <span className="font-bold text-primary mr-1.5">AI Verdict:</span>
+                        {candidate.ai_reason || candidate.ai_notes}
+                      </div>
+                    )}
 
                     {/* 10-Second Voice Audio Playback */}
                     {candidate.voice_notes && candidate.voice_notes.length > 0 && (
@@ -814,7 +828,7 @@ function EmployerPortalPage() {
                           onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_offer" })}
                           className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
                         >
-                          <Award className="size-3" /> Accept &amp; extend offer
+                          <Award className="size-3" /> Hire / Extend Offer
                         </button>
                         <button
                           onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_backup" })}
@@ -826,7 +840,7 @@ function EmployerPortalPage() {
                           onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "rejected_client" })}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                         >
-                          <X className="size-3" /> Reject application
+                          <X className="size-3" /> Reject
                         </button>
                       </div>
                     </div>
@@ -851,7 +865,7 @@ function EmployerPortalPage() {
               <div>
                 <h2 className="font-display text-2xl font-bold text-white">Post a New Role</h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Published immediately to QuickHire&apos;s job board, with a voice note prompt for candidates.
+                  Published immediately to QuickHire&apos;s job board with built-in AI voice screening.
                 </p>
               </div>
 

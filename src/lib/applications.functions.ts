@@ -1,3 +1,4 @@
+import { requestApplicationScoring } from "./ai-scoring";
 import { supabase } from "@/integrations/supabase/client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -560,6 +561,22 @@ export async function adminGetSignedUrl(_args: {
   data: { bucket: string; path: string };
 }): Promise<{ url: string }> {
   return { url: "" };
+}
+
+// ─── Admin: AI re-score ───────────────────────────────────────────────────────
+
+export async function adminRescore({ data }: { data: { id: string } }): Promise<{
+  ok: boolean;
+  status: string;
+  message: string;
+}> {
+  try {
+    const result = await requestApplicationScoring(data.id);
+    return { ok: result.ok, status: result.status, message: result.message };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Scoring failed.";
+    return { ok: false, status: "error", message };
+  }
 }
 
 // ─── Admin: stats ─────────────────────────────────────────────────────────────
