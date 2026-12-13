@@ -101,6 +101,8 @@ function ApplyPage() {
   const { data: offer } = useSuspenseQuery(offerQO(slug));
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [submitStage, setSubmitStage] = useState("");
+  const [submitProgress, setSubmitProgress] = useState<number | null>(null);
   const [done, setDone] = useState(false);
 
   const allOffersQuery = useQuery({
@@ -208,40 +210,66 @@ function ApplyPage() {
     }
     setSubmitting(true);
     try {
-      // 1. Upload CV to Supabase Storage Bucket ('resumes')
+      // 1 + 2. Upload the CV and every voice note together, showing real byte progress.
+      const totalUploads = 1 + voiceReqs.length;
+      const uploadProgress = new Array(totalUploads).fill(0);
+      const reportProgress = () => {
+        const sum = uploadProgress.reduce((a, b) => a + b, 0);
+        setSubmitProgress(Math.round((sum / totalUploads) * 100));
+      };
+
+      setSubmitStage(totalUploads > 1 ? "Uploading your CV and voice notes…" : "Uploading your CV…");
+      setSubmitProgress(0);
+
+      const [uploadedCv, ...voiceUploads] = await Promise.all([
+        uploadCandidateAsset({
+          file: cvFile,
+          bucket: "resumes",
+          fileName: cvFile.name,
+          onProgress: (f) => {
+            uploadProgress[0] = f;
+            reportProgress();
+          },
+        }),
+        ...voiceReqs.map((v, i) => {
+          const blob = voiceBlobs[v.lang]!;
+          const ext = blob.type.includes("mp4") || blob.type.includes("m4a") ? "m4a"
+            : blob.type.includes("mp3") || blob.type.includes("mpeg") ? "mp3"
+            : blob.type.includes("wav") ? "wav"
+            : blob.type.includes("ogg") ? "ogg" : "webm";
+          return uploadCandidateAsset({
+            file: blob,
+            bucket: "voice-notes",
+            fileName: `${v.lang.toLowerCase()}_recording.${ext}`,
+            onProgress: (f) => {
+              uploadProgress[i + 1] = f;
+              reportProgress();
+            },
+          });
+        }),
+      ]);
+
       let cvPath = fakePath("cvs", cvFile.name);
       let cvDataUrl: string | null = null;
-      try {
-        cvDataUrl = await blobToBase64(cvFile);
-      } catch (err) {
-        console.warn("Failed to encode CV base64:", err);
-      }
-
-      const uploadedCv = await uploadCandidateAsset({
-        file: cvFile,
-        bucket: "resumes",
-        fileName: cvFile.name,
-      });
       if (uploadedCv?.publicUrl) {
         cvPath = uploadedCv.publicUrl;
+      } else {
+        try {
+          cvDataUrl = await blobToBase64(cvFile);
+        } catch (err) {
+          console.warn("Failed to encode CV base64:", err);
+        }
       }
 
-      // 2. Upload Voice Notes to Supabase Storage Bucket ('voice-notes')
       const voiceNotes: Array<{ lang: string; path: string; uploadReceipt: string; duration_seconds?: number }> = [];
-      for (const v of voiceReqs) {
-        const blob = voiceBlobs[v.lang]!;
-        const ext = blob.type.includes("mp4") || blob.type.includes("m4a") ? "m4a"
-          : blob.type.includes("mp3") || blob.type.includes("mpeg") ? "mp3"
-          : blob.type.includes("wav") ? "wav"
-          : blob.type.includes("ogg") ? "ogg" : "webm";
-        const uploaded = await uploadCandidateAsset({
-          file: blob,
-          bucket: "voice-notes",
-          fileName: `${v.lang.toLowerCase()}_recording.${ext}`,
-        });
+      for (let i = 0; i < voiceReqs.length; i++) {
+        const v = voiceReqs[i];
+        const uploaded = voiceUploads[i];
         if (!uploaded?.uploadReceipt) throw new Error(`Could not upload the ${v.lang} voice note. Please try again.`);
         voiceNotes.push({ lang: v.lang, path: uploaded.path, uploadReceipt: uploaded.uploadReceipt, duration_seconds: voiceMetas[v.lang]?.duration_seconds });
       }
+
+      setSubmitStage("Saving your application…");
 
       const answers: Record<string, string> = {
         worked_before_at_company: workedBefore,
@@ -273,6 +301,7 @@ function ApplyPage() {
       });
       if (referral_code) setGeneratedRefCode(referral_code);
 
+      setSubmitStage("Finishing up…");
       await saveFile(`${appId}-cv`, cvFile);
       for (let i = 0; i < voiceReqs.length; i++) {
         const blob = voiceBlobs[voiceReqs[i].lang]!;
@@ -291,6 +320,8 @@ function ApplyPage() {
       }
     } finally {
       setSubmitting(false);
+      setSubmitStage("");
+      setSubmitProgress(null);
     }
   }
 
@@ -655,9 +686,26 @@ function ApplyPage() {
             className="group inline-flex w-full items-center justify-center gap-3 rounded-xl bg-primary px-8 py-4.5 text-base font-bold text-primary-foreground shadow-[0_0_15px_rgba(182,255,46,0.35)] hover:shadow-[0_0_25px_rgba(182,255,46,0.65)] hover:bg-[#c2ff47] active:scale-[0.98] disabled:opacity-60 transition-all duration-200 cursor-pointer"
           >
             {submitting && <Loader2 className="size-5 animate-spin" />}
-            <span>{submitting ? "Submitting Application & Uploading Audio…" : "Submit Application Now"}</span>
+            <span>
+              {submitting
+                ? `${submitStage || "Submitting your application…"}${submitProgress !== null ? ` ${submitProgress}%` : ""}`
+                : "Submit Application Now"}
+            </span>
             {!submitting && <ArrowRight className="size-4.5 transition-transform duration-200 group-hover:translate-x-1" />}
           </button>
+          {submitting && (
+            <div className="space-y-1.5" aria-live="polite">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-200"
+                  style={{ width: `${submitProgress ?? 8}%` }}
+                />
+              </div>
+              <p className="text-center text-[11px] text-muted-foreground">
+                Keep this page open. You only need to submit once.
+              </p>
+            </div>
+          )}
           <p className="text-center text-xs text-muted-foreground">
             QuickHire is 100% free for candidates. Your information is processed under strict privacy guidelines.
           </p>

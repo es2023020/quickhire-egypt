@@ -10,11 +10,13 @@ export async function uploadCandidateAsset({
   bucket,
   candidateId,
   fileName,
+  onProgress,
 }: {
   file: File | Blob;
   bucket: "resumes" | "voice-notes";
   candidateId?: string;
   fileName?: string;
+  onProgress?: (fraction: number) => void;
 }): Promise<{ publicUrl: string | null; path: string; uploadReceipt?: string } | null> {
   try {
     const base64Data = await new Promise<string>((resolve, reject) => {
@@ -24,22 +26,39 @@ export async function uploadCandidateAsset({
       reader.readAsDataURL(file);
     });
 
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        bucket,
-        fileName: fileName || (file instanceof File ? file.name : undefined),
-        fileData: base64Data,
-        candidateId,
-        contentType: file.type,
-      }),
+    // XHR (not fetch) so the applicant sees real upload progress instead of a frozen button.
+    const result = await new Promise<{ ok: boolean; status: number; json: any; text: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/upload");
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.upload.onprogress = (e) => {
+        if (onProgress && e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
+      };
+      xhr.onload = () => {
+        let json: any = null;
+        try {
+          json = JSON.parse(xhr.responseText || "{}");
+        } catch {
+          json = null;
+        }
+        onProgress?.(1);
+        resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, json, text: xhr.responseText });
+      };
+      xhr.onerror = () => reject(new Error("Network error during upload"));
+      xhr.ontimeout = () => reject(new Error("Upload timed out"));
+      xhr.send(
+        JSON.stringify({
+          bucket,
+          fileName: fileName || (file instanceof File ? file.name : undefined),
+          fileData: base64Data,
+          candidateId,
+          contentType: file.type,
+        })
+      );
     });
 
-    if (res.ok) {
-      const data = await res.json();
+    if (result.ok && result.json) {
+      const data = result.json;
       if (data?.path && (data.publicUrl || data.uploadReceipt)) {
         return {
           publicUrl: data.publicUrl || null,
@@ -48,7 +67,7 @@ export async function uploadCandidateAsset({
         };
       }
     } else {
-      console.warn(`[QuickHire Storage] /api/upload returned ${res.status}:`, await res.text());
+      console.warn(`[QuickHire Storage] /api/upload returned ${result.status}:`, result.text?.slice(0, 300));
     }
   } catch (err) {
     console.warn("[QuickHire Storage] Upload error, falling back to database persistence:", err);
