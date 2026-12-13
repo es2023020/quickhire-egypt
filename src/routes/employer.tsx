@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { QuickHireLogo } from "@/components/logo";
 import { VoiceAudioPlayer } from "@/components/voice-audio-player";
 import { ScorePill } from "@/components/score-pill";
-import { openDocumentSafely } from "@/lib/document-utils";
+import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
 import { OUTCOME_CODES, getOutcomeDefinition } from "@/lib/outcome-codes";
 import { FIXED_FEE_SCHEDULE, calculateFixedPlacementFee } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
@@ -949,7 +949,16 @@ function EmployerPortalPage() {
                         )}
                         {candidate.cv_data || candidate.cv_path ? (
                           <button
-                            onClick={() => openDocumentSafely(candidate.cv_data || candidate.cv_path, candidate.full_name)}
+                            onClick={() => {
+                              const target = candidate.cv_data || candidate.cv_path;
+                              // A Word file cannot open in a browser tab, so it is downloaded
+                              // rather than sent to a tab that shows nothing.
+                              if (String(target).startsWith("data:") || /\.pdf(\?|$)/i.test(String(target))) {
+                                openDocumentSafely(target, candidate.full_name);
+                              } else {
+                                downloadDocumentSafely(target, `${candidate.full_name.replace(/\s+/g, "_")}_CV`);
+                              }
+                            }}
                             className="rounded-xl border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
                           >
                             View CV

@@ -476,11 +476,17 @@ function ClientCandidateProfilePage() {
                         toast.error("This CV could not be opened. Ask QuickHire to resend it.");
                         return;
                       }
-                      openDocumentSafely(docTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`);
+                      // A Word file has no in-browser view, so it downloads instead of
+                      // opening a tab that shows nothing.
+                      if (docTarget.startsWith("data:") || /\.pdf(\?|$)/i.test(docTarget)) {
+                        openDocumentSafely(docTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV.pdf`);
+                      } else {
+                        downloadDocumentSafely(docTarget, `${candidate.full_name.replace(/\s+/g, "_")}_CV`);
+                      }
                     }}
                     className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer"
                   >
-                    Open Full PDF <ArrowUpRight className="size-3" />
+                    Open CV <ArrowUpRight className="size-3" />
                   </button>
                 ) : null}
               </div>
