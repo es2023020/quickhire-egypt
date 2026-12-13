@@ -64,3 +64,24 @@ Path-level redirects for renamed roles already live in `vercel.json` under
    old property to the new one.
 6. Update the Google Business Profile / any social profile links to the new
    domain.
+
+## Already handled in the repo (nothing to do on the day)
+
+- `robots.txt` is now served by `api/robots.ts` and builds its `Sitemap:` line from
+  the configured origin, so it cannot point at the old host after the move.
+- `sitemap.xml` is generated per request from the live offers, with the origin
+  taken from the same setting.
+- Role pages, canonicals, Open Graph, Twitter cards and JobPosting structured data
+  all read the same origin.
+- Referral links, share links and admin pass links read it too.
+
+## Auth and email: nothing to change
+
+- Auth is password sign-in only. There is no signup, magic link, OTP or password
+  reset flow in the app, so Supabase has no email callback or redirect URL that
+  the domain move would break. If an email flow is added later, set Supabase
+  Auth → URL Configuration (Site URL and Redirect URLs) to the new domain then.
+- The app sends no email. `hello@quickhire-eg.com` is a display address only, so
+  the domain move does not touch any sending configuration. The mailbox itself
+  needs MX records at the registrar before that address receives anything; that
+  is independent of the website going live.
