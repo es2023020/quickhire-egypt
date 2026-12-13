@@ -61,36 +61,37 @@ export const Route = createFileRoute("/track")({
   component: TrackApplicationPage,
 });
 
-// Full 5 candidate milestone progression derived from the 10 stages
+// The five steps a candidate can reach. Descriptions name the step itself, never
+// claim it is finished: a step that has not happened must not read as completed.
 const CANDIDATE_MILESTONES = [
   {
     key: "applied",
     label: "Application Received",
-    desc: "CV and voice note received",
+    desc: "Your CV and voice note reach the hiring team",
     activeStages: ["applied"],
   },
   {
     key: "assessment",
     label: "Assessment",
-    desc: "Language check completed",
+    desc: "Language check, when the role has one",
     activeStages: ["test_invited", "test_completed"],
   },
   {
     key: "interview",
     label: "Wave Interview",
-    desc: "Assessment center gate pass activated",
+    desc: "Interview at the assessment center",
     activeStages: ["interview_scheduled", "interview_done"],
   },
   {
     key: "offer",
     label: "Offer Extended",
-    desc: "Compensation & company contract issued",
+    desc: "An offer from the employer",
     activeStages: ["offer_pending", "offer_extended"],
   },
   {
     key: "placed",
     label: "Offer Accepted",
-    desc: "Onboarding cohort confirmed",
+    desc: "You accept the offer and agree a start date",
     activeStages: ["accepted"],
   },
 ] as const;
@@ -133,7 +134,7 @@ const STAGE_FRIENDLY_LABELS: Record<string, { label: string; badgeCls: string; d
   offer_pending: {
     label: "Offer in Preparation",
     badgeCls: "bg-amber-400/15 text-amber-300 border-amber-400/40",
-    description: "You have been selected! Formal compensation packages are being drafted.",
+    description: "The hiring team is preparing your offer and will send it to you here.",
   },
   offer_extended: {
     label: "Offer Extended",
