@@ -523,11 +523,11 @@
       "destination": "/api/offer-page?path=/newsletter"
     },
     {
-      "source": "/c/:token",
+      "source": "/n/:token",
       "destination": "/api/offer-page?newsletter=confirm&t=:token"
     },
     {
-      "source": "/u/:token",
+      "source": "/x/:token",
       "destination": "/api/offer-page?newsletter=unsubscribe&t=:token"
     },
     {

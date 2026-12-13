@@ -298,7 +298,7 @@ function offerExtendedEmail(input: {
 // ── The subscriber list ──────────────────────────────────────────────────────
 // The list is ours: one table, service-role only. Each row carries a short
 // random token (12 base62 characters, about 70 bits) and the links in the mail
-// are /c/<token> and /u/<token>. A token maps to exactly one address, cannot be
+// are /n/<token> and /x/<token>. A token maps to exactly one address, cannot be
 // guessed or walked, and never puts an address in a URL where it reads as spam.
 //
 // status: pending (asked, not confirmed) | confirmed (on the list) | unsubscribed
