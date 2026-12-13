@@ -588,7 +588,7 @@ function EmployerPortalPage() {
       {/* Admin-only Dynamic Company Switcher */}
       {isAdminActor && (
         <div className="border-b border-white/10 bg-surface-2 py-3 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto">
+          <div className="max-w-7xl mx-auto flex w-full min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:overflow-x-auto">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground shrink-0 flex items-center gap-1.5">
               <Building2 className="size-3.5 text-primary" /> Admin Company View:
             </span>
