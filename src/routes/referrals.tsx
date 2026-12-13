@@ -714,7 +714,7 @@ function ReferralsPage() {
               {
                 step: "02",
                 title: "Friend Applies in 5 Min",
-                body: "Your friend submits their CV and 60-second voice note. Our AI ranks their communication skills and schedules their interview slot.",
+                body: "Your friend submits their CV and 60-second voice note. The hiring team reviews it and schedules their interview slot.",
               },
               {
                 step: "03",

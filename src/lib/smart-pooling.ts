@@ -162,7 +162,7 @@ export function buildRerouteWhatsAppInvite(
     `Hi *${candidateName}*,`,
     `Great news from the QuickHire recruitment team! 🎉`,
     ``,
-    `While reviewing your language and communication evaluation, our AI recruitment team found that your profile is an *EXCEPTIONAL MATCH* for the *${targetRole}* wave at *${targetCompany}*${sal}!`,
+    `While reviewing your application, our recruitment team found that your profile is an *EXCEPTIONAL MATCH* for the *${targetRole}* wave at *${targetCompany}*${sal}!`,
     reason,
     `We have *fast-tracked* your application directly to the priority shortlist for this Sunday's interview wave.`,
     ``,

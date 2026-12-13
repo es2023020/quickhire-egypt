@@ -1,3 +1,4 @@
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -174,7 +175,7 @@ function ClientCandidateProfilePage() {
     const msg =
       `🌟 *QuickHire Candidate Profile: ${candidate?.full_name || "Applicant"}*\n` +
       `💼 *Role:* ${role} (${company})\n` +
-      `🗣️ *English Level:* ${english} | *AI Score:* ${score}\n` +
+      `🗣️ *English Level:* ${english}${AI_SCREENING_ENABLED ? ` | *AI Score:* ${score}` : ""}\n` +
       `🛡️ *Access Code:* ${code}\n\n` +
       `Review full profile, listen to voice note recordings, and extend an offer directly here:\n` +
       `👉 ${url}\n\n` +
@@ -325,8 +326,9 @@ function ClientCandidateProfilePage() {
               </div>
             </div>
 
-            {/* AI CEFR Score Card Badge */}
+            {/* Score card only while AI screening is switched on */}
             <div className="flex items-center gap-3 shrink-0">
+              {AI_SCREENING_ENABLED && (
               <div className="bg-surface-2/90 backdrop-blur-md rounded-2xl p-4 border border-white/10 text-center min-w-28 shadow-lg">
                 <div className="text-2xl sm:text-3xl font-bold font-mono text-primary">
                   {candidate.total_score != null ? `${candidate.total_score}/30` : "Not scored yet"}
@@ -335,6 +337,7 @@ function ClientCandidateProfilePage() {
                   AI Fit Score
                 </div>
               </div>
+              )}
 
               <div className="bg-surface-2/90 backdrop-blur-md rounded-2xl p-4 border border-white/10 text-center min-w-28 shadow-lg">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-amber-300">
@@ -398,7 +401,7 @@ function ClientCandidateProfilePage() {
                   <div>
                     <h3 className="font-bold text-sm text-white">Assessment Voice Recordings</h3>
                     <p className="text-xs text-zinc-400">
-                      Spoken English &amp; fluency recordings scored by QuickHire
+                      Voice note recorded by the candidate for this role
                     </p>
                   </div>
                 </div>
@@ -427,7 +430,8 @@ function ClientCandidateProfilePage() {
               )}
             </div>
 
-            {/* AI Evaluator Notes & Criteria */}
+            {/* Evaluator notes only while AI screening is switched on */}
+            {AI_SCREENING_ENABLED && (
             <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">
               <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-1.5">
                 <Sparkles className="size-4 text-primary" /> AI Evaluator Assessment Breakdown
@@ -454,6 +458,7 @@ function ClientCandidateProfilePage() {
                 </div>
               )}
             </div>
+            )}
 
             {/* Candidate Resume / CV Section */}
             <div className="rounded-2xl border border-white/10 bg-surface-1 p-5 shadow-sm">

@@ -93,6 +93,15 @@ export function ShareToHrDialog({
   const company = candidate.offer?.company || "Hiring Partner";
   const totalScore = candidate.total_score != null ? Math.round(candidate.total_score * 10) / 10 : null;
 
+  const scoreBlock =
+    totalScore == null
+      ? ""
+      : `📊 *Assessment Breakdown:*\n` +
+        `• Overall Rating: *${totalScore}/30*\n` +
+        `• ${languageScoreLabel(candidate.offer?.language)}: *${candidate.english_score ?? "—"}/10* (${candidate.english_level || "Assessed"})\n` +
+        `• Communication: *${candidate.comm_score ?? "—"}/10*\n` +
+        `• Commercial Exp: *${candidate.exp_score ?? "—"}/10* (${candidate.experience_years ?? 0} yrs)\n\n`;
+
   // Professional WhatsApp Executive Dispatch
   const whatsappBrief =
     `🌟 *QuickHire Executive Candidate Dossier*\n` +
@@ -100,12 +109,8 @@ export function ShareToHrDialog({
     `👤 *Candidate:* ${candidate.full_name}\n` +
     `🎯 *Position:* ${role}\n` +
     `🏢 *Client Account:* ${company}\n\n` +
-    `📊 *AI Assessment Breakdown:*\n` +
-    `• Overall Rating: *${totalScore ?? "—"}/30*\n` +
-    `• ${languageScoreLabel(candidate.offer?.language)}: *${candidate.english_score ?? "—"}/10* (${candidate.english_level || "Assessed"})\n` +
-    `• Communication: *${candidate.comm_score ?? "—"}/10*\n` +
-    `• Commercial Exp: *${candidate.exp_score ?? "—"}/10* (${candidate.experience_years ?? 0} yrs)\n\n` +
-    `🎙️ *Voice Note:* Screened & Verified ✓\n` +
+    scoreBlock +
+    `🎙️ *Voice Note:* Attached ✓\n` +
     `📎 *Resume / CV:* Verified on file ✓\n` +
     (candidate.salary_expectation ? `💰 *Salary Target:* ${Number(candidate.salary_expectation).toLocaleString()} EGP\n` : "") +
     (candidate.location ? `📍 *Location:* ${candidate.location}\n` : "") +
@@ -117,14 +122,16 @@ export function ShareToHrDialog({
     `— *QuickHire Operations Team* 🇪🇬`;
 
   // Professional Email to HR
-  const emailSubject = `[QuickHire Candidate Dossier] ${candidate.full_name} – ${role} (${totalScore ?? "Verified"}/30)`;
+  const emailSubject = `[QuickHire Candidate Dossier] ${candidate.full_name} – ${role}${totalScore != null ? ` (${totalScore}/30)` : ""}`;
   const emailBody =
     `Dear ${company} Hiring Team,\n\n` +
-    `We are pleased to introduce ${candidate.full_name}, who has successfully passed the QuickHire voice and competency screening for the ${role} position.\n\n` +
+    `We are pleased to introduce ${candidate.full_name}, who applied for the ${role} position and recorded a voice note for your team.\n\n` +
     `CANDIDATE HIGHLIGHTS:\n` +
-    `• Total Score: ${totalScore ?? "—"}/30\n` +
-    `• ${languageScoreLabel(candidate.offer?.language)}: ${candidate.english_score ?? "—"}/10 (${candidate.english_level || "Assessed"})\n` +
-    `• Communication Clarity: ${candidate.comm_score ?? "—"}/10\n` +
+    (totalScore != null
+      ? `• Total Score: ${totalScore}/30\n` +
+        `• ${languageScoreLabel(candidate.offer?.language)}: ${candidate.english_score ?? "—"}/10 (${candidate.english_level || "Assessed"})\n` +
+        `• Communication Clarity: ${candidate.comm_score ?? "—"}/10\n`
+      : "") +
     `• Relevant Experience: ${candidate.experience_years ?? 0} year(s)\n` +
     (candidate.location ? `• Location: ${candidate.location}\n` : "") +
     (candidate.salary_expectation ? `• Target Compensation: ${Number(candidate.salary_expectation).toLocaleString()} EGP/month\n\n` : "\n") +

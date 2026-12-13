@@ -106,9 +106,9 @@ function getMilestoneIndex(stage: string | null | undefined, hasInterview: boole
 
 const STAGE_FRIENDLY_LABELS: Record<string, { label: string; badgeCls: string; description: string }> = {
   applied: {
-    label: "Under AI Review",
+    label: "Application Received",
     badgeCls: "bg-surface-3 text-zinc-200 border-white/10",
-    description: "Your application and voice recording are being evaluated by our assessment engine.",
+    description: "Your application and voice recording are with the hiring team for this role.",
   },
   test_invited: {
     label: "Assessment Invited",
@@ -128,7 +128,7 @@ const STAGE_FRIENDLY_LABELS: Record<string, { label: string; badgeCls: string; d
   interview_done: {
     label: "Interview Under Client Review",
     badgeCls: "bg-surface-3 text-zinc-100 border-white/20",
-    description: "Hiring managers are finalizing on-site feedback and roleplay scoring.",
+    description: "Hiring managers are finishing their review after your interview.",
   },
   offer_pending: {
     label: "Offer in Preparation",

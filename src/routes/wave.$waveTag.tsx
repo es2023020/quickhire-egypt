@@ -1,3 +1,4 @@
+import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -117,7 +118,7 @@ function WaveRosterPage() {
       "Interview Time",
       "Gate Attendance",
       "CEFR English Level",
-      "AI Score /30",
+      ...(AI_SCREENING_ENABLED ? ["AI Score /30"] : []),
       "Assessment Outcome",
       "Client Feedback Notes",
     ];

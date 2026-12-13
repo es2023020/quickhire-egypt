@@ -71,7 +71,7 @@ function PrepPage() {
             Walk In Prepared. Get Hired Confident.
           </h1>
           <p className="max-w-2xl mx-auto text-base md:text-lg text-[#E4E4E7]/90 leading-relaxed font-normal">
-            Proven scripts, English fluency drills, and behavioral interview scenarios utilized by high-scoring candidates across Egypt.
+            Proven scripts, English fluency drills, and behavioral interview scenarios used by candidates across Egypt.
           </p>
         </div>
       </section>

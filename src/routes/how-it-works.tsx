@@ -21,7 +21,7 @@ export const Route = createFileRoute("/how-it-works")({
       {
         property: "og:description",
         content:
-          "One application. AI-graded shortlist. Direct HR handoff within 48 hours. No recruiter ghosting.",
+          "One application. Your voice note heard by the hiring team. Direct HR contact within 48 hours. No recruiter ghosting.",
       },
       { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/how-it-works")({
       {
         name: "twitter:description",
         content:
-          "One application. AI-graded shortlist. Direct HR handoff within 48 hours. No recruiter ghosting.",
+          "One application. Your voice note heard by the hiring team. Direct HR contact within 48 hours. No recruiter ghosting.",
       },
       { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],

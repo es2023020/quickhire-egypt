@@ -436,7 +436,7 @@ function Home() {
             <div className="md:col-span-5 grid gap-3">
               {[
                 { icon: Shield, text: "Data stays private until shortlisted" },
-                { icon: Mic, text: "AI speech analysis in English & German" },
+                { icon: Mic, text: "Voice note review in English & German" },
                 { icon: Phone, text: "Direct WhatsApp handoff to HR teams" },
                 { icon: Clock, text: "Feedback guaranteed within 48 hours" },
                 { icon: CheckCircle2, text: "Comprehensive interview prep packs" },

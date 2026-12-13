@@ -23,7 +23,7 @@ export const Route = createFileRoute("/offers/")({
       {
         name: "description",
         content:
-          "Browse 50+ verified sales, call center, telesales, and business development job openings across Egypt. AI-scored applications. Apply in minutes, get hired in 48 hours.",
+          "Browse 50+ verified sales, call center, telesales, and business development job openings across Egypt. Apply in minutes with your CV and a voice note.",
       },
       {
         name: "keywords",
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/offers/")({
       {
         property: "og:description",
         content:
-          "Browse 50+ verified sales, call center, and BDR openings across Egypt. AI-scored. Apply in minutes.",
+          "Browse 50+ verified sales, call center, and BDR openings across Egypt. Apply in minutes with your CV and a voice note.",
       },
       { property: "og:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
       { property: "og:image:width", content: "1200" },
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/offers/")({
       {
         name: "twitter:description",
         content:
-          "Browse 50+ verified sales, call center, and BDR openings across Egypt. AI-scored. Apply in minutes.",
+          "Browse 50+ verified sales, call center, and BDR openings across Egypt. Apply in minutes with your CV and a voice note.",
       },
       { name: "twitter:image", content: "https://quickhire-egypt.vercel.app/og-image.png" },
     ],
@@ -264,7 +264,7 @@ function OffersPage() {
             </p>
           </div>
 
-          {/* AI Matcher Banner Card */}
+          {/* Matcher quiz banner card */}
           <div className="w-full md:max-w-xs shrink-0 rounded-2xl border border-white/10 bg-surface-2 p-6 shadow-xl shadow-black/40">
             <div className="flex items-center gap-3">
               <div className="grid size-10 place-items-center rounded-xl border border-white/10 bg-surface-3 text-primary">
