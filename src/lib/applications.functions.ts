@@ -724,9 +724,6 @@ export type TrackedApplication = {
   interview_notes?: string | null;
   referral_code?: string | null;
   referred_by?: string | null;
-  // True when the interview address and gate pass were withheld because the
-  // lookup was a bare phone number with no reference.
-  locked?: boolean;
   pipeline_stage?: string | null;
   pipeline_history?: Array<{
     stage: string;
@@ -749,17 +746,14 @@ export type TrackedApplication = {
 export async function trackApplicationByPhone({ data }: {
   data: {
     query: string;
-    code?: string;
   };
-}): Promise<{ applications: TrackedApplication[]; requiresCode: boolean }> {
-  const code = (data.code || "").trim();
-  const url = `/api/track?q=${encodeURIComponent(data.query.trim())}${code ? `&code=${encodeURIComponent(code)}` : ""}`;
-  const res = await fetch(url, { cache: "no-store" });
+}): Promise<{ applications: TrackedApplication[] }> {
+  const res = await fetch(`/api/track?q=${encodeURIComponent(data.query.trim())}`, { cache: "no-store" });
   const result = await res.json().catch(() => ({}));
   if (!res.ok || !Array.isArray(result.applications)) {
     throw new Error(result.error || "Tracking is temporarily unavailable. Please try again.");
   }
-  return { applications: result.applications, requiresCode: Boolean(result.requires_code) };
+  return { applications: result.applications };
 }
 
 // ─── Wave roster ──────────────────────────────────────────────────────────────

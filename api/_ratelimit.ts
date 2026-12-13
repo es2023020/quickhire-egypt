@@ -114,17 +114,3 @@ export const UPLOAD_RULES = (ip: string): LimitRule[] => [
 ];
 
 export const UPLOAD_MESSAGE = TOO_MANY_UPLOADS;
-
-const TOO_MANY_LOOKUPS =
-  "Too many lookups have come from this connection in a short time. Please wait about {minutes} and try again.";
-
-// Tracking is a read, so the budget is looser than applying, but a phone number
-// is still one person: nobody needs to look up their own status fifty times an hour.
-export const TRACK_RULES = (ip: string, phone: string): LimitRule[] => [
-  { scope: "track-ip-hour", value: ip, limit: 60, windowSeconds: 3600 },
-  { scope: "track-ip-day", value: ip, limit: 300, windowSeconds: 86400 },
-  { scope: "track-phone-hour", value: phone, limit: 30, windowSeconds: 3600 },
-  { scope: "track-phone-day", value: phone, limit: 80, windowSeconds: 86400 },
-];
-
-export const TRACK_MESSAGE = TOO_MANY_LOOKUPS;

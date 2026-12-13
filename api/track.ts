@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
-import { TRACK_MESSAGE, TRACK_RULES, clientIp, enforceRateLimits, sendRateLimited } from "./_ratelimit";
 
 export const config = {
   runtime: "nodejs",
@@ -92,20 +91,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const callerIp = clientIp(req);
-    const limit = await enforceRateLimits(supabase, TRACK_RULES(callerIp, phones[0]), TRACK_MESSAGE);
-    if (!limit.ok) {
-      console.warn("[QuickHire Track] rate limited", { ip: callerIp, retryAfter: limit.retryAfter });
-      return sendRateLimited(res, limit);
-    }
-
-    // A phone number alone proves nothing: it is public, shared inside families,
-    // and typed into forms everywhere. It is enough to say "you applied and you
-    // are at this stage". The interview address and the gate pass - the two
-    // things that get somebody into a building - need a second factor: the
-    // reference the candidate received when they applied.
-    const suppliedCode = String(req.query?.code ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-
     const query = supabase
       .from("applications")
       .select(
@@ -124,21 +109,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error) {
       return res.status(500).json({ error: error.message });
     }
-
-    // The reference is the last six characters of the application id, which is
-    // what the confirmation screen and the confirmation email both show.
-    const unlocks = (id: unknown): boolean => {
-      if (suppliedCode.length < 6) return false;
-      const clean = String(id ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      return clean.length > 0 && (clean === suppliedCode || clean.endsWith(suppliedCode));
-    };
-
-    const maskName = (name: unknown): string => {
-      const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
-      if (!parts.length) return "";
-      if (parts.length === 1) return parts[0];
-      return `${parts[0]} ${parts[1].charAt(0)}.`;
-    };
 
     // Strip raw email/phone from public tracker response
     const applications = (rows ?? []).map((r: any) => ({
@@ -162,31 +132,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       gate_pass_code: r.gate_pass_code ?? null,
       candidate_confirmed_at: r.candidate_confirmed_at ?? null,
       offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
-      locked: false,
-    })).map((row: any) => {
-      if (unlocks(row.id)) return row;
-      const locked = Boolean(
-        row.gate_pass_code || row.interview_address || row.interview_maps_link ||
-        row.interview_bus_point || row.interview_bus_time
-      );
-      return {
-        ...row,
-        full_name: maskName(row.full_name),
-        interview_address: null,
-        interview_maps_link: null,
-        interview_bus_point: null,
-        interview_bus_time: null,
-        gate_pass_code: null,
-        referral_code: null,
-        locked,
-      };
-    });
+    }));
 
-    return res.status(200).json({
-      ok: true,
-      applications,
-      requires_code: applications.some((row: any) => row.locked),
-    });
+    return res.status(200).json({ ok: true, applications });
   }
 
   // ── POST: Candidate 1-Tap Gate-Pass Confirmation / Reschedule ──
