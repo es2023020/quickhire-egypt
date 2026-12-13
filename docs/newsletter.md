@@ -81,7 +81,7 @@ Not ready, in order of what has to happen:
    we use. Without DKIM and DMARC, a weekly job letter lands in spam.
 2. **A provider.** Any of Resend, Buttondown, Brevo or Mailchimp works. Pick on
    price and on whether it does double opt-in natively. Set the sending address
-   to `hello@quickhire-eg.com` once that mailbox exists.
+   to `quickhireg@gmail.com`, which is the QuickHire inbox that a person actually reads.
 3. **A list, with consent.** A subscriber table plus double opt-in, an
    unsubscribe link in every send, and a real postal address in the footer
    (Egyptian anti-spam practice and every provider's terms expect it).

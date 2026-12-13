@@ -81,7 +81,7 @@ Path-level redirects for renamed roles already live in `vercel.json` under
   reset flow in the app, so Supabase has no email callback or redirect URL that
   the domain move would break. If an email flow is added later, set Supabase
   Auth → URL Configuration (Site URL and Redirect URLs) to the new domain then.
-- The app sends no email. `hello@quickhire-eg.com` is a display address only, so
+- Email now goes out through Resend, with reply-to `quickhireg@gmail.com` (the QuickHire inbox) and the from address on the verified domain. The old display address `hello@quickhire-eg.com` was replaced by the Gmail until the domain has a real mailbox, so
   the domain move does not touch any sending configuration. The mailbox itself
   needs MX records at the registrar before that address receives anything; that
   is independent of the website going live.

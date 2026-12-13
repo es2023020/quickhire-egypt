@@ -13,7 +13,7 @@ import { uploadCandidateAsset } from "@/lib/storage";
 import { normalizeEgyptMobile } from "@/lib/phone";
 
 const QUICKHIRE_WA = "201029324783";
-const QUICKHIRE_EMAIL = "hello@quickhire-eg.com";
+const QUICKHIRE_EMAIL = "quickhireg@gmail.com";
 
 const offerQO = (slug: string) =>
   queryOptions({

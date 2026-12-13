@@ -82,8 +82,8 @@ function PrivacyPage() {
             </h2>
             <p className="text-sm leading-relaxed text-zinc-300">
               QuickHire is 100% free for candidates—we never charge job seekers any fee for applying, interviewing, or placement. Submitting false information or someone else&apos;s voice recording may result in disqualification. For privacy requests, data deletion, or employer inquiries, contact{" "}
-              <a href="mailto:hello@quickhire-eg.com" className="text-primary font-semibold hover:underline">
-                hello@quickhire-eg.com
+              <a href="mailto:quickhireg@gmail.com" className="text-primary font-semibold hover:underline">
+                quickhireg@gmail.com
               </a>{" "}
               or message our team on WhatsApp at{" "}
               <a href="https://wa.me/201029324783" target="_blank" rel="noreferrer" className="text-primary font-semibold hover:underline">

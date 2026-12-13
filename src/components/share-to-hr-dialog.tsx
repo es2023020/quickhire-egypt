@@ -143,7 +143,7 @@ export function ShareToHrDialog({
     `Please let us know if you would like to proceed with an on-site interview wave or extend a formal offer.\n\n` +
     `Best regards,\n` +
     `QuickHire Recruitment Operations\n` +
-    `hello@quickhire-eg.com | ${SITE_ORIGIN}`;
+    `quickhireg@gmail.com | ${SITE_ORIGIN}`;
 
   const copyWithFeedback = (text: string, key: string, label: string) => {
     navigator.clipboard.writeText(text).then(() => {
