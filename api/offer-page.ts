@@ -1014,8 +1014,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }));
         return;
       }
-      const welcome = newsletterWelcomeEmail({ email: added.email || resolved.email, origin, token });
-      await sendEmail({ to: email, ...welcome });
+      const confirmedEmail = added.email || resolved.email;
+      const welcome = newsletterWelcomeEmail({ email: confirmedEmail, origin, token });
+      await sendEmail({ to: confirmedEmail, ...welcome });
       res.status(200).send(newsletterPage(origin, {
         title: "You are on the list",
         body: "The letter goes out on Sundays. One email, the roles that are open, and the pay as the employer gave it. Every issue has an unsubscribe link that works first time.",
