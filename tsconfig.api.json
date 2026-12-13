@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["api/apply.ts", "api/upload.ts", "api/track.ts", "api/_ratelimit.ts"]
+}
