@@ -309,6 +309,7 @@ function candidateConfirmationEmail(input: {
   company: string;
   applicationId: string;
   reference: string;
+  email?: string;
 }): { subject: string; html: string; text: string } {
   const { origin } = emailConfig();
   const link = trackLink(origin, input.applicationId.slice(-6));
@@ -326,6 +327,15 @@ function candidateConfirmationEmail(input: {
       { text: "Keep the code above. You will need it to open your interview details if one is booked." },
       { button: { label: "See where your application stands", href: link } },
       { text: `If a different role fits you better, everything we have is at ${origin}/offers. Applying takes about two minutes.` },
+      // The letter is offered here, in the one email an applicant already gets,
+      // rather than as a marketing checkbox on the application form. Tapping the
+      // button is the opt-in: no second confirmation.
+      ...(input.email
+        ? [
+            { text: "One thing before you go. Every Sunday I send a short letter: the roles worth applying for that week, and one thing about this market nobody explains. It is free and it is short. If you want it, tap below. If not, ignore this and nothing changes." },
+            { button: { label: "Send me the letter", href: newsletterLinks(origin, input.email).confirmUrl } },
+          ]
+        : []),
     ],
   });
   return { subject: `Your application for ${input.roleTitle}`, html, text };
@@ -1675,17 +1685,9 @@ export default async function handler(req: any, res: any) {
         company: offerRow.company,
         applicationId: newId,
         reference: refCode,
+        email: cleanEmail,
       });
       await sendEmail({ to: cleanEmail, ...confirmation });
-
-      // Only people who ticked the box get the letter, and even then nothing is
-      // added until they press the button in their own inbox.
-      if (data.newsletter_opt_in === true) {
-        const recorded = await newsletterRecord(supabase, "subscribe", cleanEmail, "apply-form");
-        if (!recorded.ok) console.warn("[QuickHire Apply] newsletter pending row not written:", recorded.error);
-        const confirmMail = newsletterConfirmEmail({ email: cleanEmail, origin: emailConfig().origin });
-        await sendEmail({ to: cleanEmail, ...confirmMail });
-      }
 
       if (offerRow.employer_id) {
         const { data: employerRow } = await supabase
