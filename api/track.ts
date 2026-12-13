@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
-import { egyptMobileLookupForms } from "../src/lib/phone";
 
 export const config = {
   runtime: "nodejs",
@@ -19,6 +18,45 @@ const SUPABASE_SERVICE_KEY =
 
 // Same rule as the apply form (src/lib/phone.ts): a candidate can type either
 // the leading-zero or the +20 form and still find their application.
+// This file is bundled on its own by the platform, so it cannot import from
+// src/. The number rule is copied verbatim from src/lib/phone.ts and checked
+// against it by scripts/check-phone-parity.mjs. Edit the canonical file first,
+// then copy the functions here unchanged.
+type EgyptMobile =
+  | { ok: true; e164: string; national: string; local: string }
+  | { ok: false; reason: string };
+
+function normalizeEgyptMobile(raw: string | null | undefined): EgyptMobile {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return { ok: false, reason: "Enter your WhatsApp number." };
+
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return { ok: false, reason: "Enter your WhatsApp number." };
+
+  // 0020… and 20… are the same number as 0… for a national mobile.
+  let local = digits;
+  if (local.startsWith("0020")) local = "0" + local.slice(4);
+  else if (local.startsWith("20") && local.length > 11) local = "0" + local.slice(2);
+  else if (local.length === 10 && local.startsWith("1")) local = "0" + local;
+
+  if (!/^01[0125]\d{8}$/.test(local)) {
+    return {
+      ok: false,
+      reason: "Enter an Egyptian mobile number: 11 digits starting 010, 011, 012 or 015.",
+    };
+  }
+
+  const national = local.slice(1);
+  return { ok: true, e164: `+20${national}`, national, local };
+}
+
+function egyptMobileLookupForms(raw: string | null | undefined): string[] {
+  const parsed = normalizeEgyptMobile(raw);
+  if (!parsed.ok) return [];
+  return [parsed.e164, parsed.local, parsed.national, `0020${parsed.national}`, `20${parsed.national}`];
+}
+
+
 function phoneVariants(raw: unknown): string[] {
   return typeof raw === "string" ? egyptMobileLookupForms(raw) : [];
 }

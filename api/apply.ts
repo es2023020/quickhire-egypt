@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { normalizeEgyptMobile } from "../src/lib/phone";
 import crypto from "node:crypto";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -835,8 +834,45 @@ const SUPABASE_SERVICE_ROLE_KEY =
 const voiceReceipt = (path: string) => createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY)
   .update(`quickhire:voice-upload:v1:${path}`).digest("hex");
 
-// The number rule lives in src/lib/phone.ts so the form, the tracker and both
-// routes cannot drift apart. Stored form is E.164.
+// This file is bundled on its own by the platform, so it cannot import from
+// src/. The number rule is copied verbatim from src/lib/phone.ts and checked
+// against it by scripts/check-phone-parity.mjs. Edit the canonical file first,
+// then copy the functions here unchanged.
+type EgyptMobile =
+  | { ok: true; e164: string; national: string; local: string }
+  | { ok: false; reason: string };
+
+function normalizeEgyptMobile(raw: string | null | undefined): EgyptMobile {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return { ok: false, reason: "Enter your WhatsApp number." };
+
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return { ok: false, reason: "Enter your WhatsApp number." };
+
+  // 0020… and 20… are the same number as 0… for a national mobile.
+  let local = digits;
+  if (local.startsWith("0020")) local = "0" + local.slice(4);
+  else if (local.startsWith("20") && local.length > 11) local = "0" + local.slice(2);
+  else if (local.length === 10 && local.startsWith("1")) local = "0" + local;
+
+  if (!/^01[0125]\d{8}$/.test(local)) {
+    return {
+      ok: false,
+      reason: "Enter an Egyptian mobile number: 11 digits starting 010, 011, 012 or 015.",
+    };
+  }
+
+  const national = local.slice(1);
+  return { ok: true, e164: `+20${national}`, national, local };
+}
+
+function egyptMobileLookupForms(raw: string | null | undefined): string[] {
+  const parsed = normalizeEgyptMobile(raw);
+  if (!parsed.ok) return [];
+  return [parsed.e164, parsed.local, parsed.national, `0020${parsed.national}`, `20${parsed.national}`];
+}
+
+
 function normalizePhone(raw: string): string {
   const parsed = normalizeEgyptMobile(raw);
   return parsed.ok ? parsed.e164 : "";
