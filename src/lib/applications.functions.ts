@@ -270,11 +270,23 @@ export async function submitApplication({ data }: {
     referred_by?: string | null;
   };
 }): Promise<{ id: string; referral_code: string }> {
-  const res = await fetch("/api/apply", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ data }),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data }),
+      // A submit that never settles leaves the candidate with a dead button.
+      signal: AbortSignal.timeout(180000),
+    });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+    throw new Error(
+      timedOut
+        ? "The submission took too long and was stopped. Your details are still on this page; press submit again."
+        : "We could not reach the server. Check your connection and press submit again."
+    );
+  }
   const result = await res.json().catch(() => ({}));
   if (!res.ok || !result.id || !result.referral_code) {
     throw new Error(result.error || "We could not submit your application. Please try again.");

@@ -84,7 +84,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // ── GET: Track Candidate Application Status & Gate Pass ──
   if (req.method === "GET") {
     const phones = phoneVariants(req.query?.q);
-    if (!phones.length) return res.status(400).json({ error: "Enter your full Egyptian mobile number." });
+    if (!phones.length) {
+      const parsed = normalizeEgyptMobile(typeof req.query?.q === "string" ? req.query.q : "");
+      return res.status(400).json({
+        error: parsed.ok ? "Enter your full Egyptian mobile number." : parsed.reason,
+      });
+    }
 
     const query = supabase
       .from("applications")

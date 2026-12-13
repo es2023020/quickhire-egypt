@@ -31,6 +31,9 @@ export async function uploadCandidateAsset({
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/api/upload");
       xhr.setRequestHeader("Content-Type", "application/json");
+      // Without a timeout a stalled upload never settles: no success, no error,
+      // and the candidate is left pressing submit on a dead button.
+      xhr.timeout = 120000;
       xhr.upload.onprogress = (e) => {
         if (onProgress && e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
       };
@@ -44,8 +47,8 @@ export async function uploadCandidateAsset({
         onProgress?.(1);
         resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, json, text: xhr.responseText });
       };
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.ontimeout = () => reject(new Error("Upload timed out"));
+      xhr.onerror = () => reject(new Error("Network error during upload. Check your connection and try again."));
+      xhr.ontimeout = () => reject(new Error("The upload took too long and was stopped. Try again on a better connection."));
       xhr.send(
         JSON.stringify({
           bucket,
@@ -70,7 +73,8 @@ export async function uploadCandidateAsset({
       console.warn(`[QuickHire Storage] /api/upload returned ${result.status}:`, result.text?.slice(0, 300));
     }
   } catch (err) {
-    console.warn("[QuickHire Storage] Upload error, falling back to database persistence:", err);
+    console.warn("[QuickHire Storage] Upload error:", err);
+    throw err instanceof Error ? err : new Error("Upload failed. Please try again.");
   }
 
   return null;

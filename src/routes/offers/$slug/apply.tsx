@@ -746,6 +746,12 @@ function ApplyPage() {
               <p className="text-xs text-amber-200/80 mt-1 leading-relaxed">{duplicateError}</p>
               <div className="mt-3 flex gap-2 flex-wrap">
                 <Link
+                  to="/track"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all"
+                >
+                  Track your application →
+                </Link>
+                <Link
                   to="/offers"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all"
                 >
