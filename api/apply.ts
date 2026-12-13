@@ -364,6 +364,8 @@ function interviewInvitationEmail(input: {
 }): { subject: string; html: string; text: string } {
   const { origin } = emailConfig();
   const when = [input.date, input.time].filter(Boolean).join(" at ");
+  // A message built before the slot is filled must not read "..., " or "Interview booked: ."
+  const subjectWhen = when ? `, ${when}` : "";
   const blocks: EmailBlock[] = [
     { text: `Hi ${firstName(input.fullName)},` },
     { text: `Your interview for ${input.roleTitle} with ${input.company} is booked.` },
@@ -378,11 +380,11 @@ function interviewInvitationEmail(input: {
   blocks.push({ button: { label: "See your interview details", href: trackLink(origin, input.applicationId.slice(-6)) } });
   blocks.push({ text: "If you cannot make it, tell us from that page and we will move you to another wave." });
   const { html, text } = renderEmail({
-    preheader: `Interview booked: ${when}.`,
+    preheader: when ? `Interview booked: ${when}.` : `Interview booked for ${input.roleTitle}.`,
     heading: `Interview booked: ${input.roleTitle}`,
     blocks,
   });
-  return { subject: `Interview booked: ${input.roleTitle}, ${when}`, html, text };
+  return { subject: `Interview booked: ${input.roleTitle}${subjectWhen}`, html, text };
 }
 
 function applicationRejectedEmail(input: {
