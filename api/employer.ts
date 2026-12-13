@@ -156,6 +156,66 @@ async function signVoiceNotes(supabase: any, candidateId: string, notes: any) {
   }));
 }
 
+// ── The candidate pipeline is a one-way state machine ────────────────────────
+// Every employer move is checked against where the candidate actually is. The
+// interface can hide buttons, but only the server can refuse a request, so the
+// rules live here.
+const EMPLOYER_DECISIONS = ["passed_offer", "passed_alt_account", "passed_backup", "rejected_client", "no_show"] as const;
+
+type CandidateState = {
+  status?: string | null;
+  outcome_code?: string | null;
+  pipeline_stage?: string | null;
+  interview_date?: string | null;
+};
+
+function employerTransitionError(current: CandidateState, next: { status?: string; outcome_code?: string | null }): string | null {
+  // Hired is the end of the line for an employer. A mistake is corrected by
+  // QuickHire, not by moving the candidate back.
+  if (current.status === "hired") {
+    return "This candidate is marked hired, and that is final. Ask QuickHire to correct it if it was a mistake.";
+  }
+
+  if (next.outcome_code !== undefined && next.outcome_code !== null) {
+    if (!EMPLOYER_DECISIONS.includes(next.outcome_code as (typeof EMPLOYER_DECISIONS)[number])) {
+      return "That decision is not one an employer can record.";
+    }
+    const interviewed = Boolean(current.interview_date);
+    const attended = current.status === "interview_scheduled" || current.status === "attended" ||
+      current.pipeline_stage === "interview_scheduled" || current.pipeline_stage === "attended";
+    if (next.outcome_code === "no_show" && !interviewed) {
+      return "A no-show needs an interview that was actually booked.";
+    }
+    if (next.outcome_code === "passed_backup" && !attended) {
+      return "A backup decision comes after the interview, not before it.";
+    }
+  }
+
+  if (next.status !== undefined) {
+    const allowedStatuses = ["shortlisted", "rejected", "hired"];
+    if (!allowedStatuses.includes(next.status)) {
+      return "That status is not one an employer can set.";
+    }
+    // "hired" is only reachable through a hire decision, never by writing the
+    // status directly, so the billing and reveal paths cannot be skipped.
+    if (next.status === "hired" && next.outcome_code !== "passed_offer" && next.outcome_code !== "passed_alt_account") {
+      return "Mark a candidate hired through the hire decision, not by changing the status.";
+    }
+    if (current.status === "rejected" && next.status === "shortlisted") {
+      return "This candidate was already turned down. Only QuickHire can reopen that.";
+    }
+  }
+
+  return null;
+}
+
+// Contact details belong to QuickHire until the candidate is hired. A field that
+// is hidden in the interface but still in the JSON is not hidden.
+function forEmployer(row: any): any {
+  if (!row || row.status === "hired") return row;
+  return { ...row, email: null, phone: null, contact_hidden: true };
+}
+
 async function resolveAuthenticatedActor(req: any, supabase: any) {
   const authHeader = req.headers?.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -305,11 +365,7 @@ export default async function handler(req: any, res: any) {
           // note and the answers; how to reach the person stays with QuickHire.
           // Stripped here, on the server, because a field that is merely hidden in
           // the interface still arrives in the JSON.
-          if (!actor.isAdmin) {
-            row.email = null;
-            row.phone = null;
-            row.contact_hidden = true;
-          }
+          if (!actor.isAdmin) return forEmployer(row);
           return row;
         });
       }
@@ -790,6 +846,16 @@ export default async function handler(req: any, res: any) {
         if (!current?.outcome_code) {
           return res.status(409).json({ error: "There is no decision to undo on this candidate." });
         }
+        const { data: undoState } = await supabase
+          .from("applications")
+          .select("status")
+          .eq("id", id)
+          .maybeSingle();
+        if (!actor.isAdmin && undoState?.status === "hired") {
+          return res.status(409).json({
+            error: "This candidate is marked hired, and that is final. Ask QuickHire to correct it if it was a mistake.",
+          });
+        }
         const decidedAt = current.updated_at ? new Date(current.updated_at).getTime() : 0;
         if (!decidedAt || Date.now() - decidedAt > UNDO_WINDOW_MS) {
           return res.status(409).json({ error: "That decision is older than 15 minutes and can no longer be undone." });
@@ -820,6 +886,20 @@ export default async function handler(req: any, res: any) {
       if (!(await verifyOwnership([id]))) {
         return res.status(403).json({ error: "Forbidden: candidate outside your company scope." });
       }
+
+      const { data: currentRow, error: currentErr } = await supabase
+        .from("applications")
+        .select("id, status, outcome_code, pipeline_stage, interview_date")
+        .eq("id", id)
+        .maybeSingle();
+      if (currentErr) return res.status(500).json({ error: currentErr.message });
+      if (!currentRow) return res.status(404).json({ error: "That candidate is no longer on your pipeline." });
+
+      const transitionError = employerTransitionError(currentRow, {
+        status: status !== undefined ? String(status) : undefined,
+        outcome_code: outcome_code !== undefined ? (outcome_code as string | null) : undefined,
+      });
+      if (transitionError) return res.status(409).json({ error: transitionError });
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const patch: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -857,7 +937,11 @@ export default async function handler(req: any, res: any) {
         return res.status(500).json({ error: error.message });
       }
 
-      return res.status(200).json({ ok: true, applicant: updated });
+      return res.status(200).json({
+        ok: true,
+        applicant: actor.isAdmin ? updated : forEmployer(updated),
+        contact_released: !actor.isAdmin && updated?.status === "hired",
+      });
     } catch (err: any) {
       console.error("[QuickHire Employer API] POST Exception:", err);
       return res.status(500).json({ error: err.message || "Failed to process employer action" });

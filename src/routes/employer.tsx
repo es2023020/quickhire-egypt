@@ -865,7 +865,14 @@ function EmployerPortalPage() {
                           <span>·</span>
                           <span>{candidate.offer?.company}</span>
                           <span>·</span>
-                          <span className="flex items-center gap-1"><Phone className="size-3" /> Contact handled by QuickHire</span>
+                          {candidate.status === "hired" ? (
+                            <span className="flex items-center gap-1 text-primary">
+                              <Phone className="size-3" /> {candidate.phone || "—"}
+                              <Mail className="size-3 ml-1" /> {candidate.email || "—"}
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1"><Phone className="size-3" /> Contact handled by QuickHire</span>
+                          )}
                         </div>
                       </div>
 
@@ -945,6 +952,12 @@ function EmployerPortalPage() {
                             <Check className="size-3" /> Mark Attended
                           </button>
                         )}
+                        {candidate.status === "hired" ? (
+                          <span className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                            Hired - final. QuickHire can correct this if it was a mistake.
+                          </span>
+                        ) : (
+                          <>
                         <button
                           onClick={() => setHireTarget(candidate)}
                           className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-black hover:bg-[#c2ff47] cursor-pointer"
@@ -972,6 +985,8 @@ function EmployerPortalPage() {
                         >
                           <X className="size-3" /> Reject
                         </button>
+                          </>
+                        )}
                       </div>
                     </div>
 
