@@ -129,7 +129,7 @@ function AdminEmployers() {
             </button>
           </div>
           <span className="block text-[11px] text-muted-foreground">
-            At least 10 characters. Hand it to the employer over a channel you trust, and ask them to change it.
+            At least 10 characters. Hand it to the employer over a channel you trust; they can replace it in Company Settings under "Change password" after they sign in.
           </span>
         </label>
 

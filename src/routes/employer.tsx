@@ -64,6 +64,11 @@ function EmployerPortalPage() {
   const [profilePhone, setProfilePhone] = useState("");
   const [profileLoaded, setProfileLoaded] = useState(false);
 
+  // Change password state (Settings tab)
+  const [pwNew, setPwNew] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+
   // Post Job form state
   const [jobTitle, setJobTitle] = useState("");
   const [jobCategory, setJobCategory] = useState("Customer Support");
@@ -133,6 +138,27 @@ function EmployerPortalPage() {
     setSessionToken(null);
     setUserEmail(null);
     qc.clear();
+  }
+
+  async function handleChangePassword() {
+    if (pwNew.length < 10) {
+      toast.error("Use at least 10 characters");
+      return;
+    }
+    if (pwNew !== pwConfirm) {
+      toast.error("The two passwords do not match");
+      return;
+    }
+    setPwSaving(true);
+    const { error } = await supabase.auth.updateUser({ password: pwNew });
+    setPwSaving(false);
+    if (error) {
+      toast.error(error.message || "Could not change the password");
+      return;
+    }
+    setPwNew("");
+    setPwConfirm("");
+    toast.success("Password changed. Use the new one next time you sign in.");
   }
 
   const updateDecisionMutation = useMutation({
@@ -1428,6 +1454,48 @@ function EmployerPortalPage() {
                   <LogOut className="size-3.5" /> Sign out
                 </button>
               </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleChangePassword();
+                }}
+                className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-3"
+              >
+                <h3 className="font-display text-sm font-bold text-white">Change password</h3>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  If we set your password for you, replace it here with one only your team knows.
+                </p>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">New password</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={pwNew}
+                    onChange={(e) => setPwNew(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-base text-white outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Repeat new password</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={pwConfirm}
+                    onChange={(e) => setPwConfirm(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-base text-white outline-none focus:border-primary"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer disabled:opacity-60"
+                >
+                  {pwSaving && <Loader2 className="size-3.5 animate-spin" />}
+                  Change password
+                </button>
+                <p className="text-[11px] text-muted-foreground">At least 10 characters.</p>
+              </form>
 
               <div className="rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-2">
                 <h3 className="font-display text-sm font-bold text-white">What this account costs</h3>
