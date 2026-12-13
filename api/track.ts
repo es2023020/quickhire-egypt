@@ -1,6 +1,125 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 
+// ─── rate limiting: generated from api/_ratelimit.ts, do not edit here ───
+// Shared rate limiting for the public endpoints. This file is prefixed with an
+// underscore so Vercel does not deploy it as a function of its own (the project
+// is capped at twelve) while apply.ts and upload.ts can still import it.
+
+type SupabaseLike = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }> };
+
+type LimitRule = {
+  // What is being counted, e.g. "ip" or "phone".
+  scope: string;
+  // The value counted, e.g. "203.0.113.9" or "+201234567890".
+  value: string;
+  // Requests allowed inside one window.
+  limit: number;
+  // Window length in seconds. Fixed windows: a burst that straddles a boundary
+  // can spend two windows' worth, which is why the limits are set with headroom.
+  windowSeconds: number;
+};
+
+type LimitDecision = { ok: true } | { ok: false; retryAfter: number; message: string };
+
+const TOO_MANY_APPLICATIONS =
+  "Too many applications have come from this connection in a short time. Please wait about {minutes} and try again.";
+const TOO_MANY_UPLOADS =
+  "Too many uploads have come from this connection in a short time. Please wait about {minutes} and try again.";
+
+function describe(seconds: number): string {
+  if (seconds <= 90) return "a minute";
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return `${minutes} minutes`;
+  const hours = Math.ceil(minutes / 60);
+  return hours === 1 ? "an hour" : `${hours} hours`;
+}
+
+// Vercel puts the real client first in x-forwarded-for. Behind a proxy chain the
+// left-most entry is the caller; the rest are hops.
+function clientIp(req: any): string {
+  const forwarded = String(req?.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
+  const candidates = [
+    forwarded,
+    String(req?.headers?.["cf-connecting-ip"] || "").trim(),
+    String(req?.headers?.["x-real-ip"] || "").trim(),
+    String(req?.socket?.remoteAddress || "").trim(),
+  ];
+  for (const value of candidates) {
+    if (value) return value.replace(/^::ffff:/, "");
+  }
+  return "unknown";
+}
+
+// Applies every rule. The first rule that is over its limit decides the answer,
+// and every counter still moves so one noisy client cannot keep resetting.
+async function enforceRateLimits(
+  supabase: SupabaseLike,
+  rules: LimitRule[],
+  messageTemplate: string = TOO_MANY_APPLICATIONS
+): Promise<LimitDecision> {
+  let blocked: { retryAfter: number } | null = null;
+
+  for (const rule of rules) {
+    if (!rule.value || rule.value === "unknown") continue;
+    const key = `${rule.scope}:${rule.value}`;
+    let data: unknown = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc("bump_rate_limit", {
+        p_key: key,
+        p_window_seconds: rule.windowSeconds,
+        p_limit: rule.limit,
+      }));
+    } catch (thrown) {
+      error = { message: thrown instanceof Error ? thrown.message : String(thrown) };
+    }
+    // Never block a real applicant because the limiter itself is unavailable.
+    if (error) {
+      console.error("[QuickHire] rate limit check failed:", error.message || error);
+      continue;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row && row.allowed === false) {
+      const retryAfter = Math.max(1, Number(row.retry_after) || 60);
+      if (!blocked || retryAfter > blocked.retryAfter) blocked = { retryAfter };
+    }
+  }
+
+  if (!blocked) return { ok: true };
+  return {
+    ok: false,
+    retryAfter: blocked.retryAfter,
+    message: messageTemplate.replace("{minutes}", describe(blocked.retryAfter)),
+  };
+}
+
+function sendRateLimited(res: any, decision: { retryAfter: number; message: string }) {
+  res.setHeader("Retry-After", String(decision.retryAfter));
+  return res.status(429).json({
+    error: decision.message,
+    retry_after_seconds: decision.retryAfter,
+  });
+}
+
+// The rules the public endpoints use. Per-IP numbers are deliberately loose:
+// a family on one connection or an office behind one NAT shares an address, and
+// locking them out of a job application is worse than one slow script.
+const APPLY_RULES = (ip: string, phone: string): LimitRule[] => [
+  { scope: "apply-ip-hour", value: ip, limit: 20, windowSeconds: 3600 },
+  { scope: "apply-ip-day", value: ip, limit: 60, windowSeconds: 86400 },
+  { scope: "apply-phone-hour", value: phone, limit: 4, windowSeconds: 3600 },
+  { scope: "apply-phone-day", value: phone, limit: 10, windowSeconds: 86400 },
+];
+
+const UPLOAD_RULES = (ip: string): LimitRule[] => [
+  { scope: "upload-ip-hour", value: ip, limit: 80, windowSeconds: 3600 },
+  { scope: "upload-ip-day", value: ip, limit: 300, windowSeconds: 86400 },
+];
+
+const UPLOAD_MESSAGE = TOO_MANY_UPLOADS;
+// ─── end rate limiting ───
+
 export const config = {
   runtime: "nodejs",
 };
@@ -91,6 +210,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
+    const callerIp = clientIp(req);
+    const limit = await enforceRateLimits(supabase, TRACK_RULES(callerIp, phones[0]), TRACK_MESSAGE);
+    if (!limit.ok) {
+      console.warn("[QuickHire Track] rate limited", { ip: callerIp, retryAfter: limit.retryAfter });
+      return sendRateLimited(res, limit);
+    }
+
+    // A phone number alone proves nothing: it is public, shared inside families,
+    // and typed into forms everywhere. It is enough to say "you applied and you
+    // are at this stage". The interview address and the gate pass - the two
+    // things that get somebody into a building - need a second factor: the
+    // reference the candidate received when they applied.
+    const suppliedCode = String(req.query?.code ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
     const query = supabase
       .from("applications")
       .select(
@@ -109,6 +242,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error) {
       return res.status(500).json({ error: error.message });
     }
+
+    // The reference is the last six characters of the application id, which is
+    // what the confirmation screen and the confirmation email both show.
+    const unlocks = (id: unknown): boolean => {
+      if (suppliedCode.length < 6) return false;
+      const clean = String(id ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return clean.length > 0 && (clean === suppliedCode || clean.endsWith(suppliedCode));
+    };
+
+    const maskName = (name: unknown): string => {
+      const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "";
+      if (parts.length === 1) return parts[0];
+      return `${parts[0]} ${parts[1].charAt(0)}.`;
+    };
 
     // Strip raw email/phone from public tracker response
     const applications = (rows ?? []).map((r: any) => ({
@@ -132,9 +280,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       gate_pass_code: r.gate_pass_code ?? null,
       candidate_confirmed_at: r.candidate_confirmed_at ?? null,
       offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
-    }));
+      locked: false,
+    })).map((row: any) => {
+      if (unlocks(row.id)) return row;
+      const locked = Boolean(
+        row.gate_pass_code || row.interview_address || row.interview_maps_link ||
+        row.interview_bus_point || row.interview_bus_time
+      );
+      return {
+        ...row,
+        full_name: maskName(row.full_name),
+        interview_address: null,
+        interview_maps_link: null,
+        interview_bus_point: null,
+        interview_bus_time: null,
+        gate_pass_code: null,
+        referral_code: null,
+        locked,
+      };
+    });
 
-    return res.status(200).json({ ok: true, applications });
+    return res.status(200).json({
+      ok: true,
+      applications,
+      requires_code: applications.some((row: any) => row.locked),
+    });
   }
 
   // ── POST: Candidate 1-Tap Gate-Pass Confirmation / Reschedule ──

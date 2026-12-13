@@ -18,6 +18,7 @@ import {
   Phone,
   ShieldCheck,
   Award,
+  Lock,
 } from "lucide-react";
 import { trackApplicationByPhone } from "@/lib/applications.functions";
 import { toast } from "sonner";
@@ -174,16 +175,23 @@ function TrackApplicationPage() {
     return "";
   });
   const [submittedQuery, setSubmittedQuery] = useState(queryInput);
+  const [unlockCode, setUnlockCode] = useState(() => {
+    if (typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("id") || "";
+    }
+    return "";
+  });
   const [offerPrompt, setOfferPrompt] = useState<{ appId: string; action: "accept_offer" | "decline_offer" } | null>(null);
   const [offerPromptBusy, setOfferPromptBusy] = useState(false);
 
   const tracker = useQuery({
-    queryKey: ["track-application", submittedQuery],
-    queryFn: () => trackApplicationByPhone({ data: { query: submittedQuery } }),
+    queryKey: ["track-application", submittedQuery, unlockCode],
+    queryFn: () => trackApplicationByPhone({ data: { query: submittedQuery, code: unlockCode } }),
     enabled: submittedQuery.trim().length >= 4,
   });
 
   const applications = tracker.data?.applications ?? [];
+  const requiresCode = Boolean(tracker.data?.requiresCode);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -240,6 +248,43 @@ function TrackApplicationPage() {
         {/* Results Section */}
         {submittedQuery.trim().length >= 4 && (
           <div className="space-y-8">
+            {requiresCode && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (unlockCode.replace(/[^a-z0-9]/gi, "").length < 6) {
+                    toast.error("Enter the last 6 characters of your reference.");
+                    return;
+                  }
+                  tracker.refetch();
+                }}
+                className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-5 space-y-3"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Lock className="size-4 text-primary" />
+                  <span>Interview details are hidden</span>
+                </div>
+                <p className="text-xs leading-relaxed text-zinc-300">
+                  Your phone number shows your stage, but the interview address and gate pass need your reference.
+                  Enter the last 6 characters of the reference you got when you applied.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    value={unlockCode}
+                    onChange={(e) => setUnlockCode(e.target.value)}
+                    placeholder="e.g. 4F9A2C"
+                    autoComplete="one-time-code"
+                    className="flex-1 rounded-xl border border-white/10 bg-surface-1 px-4 py-3 text-base font-mono uppercase tracking-wider text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all sm:text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-[#c2ff47] transition-all cursor-pointer"
+                  >
+                    Unlock details
+                  </button>
+                </div>
+              </form>
+            )}
             {tracker.isLoading ? (
               <div className="rounded-3xl border border-white/[0.08] bg-surface-1 p-16 text-center shadow-xl">
                 <div className="size-8 mx-auto animate-spin rounded-full border-2 border-primary border-t-transparent" />
