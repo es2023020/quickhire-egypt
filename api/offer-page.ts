@@ -236,7 +236,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const canonical = `${origin}/offers/${offer.slug}`;
-  const title = trimTo(`${offer.title} at ${offer.company || "QuickHire"} – Apply | QuickHire Egypt`, 60);
+  const withSuffix = `${offer.title} | QuickHire`;
+  const title = withSuffix.length <= 60 ? withSuffix : trimTo(offer.title, 60);
   const description = trimTo(
     offer.summary ||
       `${offer.title} at ${offer.company || "a QuickHire employer"} in ${
