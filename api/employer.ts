@@ -487,6 +487,39 @@ export default async function handler(req: any, res: any) {
         });
       }
 
+      // Admin: remove an employer account created in error (and their login)
+      if (body.action === "delete_employer") {
+        if (!actor.isAdmin) {
+          return res.status(403).json({ error: "Only a QuickHire admin can remove employer accounts." });
+        }
+        const employerId = String(body.employer_id || "").trim();
+        if (!employerId) return res.status(400).json({ error: "Missing employer_id" });
+
+        const { data: row } = await supabase
+          .from("employers")
+          .select("id, auth_user_id, company_name")
+          .eq("id", employerId)
+          .maybeSingle();
+        if (!row) return res.status(404).json({ error: "Employer not found." });
+
+        const { count: offerCount } = await supabase
+          .from("offers")
+          .select("id", { count: "exact", head: true })
+          .eq("employer_id", employerId);
+        if ((offerCount ?? 0) > 0) {
+          return res.status(409).json({
+            error: `That employer still owns ${offerCount} role(s). Delete or reassign those first.`,
+          });
+        }
+
+        const { error: delRowErr } = await supabase.from("employers").delete().eq("id", employerId);
+        if (delRowErr) return res.status(500).json({ error: delRowErr.message });
+        if (row.auth_user_id) {
+          await supabase.auth.admin.deleteUser(row.auth_user_id).catch(() => undefined);
+        }
+        return res.status(200).json({ ok: true, removed: row.company_name });
+      }
+
       if (action === "set_offer_status") {
         const offerId = body.offer_id as string;
         const nextStatus = body.status as string;
