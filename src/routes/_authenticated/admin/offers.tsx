@@ -211,7 +211,96 @@ function AdminOffers() {
             No offers found. <button onClick={() => startEdit()} className="text-primary hover:underline">Create your first offer →</button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phone: one card per offer, nothing off-screen */}
+          <ul className="divide-y divide-border sm:hidden">
+            {filtered.map((o) => {
+              const noEmployer = !(o as { employer_id?: string | null }).employer_id;
+              return (
+                <li key={`card-${o.id}`} className="space-y-3 p-4">
+                  <div className="space-y-1">
+                    <div className="font-semibold leading-snug text-ink">{o.title}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      <span>{o.company}</span>
+                      {noEmployer && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                          No employer
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <dt className="text-muted-foreground">Salary</dt>
+                      <dd className="font-semibold text-ink">{o.salary_text || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Location</dt>
+                      <dd className="text-ink">{o.location || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Category</dt>
+                      <dd className="text-ink">{o.category || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Language</dt>
+                      <dd className="text-ink">{o.language || "—"}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => toggle.mutate({ id: o.id, patch: { status: o.status === "active" ? "on_hold" : o.status === "on_hold" ? "archived" : "active" } })}
+                      className={cn(
+                        "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                        o.status === "active" ? "bg-emerald-100 text-emerald-700" :
+                        o.status === "on_hold" ? "bg-amber-100 text-amber-700" : "bg-sand text-muted-foreground"
+                      )}
+                    >
+                      {o.status === "active" ? <Eye className="size-3" /> : o.status === "on_hold" ? <Pause className="size-3" /> : <EyeOff className="size-3" />}
+                      {o.status === "active" ? "Active" : o.status === "on_hold" ? "On Hold" : "Archived"}
+                    </button>
+                    <button
+                      onClick={() => toggle.mutate({ id: o.id, patch: { featured: !o.featured } })}
+                      className={cn(
+                        "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                        o.featured ? "bg-amber-100 text-amber-700" : "bg-sand text-muted-foreground"
+                      )}
+                    >
+                      <Star className={cn("size-3", o.featured && "fill-amber-500")} />
+                      {o.featured ? "Featured" : "Feature"}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`/offers/${o.slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-sand px-3 text-xs font-semibold text-muted-foreground"
+                    >
+                      <ExternalLink className="size-3.5" /> View
+                    </a>
+                    <button
+                      onClick={() => startEdit(o)}
+                      className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-sand px-3 text-xs font-semibold text-muted-foreground"
+                    >
+                      <Edit2 className="size-3.5" /> Edit
+                    </button>
+                    <button
+                      onClick={() => setConfirmDelete(o.id)}
+                      className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-sand px-3 text-xs font-semibold text-red-600"
+                    >
+                      <Trash2 className="size-3.5" /> Delete
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead className="bg-sand text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
@@ -312,6 +401,7 @@ function AdminOffers() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
