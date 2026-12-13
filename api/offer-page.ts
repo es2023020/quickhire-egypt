@@ -482,30 +482,58 @@ function newsletterWelcomeEmail(input: { email: string; origin: string }): { sub
   return { subject: "You are on the QuickHire letter list", html, text };
 }
 
-// Resend Contacts. The list lives with the provider so bounces and complaints
-// are handled by something that understands them. Current API: POST /contacts to
-// add, DELETE /contacts/{email} to remove.
-async function resendContact(action: "add" | "remove", email: string): Promise<{ ok: boolean; error?: string }> {
-  const apiKey = (process.env.RESEND_API_KEY || "").trim();
-  if (!apiKey) return { ok: false, error: "Email is not configured." };
+// ── The subscriber list ──────────────────────────────────────────────────────
+// The list is ours: one table, service-role only. A sending-only provider key
+// cannot manage contacts, and owning the list means the provider can change
+// without losing it.
+//
+// status: pending (asked, not confirmed) | confirmed (on the list) | unsubscribed
+// A confirm click moves a row to confirmed; an unsubscribe is permanent.
+
+type NewsletterList = {
+  from: (table: string) => any;
+};
+
+async function newsletterRecord(
+  supabase: NewsletterList,
+  action: "subscribe" | "confirm" | "unsubscribe",
+  email: string,
+  source: string
+): Promise<{ ok: boolean; error?: string }> {
+  const address = email.trim().toLowerCase();
+  if (!address) return { ok: false, error: "No address." };
+  const now = new Date().toISOString();
   try {
-    const res = await fetch(
-      action === "add" ? "https://api.resend.com/contacts" : `https://api.resend.com/contacts/${encodeURIComponent(email)}`,
-      {
-        method: action === "add" ? "POST" : "DELETE",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: action === "add" ? JSON.stringify({ email, unsubscribed: false }) : undefined,
-        signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
-      }
-    );
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      // Already on the list, or already gone: both are what the person wanted.
-      if (res.status === 409 || res.status === 404 || /already exists/i.test(body?.message || "")) return { ok: true };
-      console.error("[QuickHire Newsletter] contact change refused:", res.status, body?.message || "");
-      return { ok: false, error: body?.message || `Provider returned ${res.status}` };
+    if (action === "subscribe") {
+      const { data: existing } = await supabase
+        .from("newsletter_subscribers")
+        .select("email, status")
+        .eq("email", address)
+        .maybeSingle();
+      if (existing?.status === "confirmed") return { ok: true };
+      const { error } = await supabase
+        .from("newsletter_subscribers")
+        .upsert({ email: address, status: "pending", source, updated_at: now }, { onConflict: "email" });
+      return error ? { ok: false, error: error.message } : { ok: true };
     }
-    return { ok: true };
+
+    if (action === "confirm") {
+      const { error } = await supabase
+        .from("newsletter_subscribers")
+        .upsert(
+          { email: address, status: "confirmed", confirmed_at: now, unsubscribed_at: null, updated_at: now },
+          { onConflict: "email" }
+        );
+      return error ? { ok: false, error: error.message } : { ok: true };
+    }
+
+    const { error } = await supabase
+      .from("newsletter_subscribers")
+      .upsert(
+        { email: address, status: "unsubscribed", unsubscribed_at: now, updated_at: now },
+        { onConflict: "email" }
+      );
+    return error ? { ok: false, error: error.message } : { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -774,6 +802,15 @@ type NewsletterIssueRow = {
 
 const NEWSLETTER_ISSUES = NEWSLETTER_ISSUE_DATA as unknown as NewsletterIssueRow[];
 
+function newsletterSupabase() {
+  const serviceKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    "";
+  return createClient(SUPABASE_URL, serviceKey, { auth: { persistSession: false } });
+}
+
 function newsletterPage(origin: string, copy: { title: string; body: string; actionLabel: string; actionHref: string }): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -883,6 +920,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(400).json({ error: "That address does not look right. Check it and try again." });
       return;
     }
+    // Best-effort pending row: the click is what matters, and that upserts.
+    const recorded = await newsletterRecord(newsletterSupabase(), "subscribe", address, "home-page");
+    if (!recorded.ok) console.warn("[QuickHire Newsletter] pending row not written:", recorded.error);
     const confirm = newsletterConfirmEmail({ email: address, origin });
     const sent = await sendEmail({ to: address, ...confirm });
     if (!sent.ok && !sent.skipped) {
@@ -907,7 +947,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
     if (newsletterAction === "confirm") {
-      const added = await resendContact("add", email);
+      const added = await newsletterRecord(newsletterSupabase(), "confirm", email, "confirm-link");
       if (!added.ok) {
         res.status(503).send(newsletterPage(origin, {
           title: "We could not finish that",
@@ -927,7 +967,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }));
       return;
     }
-    const removed = await resendContact("remove", email);
+    const removed = await newsletterRecord(newsletterSupabase(), "unsubscribe", email, "unsubscribe-link");
     res.status(removed.ok ? 200 : 503).send(newsletterPage(origin, {
       title: removed.ok ? "You are off the list" : "We could not finish that",
       body: removed.ok
