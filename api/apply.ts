@@ -138,6 +138,7 @@ const TRACK_MESSAGE = TOO_MANY_LOOKUPS;
 // ─── end rate limiting ───
 
 // ─── email: generated from api/_email.ts, do not edit here ───
+import { randomFillSync as emailRandomFillSync } from "node:crypto";
 // Transactional email. Self-contained on purpose: a module imported into an api/
 // function is not bundled the way the app is, so this file is copied into each
 // function that sends mail by scripts/sync-email.mjs and checked by --check.
@@ -452,9 +453,7 @@ function newsletterNewToken(): string {
   // 12 characters of base62 from 12 random bytes, modulo-reduced. Collisions are
   // caught by the unique index; the caller retries once with a fresh value.
   const bytes = new Uint8Array(12);
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const nodeCrypto = require("node:crypto") as typeof import("node:crypto");
-  nodeCrypto.randomFillSync(bytes);
+  emailRandomFillSync(bytes);
   let out = "";
   for (let i = 0; i < 12; i++) out += NEWSLETTER_ALPHABET[bytes[i] % 62];
   return out;
