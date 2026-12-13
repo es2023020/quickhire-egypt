@@ -58,6 +58,7 @@ export function CvPreviewDialog({ open, onClose, source, fileName, onDownload }:
         }
         docRef.current = doc;
         setPages(doc.numPages);
+        setRenderedUpTo(1);
         setStatus("ready");
       } catch {
         if (!cancelled) setStatus("error");
