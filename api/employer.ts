@@ -188,7 +188,7 @@ export default async function handler(req: any, res: any) {
             interview_maps_link, interview_bus_point, interview_bus_time,
             interview_attendance, interview_notes, wave_tag, outcome_code, outcome_notes,
             pipeline_stage, referral_code, referred_by, answers,
-            billing_status, placement_fee, gate_pass_code, candidate_confirmed_at, checked_in_at,
+            billing_status, placement_fee, gate_pass_code, candidate_confirmed_at, checked_in_at, updated_at,
             offer:offers(id, title, slug, company, location, salary_text, category, language, employer_id)`
           );
 

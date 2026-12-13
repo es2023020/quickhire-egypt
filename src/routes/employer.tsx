@@ -168,6 +168,13 @@ function EmployerPortalPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Update failed"),
   });
 
+  const UNDO_WINDOW_MS = 15 * 60 * 1000;
+  const canUndoDecision = (candidate: { outcome_code?: string | null; updated_at?: string | null }) => {
+    if (!candidate.outcome_code || !candidate.updated_at) return false;
+    const decidedAt = new Date(candidate.updated_at).getTime();
+    return Number.isFinite(decidedAt) && Date.now() - decidedAt < UNDO_WINDOW_MS;
+  };
+
   const [hireTarget, setHireTarget] = useState<{
     id: string;
     full_name: string;
@@ -887,7 +894,7 @@ function EmployerPortalPage() {
                         >
                           <Award className="size-3" /> Hire / Extend Offer
                         </button>
-                        {undoable[candidate.id] && (
+                        {(undoable[candidate.id] || canUndoDecision(candidate)) && (
                           <button
                             onClick={() => undoDecisionMutation.mutate(candidate.id)}
                             disabled={undoDecisionMutation.isPending}
