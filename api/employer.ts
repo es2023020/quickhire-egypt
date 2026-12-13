@@ -1119,6 +1119,26 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ ok: true });
       }
 
+      if (body.action === "ledger_list_prices") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Admins only." });
+        const { data, error } = await supabase
+          .from("billing_prices")
+          .select("id, employer_id, amount_minor, currency, effective_from, note")
+          .order("effective_from", { ascending: false })
+          .limit(20);
+        if (error) return res.status(500).json({ error: error.message });
+        return res.status(200).json({ ok: true, prices: data ?? [] });
+      }
+
+      if (body.action === "ledger_delete_price") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Admins only." });
+        const priceId = String(body.price_id || "").trim();
+        if (!priceId) return res.status(400).json({ error: "Choose the price to remove." });
+        const { error } = await supabase.from("billing_prices").delete().eq("id", priceId);
+        if (error) return res.status(500).json({ error: error.message });
+        return res.status(200).json({ ok: true });
+      }
+
       if (body.action === "ledger_delete_charge") {
         if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can remove a charge." });
         const chargeId = String(body.charge_id || "").trim();
