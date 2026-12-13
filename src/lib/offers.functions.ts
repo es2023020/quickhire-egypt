@@ -135,6 +135,7 @@ async function getStoredOffers(): Promise<OfferWithPhone[]> {
       slug: row.slug,
       title: row.title,
       company: row.company,
+      employer_id: row.employer_id ?? null,
       category: row.category,
       language: row.language ?? null,
       salary_text: row.salary_text ?? "TBC",
