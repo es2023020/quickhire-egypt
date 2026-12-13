@@ -486,13 +486,46 @@ function newsletterWelcomeEmail(input: { email: string; origin: string }): { sub
   return { subject: "You are on the QuickHire letter list", html, text };
 }
 
-// Resend Contacts. One audience holds the whole list.
+// Resend Contacts. One audience holds the whole list, and the audience is found
+// rather than configured: RESEND_AUDIENCE_ID wins when it is set, otherwise the
+// account's first audience is used and one is created if there is none. That way
+// the list works without another dashboard step.
+let cachedAudienceId: string | null = null;
+
+async function resendAudienceId(apiKey: string): Promise<string> {
+  const configured = (process.env.RESEND_AUDIENCE_ID || "").trim();
+  if (configured) return configured;
+  if (cachedAudienceId) return cachedAudienceId;
+  const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
+  const list = await fetch("https://api.resend.com/audiences", { headers, signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS) });
+  if (list.ok) {
+    const body = await list.json().catch(() => ({}));
+    const first = Array.isArray(body?.data) ? body.data[0] : null;
+    if (first?.id) {
+      cachedAudienceId = String(first.id);
+      return cachedAudienceId;
+    }
+  }
+  const created = await fetch("https://api.resend.com/audiences", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ name: "QuickHire letter" }),
+    signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
+  });
+  const createdBody = await created.json().catch(() => ({}));
+  if (created.ok && createdBody?.id) {
+    cachedAudienceId = String(createdBody.id);
+    return cachedAudienceId;
+  }
+  return "";
+}
+
 async function resendContact(action: "add" | "remove", email: string): Promise<{ ok: boolean; error?: string }> {
   const apiKey = (process.env.RESEND_API_KEY || "").trim();
-  const audienceId = (process.env.RESEND_AUDIENCE_ID || "").trim();
   if (!apiKey) return { ok: false, error: "Email is not configured." };
+  const audienceId = await resendAudienceId(apiKey);
   if (!audienceId) {
-    console.warn("[QuickHire Newsletter] RESEND_AUDIENCE_ID is not set; contact not changed.");
+    console.warn("[QuickHire Newsletter] no Resend audience available; contact not changed.");
     return { ok: false, error: "The list is not set up yet." };
   }
   try {
