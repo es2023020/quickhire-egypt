@@ -528,6 +528,14 @@ async function newsletterRecord(
     }
 
     if (action === "confirm") {
+      // Unsubscribed is permanent: an old confirmation link must not quietly put
+      // somebody back on a list they left.
+      const { data: current } = await supabase
+        .from("newsletter_subscribers")
+        .select("status")
+        .eq("email", address)
+        .maybeSingle();
+      if (current?.status === "unsubscribed") return { ok: false, error: "unsubscribed" };
       const { error } = await supabase
         .from("newsletter_subscribers")
         .upsert(
@@ -958,6 +966,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (newsletterAction === "confirm") {
       const added = await newsletterRecord(newsletterSupabase(), "confirm", email, "confirm-link");
+      if (!added.ok && added.error === "unsubscribed") {
+        res.status(200).send(newsletterPage(origin, {
+          title: "You are not on this list",
+          body: "This address unsubscribed from the QuickHire letter, and that stays true. Nothing changed. If you did want the letter back, subscribe again from the home page and confirm from the new email.",
+          actionLabel: "Back to the jobs",
+          actionHref: `${origin}/offers`,
+        }));
+        return;
+      }
       if (!added.ok) {
         res.status(503).send(newsletterPage(origin, {
           title: "We could not finish that",

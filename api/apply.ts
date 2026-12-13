@@ -550,6 +550,14 @@ async function newsletterRecord(
     }
 
     if (action === "confirm") {
+      // Unsubscribed is permanent: an old confirmation link must not quietly put
+      // somebody back on a list they left.
+      const { data: current } = await supabase
+        .from("newsletter_subscribers")
+        .select("status")
+        .eq("email", address)
+        .maybeSingle();
+      if (current?.status === "unsubscribed") return { ok: false, error: "unsubscribed" };
       const { error } = await supabase
         .from("newsletter_subscribers")
         .upsert(
