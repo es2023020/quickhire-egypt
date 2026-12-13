@@ -1,7 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { AI_SCREENING_ENABLED } from "./ai-screening";
 
 // Inlined for standalone Vercel runtime.
 export function transcriptionApiKey(): string {
@@ -815,6 +814,10 @@ const pendingScoring = (autoScore: boolean) => ({
 export const config = {
   runtime: "nodejs",
 };
+
+// One switch for AI voice screening; default off. Set AI_SCREENING_ENABLED=true to turn it back on.
+const AI_SCREENING_ENABLED = String(process.env.AI_SCREENING_ENABLED ?? "false").toLowerCase() === "true";
+
 
 const SUPABASE_URL =
   process.env.VITE_SUPABASE_URL ||
