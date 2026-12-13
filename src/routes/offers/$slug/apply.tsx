@@ -458,9 +458,9 @@ function ApplyPage() {
         <section className="rounded-2xl border border-white/[0.08] bg-surface-1 p-7 md:p-8 shadow-xl shadow-black/40 space-y-6">
           <h2 className="font-display text-2xl font-bold text-white">Your Contact Profile</h2>
           <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Full name" required value={fullName} onChange={setFullName} placeholder="Mohamed Ahmed" />
-            <Field label="Email address" type="email" required value={email} onChange={setEmail} placeholder="you@example.com" />
-            <Field label="WhatsApp phone number" required value={phone} onChange={setPhone} placeholder="+20 10 0000 0000" />
+            <Field label="Full name" required value={fullName} onChange={setFullName} placeholder="Mohamed Ahmed" autoComplete="name" />
+            <Field label="Email address" type="email" autoComplete="email" required value={email} onChange={setEmail} placeholder="you@example.com" />
+            <Field label="WhatsApp phone number" type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={setPhone} placeholder="+20 10 0000 0000" />
             <Field label="Age" type="number" value={age} onChange={setAge} placeholder="e.g. 24" />
             <Field label="City / Area" value={location} onChange={setLocation} placeholder="Cairo, Maadi, Giza…" />
             <Select label="Graduation status" value={gradStatus} onChange={setGradStatus}
@@ -468,7 +468,7 @@ function ApplyPage() {
             <Select label="English level" value={englishLevel} onChange={setEnglishLevel}
               options={["", "B1 – Intermediate", "B2 – Upper Intermediate", "C1 – Advanced", "C2 – Fluent / Native"]} />
             <Field label="Years of relevant experience" type="number" value={experience} onChange={setExperience} placeholder="0" />
-            <Field label="Expected monthly salary (EGP)" value={salaryExp} onChange={setSalaryExp} placeholder="e.g. 15000" className="md:col-span-2" />
+            <Field label="Expected monthly salary (EGP)" inputMode="numeric" value={salaryExp} onChange={setSalaryExp} placeholder="e.g. 15000" className="md:col-span-2" />
           </div>
         </section>
 
@@ -549,7 +549,7 @@ function ApplyPage() {
                 </div>
               ) : (
                 <div>
-                  <div className="font-bold text-sm text-primary">Choose CV file or drag here</div>
+                  <div className="font-bold text-sm text-primary">Tap to choose your CV</div>
                   <div className="text-xs text-muted-foreground mt-0.5">PDF or Word document (max 5MB)</div>
                 </div>
               )}
@@ -716,7 +716,7 @@ function ApplyPage() {
 }
 
 function Field({
-  label, value, onChange, type = "text", required, placeholder, className = "",
+  label, value, onChange, type = "text", required, placeholder, className = "", inputMode, autoComplete,
 }: {
   label: string;
   value: string;
@@ -725,6 +725,8 @@ function Field({
   required?: boolean;
   placeholder?: string;
   className?: string;
+  inputMode?: "text" | "tel" | "numeric" | "email" | "url" | "search" | "decimal";
+  autoComplete?: string;
 }) {
   return (
     <label className={`block space-y-2 ${className}`}>
@@ -733,11 +735,13 @@ function Field({
       </span>
       <input
         type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
         value={value}
         required={required}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_12px_rgba(182,255,46,0.2)] transition-all"
+        className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_12px_rgba(182,255,46,0.2)] transition-all sm:text-sm"
       />
     </label>
   );
@@ -752,7 +756,7 @@ function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
+        className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all sm:text-sm"
       >
         {options.map((o) => (
           <option key={o} value={o} className="bg-surface-1 text-white">

@@ -214,11 +214,13 @@ function TrackApplicationPage() {
             <div className="relative flex-1 w-full">
               <Phone className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <input
-                type="text"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 placeholder="Enter mobile number (e.g. 01012345678)"
-                className="w-full rounded-xl border border-white/10 bg-surface-1 pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_15px_rgba(182,255,46,0.2)] transition-all shadow-xl"
+                className="w-full rounded-xl border border-white/10 bg-surface-1 pl-11 pr-4 py-3.5 text-base text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_15px_rgba(182,255,46,0.2)] transition-all shadow-xl sm:text-sm"
               />
             </div>
             <button

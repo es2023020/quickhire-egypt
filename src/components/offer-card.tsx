@@ -12,7 +12,7 @@ export function OfferCard({ offer, matchScore }: { offer: Offer; matchScore?: nu
       to="/offers/$slug"
       params={{ slug: offer.slug }}
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-surface-1 p-7 shadow-xl shadow-black/40 transition-all duration-300",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-surface-1 p-5 sm:p-7 shadow-xl shadow-black/40 transition-all duration-300",
         isOnHold
           ? "border-amber-500/30 bg-surface-1/90 opacity-80"
           : isHighMatch
@@ -77,7 +77,7 @@ export function OfferCard({ offer, matchScore }: { offer: Offer; matchScore?: nu
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-5">
+      <div className="mt-6 flex flex-col gap-3 border-t border-white/[0.06] pt-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Package
@@ -88,11 +88,11 @@ export function OfferCard({ offer, matchScore }: { offer: Offer; matchScore?: nu
         </div>
 
         {isOnHold ? (
-          <span className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300">
+          <span className="self-start rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300">
             Paused
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-[0_0_10px_rgba(182,255,46,0.2)] group-hover:shadow-[0_0_16px_rgba(182,255,46,0.5)] group-hover:bg-[#c2ff47] transition-all duration-200">
+          <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-[0_0_10px_rgba(182,255,46,0.2)] group-hover:shadow-[0_0_16px_rgba(182,255,46,0.5)] group-hover:bg-[#c2ff47] transition-all duration-200 sm:w-auto sm:py-2">
             <span>Apply</span>
             <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </span>
