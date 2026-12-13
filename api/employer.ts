@@ -468,6 +468,12 @@ export default async function handler(req: any, res: any) {
           .insert({
             auth_user_id: created.user.id,
             company_name: companyName,
+            slug:
+              companyName
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")
+                .slice(0, 60) + `-${created.user.id.slice(0, 6)}`,
           })
           .select()
           .maybeSingle();
