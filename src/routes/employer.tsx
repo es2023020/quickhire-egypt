@@ -51,6 +51,7 @@ function EmployerPortalPage() {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Workspace state
   const [selectedCompany, setSelectedCompany] = useState<string>("all");
@@ -68,6 +69,7 @@ function EmployerPortalPage() {
   const [pwNew, setPwNew] = useState("");
   const [pwConfirm, setPwConfirm] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
+  const [pwMessage, setPwMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   // Post Job form state
   const [jobTitle, setJobTitle] = useState("");
@@ -116,6 +118,7 @@ function EmployerPortalPage() {
   async function handleEmployerAuth(e: React.FormEvent) {
     e.preventDefault();
     setAuthLoading(true);
+    setAuthError(null);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: loginEmail.trim().toLowerCase(),
@@ -127,7 +130,13 @@ function EmployerPortalPage() {
       setUserEmail(data.session.user.email ?? null);
       toast.success("Signed in to Employer Workspace");
     } catch (err: any) {
-      toast.error(err?.message || "Authentication failed");
+      const message =
+        typeof err?.message === "string" && err.message.trim()
+          ? err.message
+          : "Sign-in failed. Check the email and password, then try again.";
+      // A toast can be missed; the form itself has to say what happened.
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setAuthLoading(false);
     }
@@ -141,24 +150,40 @@ function EmployerPortalPage() {
   }
 
   async function handleChangePassword() {
+    setPwMessage(null);
     if (pwNew.length < 10) {
-      toast.error("Use at least 10 characters");
+      const text = "Use at least 10 characters.";
+      setPwMessage({ kind: "error", text });
+      toast.error(text);
       return;
     }
     if (pwNew !== pwConfirm) {
-      toast.error("The two passwords do not match");
+      const text = "The two passwords do not match.";
+      setPwMessage({ kind: "error", text });
+      toast.error(text);
       return;
     }
     setPwSaving(true);
-    const { error } = await supabase.auth.updateUser({ password: pwNew });
-    setPwSaving(false);
-    if (error) {
-      toast.error(error.message || "Could not change the password");
-      return;
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pwNew });
+      if (error) {
+        const text = error.message || "Could not change the password. Try signing in again first.";
+        setPwMessage({ kind: "error", text });
+        toast.error(text);
+        return;
+      }
+      setPwNew("");
+      setPwConfirm("");
+      const text = "Password changed. Use the new one next time you sign in.";
+      setPwMessage({ kind: "ok", text });
+      toast.success(text);
+    } catch (err) {
+      const text = err instanceof Error ? err.message : "Could not change the password.";
+      setPwMessage({ kind: "error", text });
+      toast.error(text);
+    } finally {
+      setPwSaving(false);
     }
-    setPwNew("");
-    setPwConfirm("");
-    toast.success("Password changed. Use the new one next time you sign in.");
   }
 
   const updateDecisionMutation = useMutation({
@@ -540,6 +565,13 @@ function EmployerPortalPage() {
                   className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-sm text-white outline-none focus:border-primary"
                 />
               </label>
+
+              {authError && (
+                <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{authError}</span>
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -1486,6 +1518,19 @@ function EmployerPortalPage() {
                     className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-base text-white outline-none focus:border-primary"
                   />
                 </label>
+                {pwMessage && (
+                  <div
+                    role="status"
+                    className={
+                      pwMessage.kind === "ok"
+                        ? "rounded-xl border border-primary/40 bg-primary/10 p-3 text-xs text-primary"
+                        : "rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
+                    }
+                  >
+                    {pwMessage.text}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   disabled={pwSaving}

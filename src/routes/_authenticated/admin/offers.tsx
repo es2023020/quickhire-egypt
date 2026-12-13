@@ -501,6 +501,12 @@ function AdminOffers() {
               </Section>
             </div>
 
+            {save.isError && (
+              <div role="alert" className="mx-6 mb-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                {save.error instanceof Error ? save.error.message : "The offer could not be saved. Nothing was changed."}
+              </div>
+            )}
+
             <div className="sticky bottom-0 border-t border-border bg-card px-6 py-4 flex gap-3">
               <button
                 onClick={() => save.mutate(editing)}
