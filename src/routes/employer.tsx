@@ -740,6 +740,21 @@ function EmployerPortalPage() {
                               {getOutcomeDefinition(candidate.outcome_code)?.shortLabel || candidate.outcome_code}
                             </span>
                           )}
+                          {candidate.pipeline_stage === "offer_extended" && (
+                            <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                              Offer sent · awaiting candidate
+                            </span>
+                          )}
+                          {candidate.pipeline_stage === "accepted" && (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                              Offer accepted by candidate
+                            </span>
+                          )}
+                          {candidate.pipeline_stage === "offer_declined" && (
+                            <span className="rounded-full border border-white/15 bg-surface-2 px-2.5 py-0.5 text-[11px] font-bold text-zinc-300">
+                              Offer declined by candidate
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                           <span className="text-primary font-semibold">{candidate.offer?.title || "Position"}</span>

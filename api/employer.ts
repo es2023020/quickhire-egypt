@@ -526,7 +526,8 @@ export default async function handler(req: any, res: any) {
         patch.outcome_code = outcome_code;
         if (outcome_code === "passed_offer" || outcome_code === "passed_alt_account") {
           patch.status = "hired";
-          patch.pipeline_stage = "accepted";
+          // The employer extended an offer. The candidate has not accepted it yet.
+          patch.pipeline_stage = "offer_extended";
           patch.billing_status = patch.billing_status || "pending_signoff";
         } else if (outcome_code === "passed_backup") {
           patch.status = "shortlisted";

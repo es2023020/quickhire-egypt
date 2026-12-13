@@ -136,14 +136,19 @@ const STAGE_FRIENDLY_LABELS: Record<string, { label: string; badgeCls: string; d
     description: "You have been selected! Formal compensation packages are being drafted.",
   },
   offer_extended: {
-    label: "Official Offer Extended",
+    label: "Offer Extended",
     badgeCls: "bg-primary text-primary-foreground font-bold border-transparent shadow-[0_0_15px_rgba(182,255,46,0.35)]",
-    description: "Congratulations! Your offer is extended. Review salary package details on WhatsApp/Email.",
+    description: "The hiring team has extended you an offer. Accept or decline it below, or reply on WhatsApp if you have questions.",
+  },
+  offer_declined: {
+    label: "Offer Declined",
+    badgeCls: "bg-white/5 text-zinc-400 border-white/10",
+    description: "You declined this offer, so this application is closed. You are welcome to apply to other open roles.",
   },
   accepted: {
-    label: "Offer Accepted & Cohort Set",
+    label: "Offer Accepted",
     badgeCls: "bg-primary text-primary-foreground font-bold border-transparent shadow-[0_0_15px_rgba(182,255,46,0.35)]",
-    description: "Welcome to the team! Onboarding logistics and start date orientation are being prepared.",
+    description: "You accepted the offer. The hiring team will contact you with your start date and onboarding details.",
   },
   rejected: {
     label: "Not Selected",
@@ -310,6 +315,59 @@ function TrackApplicationPage() {
                           {stageMeta.description}
                         </p>
                       </div>
+
+                      {/* Offer decision — shown while an offer is open */}
+                      {currentStageKey === "offer_extended" && (
+                        <div className="rounded-2xl border border-primary/30 bg-surface-2 p-5 space-y-3">
+                          <div className="text-sm font-bold text-white">Respond to your offer</div>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Accepting confirms you want this role. Declining closes this application. You can also reply to the hiring team on WhatsApp.
+                          </p>
+                          <div className="flex flex-wrap gap-3">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await fetch("/api/track", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ id: app.id, query: submittedQuery, action: "accept_offer" }),
+                                });
+                                if (res.ok) {
+                                  toast.success("Offer accepted. The hiring team will be in touch.");
+                                  tracker.refetch();
+                                } else {
+                                  const err = await res.json().catch(() => ({}));
+                                  toast.error(err.error || "Could not record your acceptance. Please message the coordinator.");
+                                }
+                              }}
+                              className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-black hover:bg-[#c2ff47] transition-all cursor-pointer"
+                            >
+                              <CheckCircle2 className="size-3.5" /> Accept Offer
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!window.confirm("Decline this offer? This closes your application for this role.")) return;
+                                const res = await fetch("/api/track", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ id: app.id, query: submittedQuery, action: "decline_offer" }),
+                                });
+                                if (res.ok) {
+                                  toast.success("Offer declined. Your application is closed.");
+                                  tracker.refetch();
+                                } else {
+                                  const err = await res.json().catch(() => ({}));
+                                  toast.error(err.error || "Could not record your decision. Please message the coordinator.");
+                                }
+                              }}
+                              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface-1 px-5 py-2.5 text-xs font-bold text-zinc-200 hover:text-white transition-all cursor-pointer"
+                            >
+                              Decline Offer
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       {/* 5 Milestone Funnel Stepper */}
                       {isClosed ? (

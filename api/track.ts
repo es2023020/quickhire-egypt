@@ -101,13 +101,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
       const { id, query, action } = body || {};
-      if (!id || !query || !["confirm", "reschedule"].includes(action)) {
+      if (!id || !query || !["confirm", "reschedule", "accept_offer", "decline_offer"].includes(action)) {
         return res.status(400).json({ error: "Invalid confirmation request." });
       }
 
       const { data: row, error: fetchErr } = await supabase
         .from("applications")
-        .select("id, phone, email")
+        .select("id, phone, email, status, outcome_code, pipeline_stage")
         .eq("id", id)
         .maybeSingle();
 
@@ -122,6 +122,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const now = new Date().toISOString();
+
+      if (action === "accept_offer" || action === "decline_offer") {
+        const offerOut = row.pipeline_stage === "offer_extended" || row.outcome_code === "passed_offer";
+        if (!offerOut) {
+          return res.status(409).json({ error: "There is no open offer on this application." });
+        }
+        const offerPatch =
+          action === "accept_offer"
+            ? { status: "hired", pipeline_stage: "accepted", candidate_confirmed_at: now, updated_at: now }
+            : { status: "rejected", pipeline_stage: "offer_declined", updated_at: now };
+
+        const { error: offerErr } = await supabase.from("applications").update(offerPatch).eq("id", id);
+        if (offerErr) {
+          return res.status(500).json({ error: offerErr.message });
+        }
+        return res.status(200).json({
+          ok: true,
+          status: offerPatch.status,
+          pipeline_stage: offerPatch.pipeline_stage,
+          offer_decision: action === "accept_offer" ? "accepted" : "declined",
+        });
+      }
+
       const patch =
         action === "confirm"
           ? { interview_attendance: "confirmed", candidate_confirmed_at: now, updated_at: now }
