@@ -31,7 +31,7 @@ export const Route = createFileRoute("/track")({
       {
         name: "description",
         content:
-          "Check your application stage, gate pass and offer status with your phone number. No account needed.",
+          "Check your application stage, interview details and offer status with your phone number. No account needed.",
       },
       {
         name: "keywords",
@@ -39,21 +39,21 @@ export const Route = createFileRoute("/track")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: siteUrl("/track") },
-      { property: "og:title", content: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
+      { property: "og:title", content: "Track Your Job Application | QuickHire Egypt" },
       {
         property: "og:description",
         content:
-          "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
+          "Check your live recruitment pipeline status, your interview details once they are set, and offer updates in real time.",
       },
       { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Track Your Job Application & Gate Pass | QuickHire Egypt" },
+      { name: "twitter:title", content: "Track Your Job Application | QuickHire Egypt" },
       {
         name: "twitter:description",
         content:
-          "Check your live recruitment pipeline status, interview gate pass, and offer updates in real time.",
+          "Check your live recruitment pipeline status, your interview details once they are set, and offer updates in real time.",
       },
       { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
@@ -203,10 +203,10 @@ function TrackApplicationPage() {
             <span>Candidate Self-Service Status</span>
           </div>
           <h1 className="font-display text-4xl md:text-5xl font-bold text-white tracking-tight">
-            Track Your Recruitment Status &amp; Gate Pass
+            Track Your Application Status
           </h1>
           <p className="text-base text-muted-foreground max-w-md mx-auto leading-relaxed">
-            Check your live candidate pipeline stage, assessment gate pass, shuttle pick-up point, and offer milestones.
+            Check your live candidate pipeline stage, your interview details once they are set, and your offer milestones.
           </p>
 
           {/* Search Bar */}
