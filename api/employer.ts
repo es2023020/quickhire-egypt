@@ -1,7 +1,40 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import { signCvUrl } from "./_cv";
+
+// CVs live in the private "resumes" bucket, so every read is a short-lived
+// signed URL minted with the service role. cv_path holds either a legacy public
+// URL or a bare object key; both resolve to the same storage key.
+const RESUME_BUCKET = "resumes";
+const RESUME_PUBLIC_MARK = `/storage/v1/object/public/${RESUME_BUCKET}/`;
+
+function resumeObjectKey(cvPath: unknown): string {
+  const raw = typeof cvPath === "string" ? cvPath.trim() : "";
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) {
+    const at = raw.indexOf(RESUME_PUBLIC_MARK);
+    if (at === -1) return "";
+    const tail = raw.slice(at + RESUME_PUBLIC_MARK.length).split("?")[0].split("#")[0];
+    try {
+      return decodeURIComponent(tail);
+    } catch {
+      return tail;
+    }
+  }
+  return raw;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function signCvUrl(supabase: any, cvPath: unknown, expiresIn = 600): Promise<string | null> {
+  const key = resumeObjectKey(cvPath);
+  if (!key || key.split("/").some((part) => !part || part === "." || part === "..")) return null;
+  try {
+    const { data } = await supabase.storage.from(RESUME_BUCKET).createSignedUrl(key, expiresIn);
+    return data?.signedUrl ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export const config = {
   runtime: "nodejs",
