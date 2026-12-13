@@ -931,7 +931,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const confirm = newsletterConfirmEmail({ email: address, origin, token: recorded.token });
       const sent = await sendEmail({ to: address, ...confirm });
       if (!sent.ok && !sent.skipped) {
-        res.status(502).json({ error: "We could not send the confirmation. Try again in a minute.", step: "mail" });
+        res.status(502).json({
+          error: "We could not send the confirmation. Try again in a minute.",
+          step: "mail",
+          reason: String(sent.error || "").slice(0, 120),
+        });
         return;
       }
       res.status(200).json({ ok: true });
