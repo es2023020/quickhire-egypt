@@ -911,24 +911,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(400).json({ error: "That address does not look right. Check it and try again." });
       return;
     }
-    const recorded = await newsletterEnsurePending(newsletterSupabase(), address, "home-page");
-    if (!recorded.ok || !recorded.token) {
-      if (recorded.error === "unsubscribed") {
-        res.status(200).json({ ok: true, already: "unsubscribed" });
+    // Every step is guarded: this endpoint is public, so it must always answer
+    // with something a person can act on, never a crash.
+    let step = "client";
+    try {
+      const list = newsletterSupabase();
+      step = "write";
+      const recorded = await newsletterEnsurePending(list, address, "home-page");
+      if (!recorded.ok || !recorded.token) {
+        if (recorded.error === "unsubscribed") {
+          res.status(200).json({ ok: true, already: "unsubscribed" });
+          return;
+        }
+        console.warn("[QuickHire Newsletter] pending row not written:", recorded.error);
+        res.status(502).json({ error: "We could not set that up. Try again in a minute.", step: "write" });
         return;
       }
-      console.warn("[QuickHire Newsletter] pending row not written:", recorded.error);
-      res.status(502).json({ error: "We could not set that up. Try again in a minute." });
+      step = "mail";
+      const confirm = newsletterConfirmEmail({ email: address, origin, token: recorded.token });
+      const sent = await sendEmail({ to: address, ...confirm });
+      if (!sent.ok && !sent.skipped) {
+        res.status(502).json({ error: "We could not send the confirmation. Try again in a minute.", step: "mail" });
+        return;
+      }
+      res.status(200).json({ ok: true });
+      return;
+    } catch (err) {
+      console.error("[QuickHire Newsletter] subscribe failed at", step, err);
+      res.status(502).json({ error: "We could not set that up. Try again in a minute.", step });
       return;
     }
-    const confirm = newsletterConfirmEmail({ email: address, origin, token: recorded.token });
-    const sent = await sendEmail({ to: address, ...confirm });
-    if (!sent.ok && !sent.skipped) {
-      res.status(502).json({ error: "We could not send the confirmation. Try again in a minute." });
-      return;
-    }
-    res.status(200).json({ ok: true });
-    return;
   }
   if (newsletterAction === "confirm" || newsletterAction === "unsubscribe") {
     const token = String((req.query?.t as string) || "").trim();
