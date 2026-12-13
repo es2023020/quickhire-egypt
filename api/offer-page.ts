@@ -315,8 +315,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const canonical = `${origin}/offers/${offer.slug}`;
+  // Keep the role name whole: a truncated title reads like a broken listing.
   const withSuffix = `${offer.title} | QuickHire`;
-  const title = withSuffix.length <= 60 ? withSuffix : trimTo(offer.title, 60);
+  const title = withSuffix.length <= 60 ? withSuffix : offer.title;
   const description = trimTo(
     offer.summary ||
       `${offer.title} at ${offer.company || "a QuickHire employer"} in ${
