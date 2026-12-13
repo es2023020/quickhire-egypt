@@ -14,7 +14,8 @@
     "check:ratelimit": "node scripts/sync-ratelimit.mjs --check",
     "check:api": "tsc --noEmit -p tsconfig.api.json",
     "newsletter:build": "node scripts/build-newsletter.mjs",
-    "check:newsletter": "node scripts/sync-newsletter.mjs --check"
+    "check:newsletter": "node scripts/sync-newsletter.mjs --check",
+    "check:email": "node scripts/sync-email.mjs --check"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
