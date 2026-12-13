@@ -53,7 +53,7 @@ function PrivacyPage() {
               <Mic className="size-4 text-primary" /> 2. Voice Recordings &amp; Privacy
             </h2>
             <p className="text-sm leading-relaxed text-zinc-300">
-              When you apply, your voice recording is stored securely and linked to your application. While AI screening is switched off, your recording is not sent to any AI provider: it is not transcribed, scored, or analysed by AI. Only the employer who received your application can play it, and only for the role you applied to. If AI screening is switched on in future, we will ask for your consent before your recording is sent to a third-party AI provider for transcription and evaluation, and we will name that provider first. You can always apply without agreeing to AI scoring. Authorized recruiters at the hiring company may review your recording for the role you applied to.
+              When you apply, your voice recording is stored securely and linked to your application. While AI screening is switched off, your recording is not sent to any AI provider: it is not transcribed, scored, or analysed by AI. Only the employer who received your application can play it, and only for the role you applied to. If AI screening is switched on in future, we will ask for your consent before your recording is sent to a third-party AI provider for transcription and evaluation, and we will name that provider first. You can always apply without agreeing to AI scoring. No one else at the hiring company, and no other employer on QuickHire, can open your recording.
             </p>
           </section>
 

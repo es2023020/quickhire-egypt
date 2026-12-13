@@ -623,7 +623,7 @@ function EmployerPortalPage() {
 
       {/* Navigation Tabs */}
       <div className="border-b border-white/10 bg-surface-1">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex w-full min-w-0 flex-wrap items-center gap-x-1 gap-y-0 sm:flex-nowrap sm:gap-2 sm:overflow-x-auto">
           {[
             { key: "pipeline", label: `Candidate Pipeline (${metrics.totalCandidates})`, icon: Users },
             { key: "post_job", label: `Roles & Post a Job (${liveRoles.length} live)`, icon: Plus },
@@ -635,7 +635,7 @@ function EmployerPortalPage() {
               key={key}
               onClick={() => setActiveMainTab(key as any)}
               className={cn(
-                "flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap",
+                "flex items-center gap-1.5 px-2.5 py-2.5 text-[13px] font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap sm:gap-2 sm:px-4 sm:py-3 sm:text-sm",
                 activeMainTab === key
                   ? "border-primary text-primary"
                   : "border-transparent text-zinc-400 hover:text-white"
