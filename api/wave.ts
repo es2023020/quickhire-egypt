@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { signCvUrl } from "./_cv";
 
 export const config = {
   runtime: "nodejs",
@@ -73,11 +74,12 @@ export default async function handler(req: any, res: any) {
         if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
           return res.status(400).json({ error: "Invalid candidate ID." });
         }
-        const { data, error } = await supabase.from("applications").select("voice_notes").eq("id", id).maybeSingle();
+        const { data, error } = await supabase.from("applications").select("voice_notes, cv_path").eq("id", id).maybeSingle();
         if (error) return res.status(503).json({ error: "Recording temporarily unavailable." });
         if (!data) return res.status(404).json({ error: "Candidate not found." });
         const notes = await signVoiceNotes(supabase, data.voice_notes);
-        return res.status(200).json({ urls: notes.map((note) => note.path) });
+        const cvUrl = await signCvUrl(supabase, (data as { cv_path?: string | null }).cv_path);
+        return res.status(200).json({ urls: notes.map((note) => note.path), cvUrl });
       }
       const tag = typeof req.query?.tag === "string" ? req.query.tag.trim() : "";
 
@@ -126,6 +128,7 @@ export default async function handler(req: any, res: any) {
       const candidates = await Promise.all(matched.map(async (r: any) => ({
         ...r,
         voice_notes: await signVoiceNotes(supabase, r.voice_notes),
+        cv_path: await signCvUrl(supabase, r.cv_path),
         answers: r.answers || {},
         offer: Array.isArray(r.offer) ? r.offer[0] || null : r.offer || null,
       })));

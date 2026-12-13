@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { signCvUrl } from "./_cv";
 
 export const config = {
   runtime: "nodejs",
@@ -210,6 +211,8 @@ export default async function handler(req: any, res: any) {
           return {
             ...r,
             voice_notes: await signVoiceNotes(supabase, r.id, r.voice_notes),
+            cv_path: await signCvUrl(supabase, r.cv_path),
+            cv_data: r.cv_data ?? null,
             offer: rowOffer,
             placement_fee_egp: r.placement_fee || rowFee.fee,
             fee_tier: rowFee.tier,

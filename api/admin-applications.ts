@@ -130,6 +130,25 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  // Flip a candidate bucket between public and private. Candidate documents
+  // must not be readable by anyone holding a URL.
+  if (body?.action === "set_bucket_visibility") {
+    const bucket = String(body.bucket || "");
+    if (![RESUME_BUCKET, VOICE_BUCKET].includes(bucket)) {
+      res.status(400).json({ error: "Unknown bucket." });
+      return;
+    }
+    const isPublic = Boolean(body.public);
+    try {
+      const { data, error } = await supabase.storage.updateBucket(bucket, { public: isPublic });
+      if (error) throw error;
+      res.status(200).json({ ok: true, bucket, public: data?.public ?? isPublic });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Could not change the bucket visibility." });
+    }
+    return;
+  }
+
   // Read-only inventory of stored candidate assets. Used to find objects that
   // outlived their application row.
   if (body?.action === "list_assets") {

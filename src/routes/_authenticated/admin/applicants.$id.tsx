@@ -57,6 +57,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getFile } from "@/lib/db";
 import { openDocumentSafely, downloadDocumentSafely } from "@/lib/document-utils";
+import { supabase } from "@/integrations/supabase/client";
 import { resolveAdminVoiceUrls, uploadCandidateAsset } from "@/lib/storage";
 
 export const Route = createFileRoute("/_authenticated/admin/applicants/$id")({
@@ -298,10 +299,24 @@ function ApplicantDetail() {
     async function loadCv() {
       if (!app) return;
 
-      // 1. Supabase Cloud Storage CDN URL
-      if (app.cv_path?.startsWith("http")) {
-        setCvUrl(app.cv_path);
-        return;
+      // 1. The CV bucket is private, so the server mints a short-lived signed URL.
+      if (app.cv_path) {
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData?.session?.access_token;
+          if (token) {
+            const res = await fetch(`/api/wave?candidate_id=${encodeURIComponent(id)}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            const json = await res.json().catch(() => null);
+            if (active && json?.cvUrl) {
+              setCvUrl(json.cvUrl);
+              return;
+            }
+          }
+        } catch {
+          // fall through to the stored copy below
+        }
       }
 
       // 2. Database Base64 document
