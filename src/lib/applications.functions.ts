@@ -508,19 +508,26 @@ export async function adminScheduleInterview({ data }: {
   // must not quietly move them back into the shortlist.
   const { data: cur, error: readError } = await supabase
     .from("applications")
-    .select("status")
+    .select("status,pipeline_stage")
     .eq("id", data.id)
     .maybeSingle();
   if (readError || !cur) {
     throw new Error("That application could not be found.");
   }
   const currentStatus = String((cur as { status?: string }).status || "");
+  const currentStage = String((cur as { pipeline_stage?: string }).pipeline_stage || "applied");
   const statusLocked = currentStatus === "hired" || currentStatus === "rejected";
   const newStatus = statusLocked
     ? currentStatus
     : currentStatus === "new" || !currentStatus
       ? "shortlisted"
       : currentStatus;
+  // The employer's pipeline reads the stage, not the status. A booked interview
+  // that leaves the stage on "applied" tells the client nothing happened, so a
+  // candidate still at an earlier stage moves to interview_scheduled. A stage
+  // further along (offer, accepted, rejected) is left where the client put it.
+  const EARLIER_STAGES = ["applied", "new", "screening", "shortlisted", "scored", ""];
+  const newStage = EARLIER_STAGES.includes(currentStage) ? "interview_scheduled" : currentStage;
 
   const waveTag = (data.wave_tag || "").trim() || null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -535,6 +542,7 @@ export async function adminScheduleInterview({ data }: {
     interview_notes: data.interview_notes ?? null,
     wave_tag: waveTag,
     status: newStatus,
+    pipeline_stage: newStage,
     updated_at: new Date().toISOString(),
   };
   // Moving a slot must not erase that the candidate already confirmed or
