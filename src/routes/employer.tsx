@@ -102,8 +102,11 @@ function EmployerPortalPage() {
     queryKey: ["employer", "workspace", selectedCompany, sessionToken],
     enabled: Boolean(sessionToken),
     queryFn: async () => {
+      // no-store: a cached workspace made every action look like it had not
+      // happened until the page was reloaded by hand.
       const res = await fetch(`/api/employer?company=${encodeURIComponent(selectedCompany)}`, {
         headers: { Authorization: `Bearer ${sessionToken}` },
+        cache: "no-store",
       });
       if (res.status === 401) {
         throw new Error("Please sign in with an authorized employer account.");
