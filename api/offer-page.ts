@@ -1103,6 +1103,16 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
     description:
       "Post a role free, hear every candidate's voice note, and pay a fixed fee only when you hire. Scoped pipeline and simple billing.",
   },
+  "/about": {
+    title: "About QuickHire: why we start with your voice",
+    description:
+      "Egypt hires call centre and sales staff on a CV and a short conversation. QuickHire exists so the hiring team hears the person before it decides who to call.",
+  },
+  "/contact": {
+    title: "Contact QuickHire",
+    description:
+      "Write to QuickHire about a role, an application, a listing or hiring. We read every message and answer by email.",
+  },
   "/privacy": {
     title: "Privacy Policy & Terms | QuickHire Egypt",
     description:

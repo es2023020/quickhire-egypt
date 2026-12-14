@@ -507,6 +507,14 @@
       "destination": "/api/offer-page?path=/how-it-works"
     },
     {
+      "source": "/about",
+      "destination": "/api/offer-page?path=/about"
+    },
+    {
+      "source": "/contact",
+      "destination": "/api/offer-page?path=/contact"
+    },
+    {
       "source": "/employer",
       "destination": "/api/offer-page?path=/employer"
     },
