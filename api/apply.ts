@@ -160,6 +160,22 @@ const DEFAULT_REPLY_TO = "quickhireg@gmail.com";
 // run keeps a name, a city or a number where the writer put it.
 const RLI = "\u2067";
 const PDI = "\u2069";
+/** 2026-12-20 becomes 20 December 2026: a candidate should never read a raw ISO date. */
+function readableDate(value: string | null | undefined): string {
+  const text = (value ?? "").trim();
+  if (!text) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!iso) return text;
+  const [, y, m, d] = iso;
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const month = months[Number(m) - 1];
+  if (!month) return text;
+  return `${Number(d)} ${month} ${y}`;
+}
+
 function isolateName(value: string | null | undefined): string {
   const text = (value ?? "").trim();
   if (!text) return "";
@@ -390,7 +406,7 @@ function interviewInvitationEmail(input: {
   mapsUrl?: string | null;
 }): { subject: string; html: string; text: string } {
   const { origin } = emailConfig();
-  const when = [input.date, input.time].filter(Boolean).join(" at ");
+  const when = [readableDate(input.date), input.time].filter(Boolean).join(" at ");
   // A message built before the slot is filled must not read "..., " or "Interview booked: ."
   const subjectWhen = when ? `, ${when}` : "";
   const blocks: EmailBlock[] = [

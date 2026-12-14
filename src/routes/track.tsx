@@ -26,6 +26,17 @@ import { cn } from "@/lib/utils";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 import { normalizeEgyptMobile } from "@/lib/phone";
 
+/** 2026-12-20 reads as 20 December 2026 on a candidate's phone. */
+function readableDate(value?: string | null): string {
+  const text = (value ?? "").trim();
+  if (!text) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!iso) return text;
+  const d = new Date(`${text}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return text;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
 export const Route = createFileRoute("/track")({
   head: () => ({
     meta: [
@@ -547,7 +558,7 @@ function TrackApplicationPage() {
                               <div className="flex items-center gap-2 text-xs text-muted-foreground font-semibold">
                                 <Calendar className="size-4 text-primary" /> Interview Schedule
                               </div>
-                              <div className="text-base font-bold text-white">{app.interview_date}</div>
+                              <div className="text-base font-bold text-white">{readableDate(app.interview_date)}</div>
                               <div className="text-xs text-primary font-mono flex items-center gap-1">
                                 <Clock className="size-3" /> Slot: {app.interview_time || "11:30 AM"}
                               </div>
@@ -610,7 +621,7 @@ function TrackApplicationPage() {
                             )}
                             <a
                               href={`https://wa.me/201029324783?text=${encodeURIComponent(
-                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${app.interview_date} for ${app.offer?.title || "role"}. Gate Pass: ${app.gate_pass_code ?? ""}`
+                                `Hi QuickHire, I'm ${app.full_name} regarding my interview on ${readableDate(app.interview_date)} for ${app.offer?.title || "role"}. Gate Pass: ${app.gate_pass_code ?? ""}`
                               )}`}
                               target="_blank"
                               rel="noreferrer"
