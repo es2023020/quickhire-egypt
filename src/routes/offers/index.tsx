@@ -345,7 +345,7 @@ function OffersPage() {
                   onClick={clearMatches}
                   className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-surface-1 px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
                 >
-                  <RefreshCw className="size-3" /> Clear Matches ({Object.keys(matchScores).length})
+                  <RefreshCw className="size-3" /> Clear Matches ({offers.filter((o) => o.status !== "on_hold").length})
                 </button>
               )}
             </div>
