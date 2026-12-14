@@ -744,6 +744,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
                 key={v.lang}
                 lang={v.lang}
                 prompt={v.prompt}
+                locale={locale}
                 required
                 onChange={(b, meta) => {
                   setVoiceBlobs((prev) => ({ ...prev, [v.lang]: b }));

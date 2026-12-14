@@ -23,7 +23,41 @@ type Props = {
   onChange: (blob: Blob | null, meta?: VoiceNoteMeta) => void;
 };
 
-export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
+const VR_COPY = {
+  en: {
+    micActive: "Mic active",
+    waiting: "Waiting for voice...",
+    recordTab: "Record Live",
+    uploadTab: "Upload Audio File",
+    start: "Start Recording",
+    stopSave: "Stop & Save",
+    stop: "Stop Recording",
+    live: "Recording Live…",
+    uploadDifferent: "Upload Different Audio",
+    reRecord: "Re-record Pitch",
+    errMic: "Microphone access denied. Allow microphone permission and try again, or upload an audio file instead.",
+    errLarge: "File is too large. Maximum allowed size is 10MB.",
+    errDuration: "Could not read the audio duration. Try an MP3, M4A, WAV, or record again.",
+  },
+  ar: {
+    micActive: "المايك شغال",
+    waiting: "مستنيين الصوت...",
+    recordTab: "سجّل من هنا",
+    uploadTab: "ارفع ملف صوت",
+    start: "ابدأ التسجيل",
+    stopSave: "وقف واحفظ",
+    stop: "وقف التسجيل",
+    live: "بنسجل دلوقتي…",
+    uploadDifferent: "ارفع ملف تاني",
+    reRecord: "سجّل تاني",
+    errMic: "المايك مش متاح. اسمح للموقع يستخدم المايك وجرب تاني، أو ارفع ملف صوت بدل التسجيل.",
+    errLarge: "الملف كبير. الحد الأقصى ١٠ ميجا.",
+    errDuration: "مقدرناش نقرا مدة التسجيل. جرب MP3 أو M4A أو WAV، أو سجّل تاني.",
+  },
+} as const;
+
+export function VoiceRecorder({ lang, prompt, required, onChange, locale = "en" }: Props & { locale?: "en" | "ar" }) {
+  const vr = VR_COPY[locale];
   const [state, setState] = useState<"idle" | "recording" | "done">("idle");
   const [mode, setMode] = useState<"record" | "upload">("record");
   const [seconds, setSeconds] = useState(0);
@@ -147,7 +181,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
       }, 1000);
     } catch (e) {
       console.error(e);
-      setError("Microphone access denied. Allow microphone permission and try again, or upload an audio file instead.");
+      setError(vr.errMic);
     }
   }
 
@@ -185,7 +219,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      setError("File is too large. Maximum allowed size is 10MB.");
+      setError(vr.errLarge);
       return;
     }
 
@@ -224,7 +258,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
     const audio = new Audio();
     const finishUpload = async (duration: number) => {
       if (!Number.isFinite(duration) || duration <= 0) {
-        setError("Could not read the audio duration. Try an MP3, M4A, WAV, or record again.");
+        setError(vr.errDuration);
         URL.revokeObjectURL(objectUrl);
         return;
       }
@@ -300,7 +334,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
             {/* Live audio level indicator */}
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono">
               <Volume2 className={cn("size-3", liveVolume > 0.05 ? "text-primary animate-pulse" : "text-zinc-500")} />
-              <span>{liveVolume > 0.03 ? "Mic active" : "Waiting for voice..."}</span>
+              <span>{liveVolume > 0.03 ? vr.micActive : vr.waiting}</span>
             </div>
           </div>
         )}
@@ -319,7 +353,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
                 : "text-muted-foreground hover:text-white hover:bg-white/[0.04]",
             )}
           >
-            <Mic className="size-3.5" /> Record Live
+            <Mic className="size-3.5" /> {vr.recordTab}
           </button>
           <button
             type="button"
@@ -331,7 +365,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
                 : "text-muted-foreground hover:text-white hover:bg-white/[0.04]",
             )}
           >
-            <Upload className="size-3.5" /> Upload Audio File
+            <Upload className="size-3.5" /> {vr.uploadTab}
           </button>
         </div>
       )}
@@ -344,7 +378,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
             onClick={start}
             className="inline-flex items-center gap-2.5 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-[0_0_12px_rgba(182,255,46,0.3)] hover:shadow-[0_0_20px_rgba(182,255,46,0.6)] hover:bg-[#c2ff47] active:scale-[0.98] transition-all cursor-pointer"
           >
-            <Mic className="size-4" /> Start Recording
+            <Mic className="size-4" /> {vr.start}
           </button>
         )}
 
@@ -407,10 +441,10 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
                 )}
               >
                 <Square className="size-4" />
-                {minReached ? "Stop & Save" : "Stop Recording"}
+                {minReached ? vr.stopSave : vr.stop}
               </button>
               <span className="flex items-center gap-2 text-xs text-primary font-medium">
-                <span className="size-2 animate-pulse rounded-full bg-primary" /> Recording Live…
+                <span className="size-2 animate-pulse rounded-full bg-primary" /> {vr.live}
               </span>
             </div>
 
@@ -465,7 +499,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange }: Props) {
               className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-4 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
             >
               <RotateCcw className="size-3.5" />
-              {uploadedName ? "Upload Different Audio" : "Re-record Pitch"}
+              {uploadedName ? vr.uploadDifferent : vr.reRecord}
             </button>
           </div>
         )}
