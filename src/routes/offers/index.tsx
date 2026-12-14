@@ -24,7 +24,7 @@ export const Route = createFileRoute("/offers/")({
       {
         name: "description",
         content:
-          "Browse verified sales, call center and support openings in Cairo, Giza and remote. Apply in minutes with your CV and a voice note.",
+          "Sales, call center and support roles open now in Cairo, Giza and remote. Apply once with your CV and a voice note.",
       },
       {
         name: "keywords",
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/offers/")({
       {
         property: "og:description",
         content:
-          "Browse 50+ verified sales, call center, and BDR openings across Egypt. Apply in minutes with your CV and a voice note.",
+          "Sales, call center and BDR roles open now across Egypt. Apply once with your CV and a voice note.",
       },
       { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/offers/")({
       {
         name: "twitter:description",
         content:
-          "Browse 50+ verified sales, call center, and BDR openings across Egypt. Apply in minutes with your CV and a voice note.",
+          "Sales, call center and BDR roles open now across Egypt. Apply once with your CV and a voice note.",
       },
       { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],

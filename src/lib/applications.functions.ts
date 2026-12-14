@@ -7,6 +7,7 @@ export type AdminApplicationRow = {
   dossier_access_code?: string | null;
   id: string;
   offer_id: string;
+  wave_capacity?: number | null;
   full_name: string;
   email: string;
   phone: string;
@@ -144,6 +145,7 @@ function rowToAdminRow(row: Record<string, any>): AdminApplicationRow {
     interview_notes: row.interview_notes ?? null,
     interview_attendance: row.interview_attendance ?? null,
     wave_tag: row.wave_tag ?? null,
+    wave_capacity: row.wave_capacity ?? null,
     referred_by: row.referred_by ?? null,
     referral_code: row.referral_code ?? null,
     outcome_code: row.outcome_code ?? null,
@@ -431,6 +433,33 @@ export async function adminUpdateApplicant({ data }: {
 
 // ─── Admin: schedule interview ────────────────────────────────────────────────
 
+// "11:30 AM" is what the team writes and what every email, WhatsApp message and
+// candidate page already reads back, so the stored value stays in that shape.
+// It only has to be a real time: the sort, the calendar link and the "already
+// passed today" check all depend on being able to read it.
+export function normalizeInterviewTime(raw: string): string | null {
+  const m = (raw || "").trim().match(/^(\d{1,2})[:.](\d{2})\s*([ap]m)?$/i);
+  if (!m) return null;
+  let hours = Number(m[1]);
+  const minutes = Number(m[2]);
+  const suffix = m[3]?.toLowerCase();
+  if (Number.isNaN(hours) || Number.isNaN(minutes) || minutes > 59) return null;
+  if (suffix) {
+    if (hours < 1 || hours > 12) return null;
+    if (suffix === "pm" && hours < 12) hours += 12;
+    if (suffix === "am" && hours === 12) hours = 0;
+  } else if (hours > 23) {
+    return null;
+  }
+  const suffixOut = hours >= 12 ? "PM" : "AM";
+  const hours12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hours12}:${String(minutes).padStart(2, "0")} ${suffixOut}`;
+}
+
+function localDateString(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export async function adminScheduleInterview({ data }: {
   data: {
     id: string;
@@ -442,31 +471,177 @@ export async function adminScheduleInterview({ data }: {
     interview_bus_point?: string | null;
     interview_bus_time?: string | null;
     interview_notes?: string | null;
+    wave_tag?: string | null;
+    wave_capacity?: number | null;
     interview_attendance?: "pending" | "confirmed" | "attended" | "no_show";
     status?: "shortlisted" | "new" | "hired" | "rejected";
   };
-}): Promise<{ ok: boolean }> {
-  // Fetch current status to auto-promote
-  const { data: cur } = await supabase.from("applications").select("status").eq("id", data.id).maybeSingle();
-  const newStatus = data.status ?? (cur?.status === "new" ? "shortlisted" : cur?.status ?? "shortlisted");
+}): Promise<{ ok: boolean; waveTag: string | null; capacitySaved: boolean }> {
+  const date = (data.interview_date || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime())) {
+    throw new Error("Pick the interview date.");
+  }
+  const today = localDateString(new Date());
+  if (date < today) {
+    throw new Error("That date has already passed. Pick today or a later day.");
+  }
+  const time = normalizeInterviewTime(data.interview_time);
+  if (!time) {
+    throw new Error("Write the time like 11:30 AM.");
+  }
+  if (date === today) {
+    const now = new Date();
+    const [hh, mm] = time.replace(/\s?(AM|PM)/i, "").split(":").map(Number);
+    const isPm = /PM/i.test(time);
+    const minutes = ((isPm ? (hh % 12) + 12 : hh % 12) * 60) + mm;
+    if (minutes <= now.getHours() * 60 + now.getMinutes()) {
+      throw new Error("That time has already passed today. Pick a later time.");
+    }
+  }
+  const site = (data.interview_site || "").trim();
+  if (!site) {
+    throw new Error("Pick the hub the interview happens at.");
+  }
 
-  const { error } = await supabase.from("applications").update({
-    interview_date: data.interview_date,
-    interview_time: data.interview_time,
-    interview_site: data.interview_site,
+  // Fetch the current row: the status a candidate already reached is not this
+  // form's to overwrite. Booking a slot for someone already hired or rejected
+  // must not quietly move them back into the shortlist.
+  const { data: cur, error: readError } = await supabase
+    .from("applications")
+    .select("status")
+    .eq("id", data.id)
+    .maybeSingle();
+  if (readError || !cur) {
+    throw new Error("That application could not be found.");
+  }
+  const currentStatus = String((cur as { status?: string }).status || "");
+  const statusLocked = currentStatus === "hired" || currentStatus === "rejected";
+  const newStatus = statusLocked
+    ? currentStatus
+    : currentStatus === "new" || !currentStatus
+      ? "shortlisted"
+      : currentStatus;
+
+  const waveTag = (data.wave_tag || "").trim() || null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const patch: Record<string, any> = {
+    interview_date: date,
+    interview_time: time,
+    interview_site: site,
     interview_address: data.interview_address ?? null,
     interview_maps_link: data.interview_maps_link ?? null,
     interview_bus_point: data.interview_bus_point ?? null,
     interview_bus_time: data.interview_bus_time ?? null,
     interview_notes: data.interview_notes ?? null,
-    interview_attendance: data.interview_attendance ?? "pending",
+    wave_tag: waveTag,
     status: newStatus,
     updated_at: new Date().toISOString(),
-  }).eq("id", data.id);
+  };
+  // Moving a slot must not erase that the candidate already confirmed or
+  // already attended: only an explicit attendance change writes this field.
+  if (data.interview_attendance) patch.interview_attendance = data.interview_attendance;
 
+  const { error } = await supabase.from("applications").update(patch).eq("id", data.id);
   if (error) {
     console.warn("[QuickHire] adminScheduleInterview error:", error.message);
-    return { ok: false };
+    throw new Error("The interview could not be saved. Try again.");
+  }
+
+  // Capacity belongs to the wave, not to one candidate, so every row in the
+  // wave carries it. It is written separately and its failure is not fatal:
+  // a missing column must never stop an interview being booked.
+  let capacitySaved = true;
+  if (waveTag && data.wave_capacity != null && Number.isFinite(data.wave_capacity)) {
+    const { error: capacityError } = await supabase
+      .from("applications")
+      .update({ wave_capacity: Math.max(1, Math.round(data.wave_capacity)) })
+      .eq("wave_tag", waveTag);
+    if (capacityError) {
+      capacitySaved = false;
+      console.warn("[QuickHire] wave capacity not saved:", capacityError.message);
+    }
+  }
+
+  return { ok: true, waveTag, capacitySaved };
+}
+
+// ─── Admin: clear one interview slot ──────────────────────────────────────────
+
+export async function adminClearInterview({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {
+  const { error } = await supabase
+    .from("applications")
+    .update({
+      interview_date: null,
+      interview_time: null,
+      interview_site: null,
+      interview_address: null,
+      interview_maps_link: null,
+      interview_bus_point: null,
+      interview_bus_time: null,
+      interview_notes: null,
+      interview_attendance: "pending",
+      wave_tag: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", data.id);
+
+  if (error) {
+    console.warn("[QuickHire] adminClearInterview error:", error.message);
+    throw new Error("That slot could not be removed. Try again.");
+  }
+  return { ok: true };
+}
+
+// ─── Admin: delete a whole wave ───────────────────────────────────────────────
+
+export async function adminClearWave({ data }: { data: { waveTag: string } }): Promise<{ count: number }> {
+  const tag = (data.waveTag || "").trim();
+  if (!tag) throw new Error("Which wave?");
+  const { data: rows, error: listError } = await supabase
+    .from("applications")
+    .select("id")
+    .eq("wave_tag", tag);
+  if (listError) throw new Error("That wave could not be read. Try again.");
+  const ids = (rows ?? []).map((r: { id: string }) => r.id);
+  if (!ids.length) return { count: 0 };
+
+  const { error } = await supabase
+    .from("applications")
+    .update({
+      interview_date: null,
+      interview_time: null,
+      interview_site: null,
+      interview_address: null,
+      interview_maps_link: null,
+      interview_bus_point: null,
+      interview_bus_time: null,
+      interview_notes: null,
+      interview_attendance: "pending",
+      wave_tag: null,
+      updated_at: new Date().toISOString(),
+    })
+    .in("id", ids);
+
+  if (error) {
+    console.warn("[QuickHire] adminClearWave error:", error.message);
+    throw new Error("That wave could not be deleted. Try again.");
+  }
+  return { count: ids.length };
+}
+
+// ─── Admin: set a wave's capacity ─────────────────────────────────────────────
+
+export async function adminSetWaveCapacity({ data }: { data: { waveTag: string; capacity: number | null } }): Promise<{ ok: boolean }> {
+  const tag = (data.waveTag || "").trim();
+  if (!tag) throw new Error("A wave needs a tag before it can carry a capacity.");
+  const capacity = data.capacity == null ? null : Math.max(1, Math.round(data.capacity));
+  const { error } = await supabase
+    .from("applications")
+    .update({ wave_capacity: capacity, updated_at: new Date().toISOString() })
+    .eq("wave_tag", tag);
+  if (error) {
+    console.warn("[QuickHire] adminSetWaveCapacity error:", error.message);
+    throw new Error("The capacity could not be saved. It needs the wave_capacity migration first.");
   }
   return { ok: true };
 }

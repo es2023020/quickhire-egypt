@@ -1277,7 +1277,7 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
   "/offers": {
     title: "Live Sales & Call Center Jobs in Egypt | QuickHire",
     description:
-      "Browse verified sales, call center and support openings in Cairo, Giza and remote. Apply in minutes with your CV and a voice note.",
+      "Sales, call center and support roles open now in Cairo, Giza and remote. Apply once with your CV and a voice note.",
   },
   "/how-it-works": {
     title: "How QuickHire Works: Apply Once, Get Hired",
