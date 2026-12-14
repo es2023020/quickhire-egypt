@@ -611,6 +611,10 @@
       "destination": "/api/offer-page?path=/ar/resources"
     },
     {
+      "source": "/ar/prep",
+      "destination": "/api/offer-page?path=/ar/prep"
+    },
+    {
       "source": "/ar/contact",
       "destination": "/api/offer-page?path=/ar/contact"
     },

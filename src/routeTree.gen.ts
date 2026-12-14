@@ -33,6 +33,7 @@ import { Route as NewsletterSlugRouteImport } from './routes/newsletter/$slug'
 import { Route as CIdRouteImport } from './routes/c.$id'
 import { Route as ArSalariesRouteImport } from './routes/ar/salaries'
 import { Route as ArResourcesRouteImport } from './routes/ar/resources'
+import { Route as ArPrepRouteImport } from './routes/ar/prep'
 import { Route as ArOffersRouteImport } from './routes/ar/offers'
 import { Route as ArContactRouteImport } from './routes/ar/contact'
 import { Route as ArAboutRouteImport } from './routes/ar/about'
@@ -172,6 +173,11 @@ const ArResourcesRoute = ArResourcesRouteImport.update({
   path: '/ar/resources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArPrepRoute = ArPrepRouteImport.update({
+  id: '/ar/prep',
+  path: '/ar/prep',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArOffersRoute = ArOffersRouteImport.update({
   id: '/ar/offers',
   path: '/ar/offers',
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
   '/ar/offers': typeof ArOffersRoute
+  '/ar/prep': typeof ArPrepRoute
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
   '/ar/offers': typeof ArOffersRoute
+  '/ar/prep': typeof ArPrepRoute
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
   '/ar/offers': typeof ArOffersRoute
+  '/ar/prep': typeof ArPrepRoute
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | '/ar/about'
     | '/ar/contact'
     | '/ar/offers'
+    | '/ar/prep'
     | '/ar/resources'
     | '/ar/salaries'
     | '/c/$id'
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/ar/about'
     | '/ar/contact'
     | '/ar/offers'
+    | '/ar/prep'
     | '/ar/resources'
     | '/ar/salaries'
     | '/c/$id'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/ar/about'
     | '/ar/contact'
     | '/ar/offers'
+    | '/ar/prep'
     | '/ar/resources'
     | '/ar/salaries'
     | '/c/$id'
@@ -562,6 +574,7 @@ export interface RootRouteChildren {
   ArAboutRoute: typeof ArAboutRoute
   ArContactRoute: typeof ArContactRoute
   ArOffersRoute: typeof ArOffersRoute
+  ArPrepRoute: typeof ArPrepRoute
   ArResourcesRoute: typeof ArResourcesRoute
   ArSalariesRoute: typeof ArSalariesRoute
   CIdRoute: typeof CIdRoute
@@ -746,6 +759,13 @@ declare module '@tanstack/react-router' {
       path: '/ar/resources'
       fullPath: '/ar/resources'
       preLoaderRoute: typeof ArResourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ar/prep': {
+      id: '/ar/prep'
+      path: '/ar/prep'
+      fullPath: '/ar/prep'
+      preLoaderRoute: typeof ArPrepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ar/offers': {
@@ -962,6 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArAboutRoute: ArAboutRoute,
   ArContactRoute: ArContactRoute,
   ArOffersRoute: ArOffersRoute,
+  ArPrepRoute: ArPrepRoute,
   ArResourcesRoute: ArResourcesRoute,
   ArSalariesRoute: ArSalariesRoute,
   CIdRoute: CIdRoute,
