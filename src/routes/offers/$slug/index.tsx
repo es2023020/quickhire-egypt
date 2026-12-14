@@ -59,7 +59,12 @@ export const Route = createFileRoute("/offers/$slug/")({
         { name: "twitter:description", content: description },
         { name: "twitter:image", content: `${origin}/og-image.png` },
       ],
-      links: [{ rel: "canonical", href: canonical }],
+      links: [
+        { rel: "canonical", href: canonical },
+        { rel: "alternate", hrefLang: "en", href: canonical },
+        { rel: "alternate", hrefLang: "ar-EG", href: `${origin}/ar/offers/${offer.slug}` },
+        { rel: "alternate", hrefLang: "x-default", href: canonical },
+      ],
     };
   },
   component: OfferDetail,

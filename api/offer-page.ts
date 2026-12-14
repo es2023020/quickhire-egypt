@@ -1810,7 +1810,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         offersHtml = `<ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">${(rows ?? [])
           .map(
             (o: any) =>
-              `<li style="border:1px solid #262626;border-radius:14px;padding:14px"><a href="/offers/${escapeHtml(
+              `<li style="border:1px solid #262626;border-radius:14px;padding:14px"><a href="/ar/offers/${escapeHtml(
                 String(o.slug || "")
               )}" style="color:#fff;text-decoration:none;font-weight:700">${escapeHtml(
                 String(o.title || "")
@@ -1938,9 +1938,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const image = `${origin}/og-image.png`;
   const jobPosting = buildJobPosting(offer, origin, canonical);
 
+  const arabicTwin = `${origin}/ar/offers/${offer.slug}`;
   const head = `    <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
+    <link rel="alternate" hreflang="en" href="${escapeHtml(canonical)}" />
+    <link rel="alternate" hreflang="ar-EG" href="${escapeHtml(arabicTwin)}" />
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonical)}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="QuickHire Egypt" />

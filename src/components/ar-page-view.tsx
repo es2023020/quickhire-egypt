@@ -39,7 +39,7 @@ export function ArPageView({ path, roles }: { path: string; roles?: OfferLite[] 
                     {/* The whole card is the tap target: on a phone, a thumb
                         aiming at the title should not have to hit the words. */}
                     <Link
-                      to="/offers/$slug"
+                      to="/ar/offers/$slug"
                       params={{ slug: offer.slug }}
                       className="block rounded-2xl border border-white/10 bg-surface-1 p-4 hover:border-white/20"
                     >
