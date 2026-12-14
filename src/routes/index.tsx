@@ -165,7 +165,7 @@ function Home() {
                 // promise: how fast an employer answers is not ours to promise.
                 { k: String(openRoles.length), v: "Open Roles" },
                 { k: String(languages.size), v: "Languages" },
-                { k: "100%", v: "Free for Candidates" },
+                { k: "100%", v: "Free to Apply" },
               ].map(({ k, v }) => (
                 <div key={v} className="space-y-1">
                   <div className="font-display text-3xl font-extrabold text-white">{k}</div>
