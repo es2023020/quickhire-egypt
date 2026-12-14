@@ -1284,9 +1284,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const canonical = `${origin}${requestedPath === "/" ? "/" : requestedPath}`;
     const image = `${origin}/og-image.png`;
+    // hreflang only counts when both pages point at each other, so the English
+    // twin carries the Arabic link back.
+    const arabicTwin = requestedPath === "/" ? `${origin}/ar` : requestedPath === "/offers" ? `${origin}/ar/offers` : "";
+    const alternateLinks = arabicTwin
+      ? `
+    <link rel="alternate" hreflang="en" href="${escapeHtml(canonical)}" />
+    <link rel="alternate" hreflang="ar-EG" href="${escapeHtml(arabicTwin)}" />
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(arabicTwin)}" />`
+      : "";
     const staticHead = `    <title>${escapeHtml(meta.title)}</title>
     <meta name="description" content="${escapeHtml(meta.description)}" />
-    <link rel="canonical" href="${escapeHtml(canonical)}" />
+    <link rel="canonical" href="${escapeHtml(canonical)}" />${alternateLinks}
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="QuickHire Egypt" />
