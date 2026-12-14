@@ -287,6 +287,18 @@ function OffersPage() {
     return list;
   }, [offers, cat, lang, q, matchScores]);
 
+  // Two things the ranked list must say out loud: when the track someone chose
+  // has no open roles, and when nothing on the page is actually a strong match.
+  // Without them a 37% list still reads as "Top Recommendations".
+  const topMatchScore = matchScores && filtered.length > 0 ? (matchScores[filtered[0].id] ?? 0) : 0;
+  const trackHasOpenRoles = matchScores
+    ? filtered.some(o => {
+        const jobCat = o.category.toLowerCase();
+        const userCat = quizAnswers.category.toLowerCase();
+        return jobCat === userCat || jobCat.includes(userCat) || userCat.includes(jobCat);
+      })
+    : true;
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 md:px-8 md:py-16 space-y-12 bg-background text-foreground">
       
@@ -584,6 +596,16 @@ function OffersPage() {
                   💼 Experience: <strong className="text-zinc-200">{EXPERIENCE_LABELS[quizAnswers.experience] ?? quizAnswers.experience}</strong>
                 </span>
               </div>
+              {!trackHasOpenRoles && (
+                <p className="text-xs text-amber-300/90 leading-relaxed">
+                  No open roles in {quizAnswers.category} right now, so these are the closest matches in other tracks.
+                </p>
+              )}
+              {topMatchScore < 50 && (
+                <p className="text-xs text-amber-300/90 leading-relaxed">
+                  Nothing here is a strong match for these answers. A different work language or track will change this list.
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
