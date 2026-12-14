@@ -102,6 +102,9 @@ function capitalise(value: string): string {
 
 function OffersPage() {
   const { data: offers } = useSuspenseQuery(offersQO);
+  // Browse shows a paused role so people can see the board is real, but the
+  // count has to separate what is open now from what is not.
+  const openCount = offers.filter((o) => o.status !== "on_hold").length;
 
   // Capture and persist referral code from URL if present
   useEffect(() => {
@@ -316,7 +319,7 @@ function OffersPage() {
               Explore Live Roles &amp; Opportunities
             </h1>
             <p className="text-base text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Browse {offers.length} verified listings with transparent compensation. Apply in 5 minutes with your CV and a 60-second voice note.
+              Browse {offers.length} listings — {openCount} open now. Apply once with your CV and a voice note.
             </p>
           </div>
 

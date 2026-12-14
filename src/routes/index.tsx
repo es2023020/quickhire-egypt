@@ -32,21 +32,21 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: siteUrl("/") },
-      { property: "og:title", content: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
+      { property: "og:title", content: "QuickHire Egypt – Sales & Call Center Jobs" },
       {
         property: "og:description",
         content:
-          "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
+          "Sales, call center and business development jobs in Egypt. Apply once with your CV and a voice note, and the hiring team hears you.",
       },
       { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "QuickHire Egypt – #1 Sales & Call Center Jobs Platform" },
+      { name: "twitter:title", content: "QuickHire Egypt – Sales & Call Center Jobs" },
       {
         name: "twitter:description",
         content:
-          "Egypt's #1 recruitment platform for sales, call center, and business development jobs. Apply in minutes, get hired in 48 hours.",
+          "Sales, call center and business development jobs in Egypt. Apply once with your CV and a voice note, and the hiring team hears you.",
       },
       { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
@@ -108,8 +108,13 @@ const PLATFORM_PILLARS = [
 
 function Home() {
   const { data: offers } = useSuspenseQuery(offersQO);
-  const featured = offers.filter((o) => o.featured).slice(0, 6);
-  const showcase = featured.length ? featured : offers.slice(0, 6);
+  // A role on hold is not open to apply to, so it does not count as live and it
+  // is not shown on the front page. The board carries both; the front page
+  // answers one question: what can I apply to today.
+  const openRoles = offers.filter((o) => o.status !== "on_hold");
+  const languages = new Set(openRoles.map((o) => o.language).filter(Boolean));
+  const featured = openRoles.filter((o) => o.featured).slice(0, 6);
+  const showcase = featured.length ? featured : openRoles.slice(0, 6);
 
   return (
     <div className="bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
@@ -124,7 +129,7 @@ function Home() {
             {/* Top pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface-1 px-4 py-1.5 text-xs font-semibold text-zinc-300 shadow-lg">
               <Sparkles className="size-3.5 text-primary" />
-              <span>Egypt's #1 Sales & Call Center Hiring Platform</span>
+              <span>Egypt's Sales &amp; Call Center Hiring Platform</span>
             </div>
 
             <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.08]">
@@ -155,11 +160,12 @@ function Home() {
             {/* Metrics */}
             <div className="grid grid-cols-3 gap-6 max-w-md border-t border-white/10 pt-8">
               {[
-                // The count is the live one, so the number on the page can be
-                // checked against the list below it.
-                { k: String(offers.length), v: "Live Roles" },
-                { k: "24h", v: "Avg. Feedback" },
-                { k: "100%", v: "Free Always" },
+                // Both counts come from the live board, so a number on the page
+                // can be checked against the list below it. Nothing here is a
+                // promise: how fast an employer answers is not ours to promise.
+                { k: String(openRoles.length), v: "Open Roles" },
+                { k: String(languages.size), v: "Languages" },
+                { k: "100%", v: "Free for Candidates" },
               ].map(({ k, v }) => (
                 <div key={v} className="space-y-1">
                   <div className="font-display text-3xl font-extrabold text-white">{k}</div>
@@ -201,7 +207,7 @@ function Home() {
 
               <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4 text-xs">
                 <span className="text-zinc-300 font-medium">Direct Employer Audio Review</span>
-                <span className="font-semibold text-primary">{offers.length} Active Roles →</span>
+                <span className="font-semibold text-primary">{openRoles.length} Open Roles →</span>
               </div>
             </div>
 
@@ -277,7 +283,7 @@ function Home() {
               The Process
             </span>
             <h2 className="font-display text-3xl md:text-5xl font-bold text-white tracking-tight">
-              From Application to Offer in 48 Hours
+              From Application to Offer
             </h2>
             <p className="text-base text-muted-foreground leading-relaxed">
               No endless forms. No recruiter ghosting. A transparent pipeline built for Egyptian professionals.
@@ -302,7 +308,7 @@ function Home() {
                 icon: Users2,
                 step: "03",
                 title: "Direct HR Interview",
-                body: "The hiring team reviews your CV, voice note and answers, then schedules a direct interview with the employer, usually within 24 to 48 hours.",
+                body: "The hiring team reviews your CV, voice note and answers, then arranges a direct interview with the employer.",
               },
             ].map(({ icon: Icon, step, title, body }) => (
               <div
@@ -342,14 +348,14 @@ function Home() {
               Featured Opportunities
             </h2>
             <p className="text-base text-muted-foreground">
-              Updated daily with verified compensation and immediate interview slots.
+              Each listing shows the salary, the shift and the language the role needs, in full.
             </p>
           </div>
           <Link
             to="/offers"
             className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-primary transition-colors"
           >
-            <span>View all {offers.length} openings</span>
+            <span>View all {openRoles.length} openings</span>
             <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -373,7 +379,7 @@ function Home() {
             to="/offers"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_0_15px_rgba(182,255,46,0.3)]"
           >
-            View all {offers.length} jobs <ArrowRight className="size-4" />
+            View all {openRoles.length} jobs <ArrowRight className="size-4" />
           </Link>
         </div>
       </section>
@@ -428,7 +434,7 @@ function Home() {
                 Ready to accelerate your hiring journey?
               </h2>
               <p className="text-base text-[#E4E4E7]/90 leading-relaxed max-w-xl font-normal">
-                Join thousands of Egyptian professionals getting hired in sales and customer operations. No fees, no hidden strings, and full privacy protection for your personal contact details.
+                Apply for sales and customer operations roles across Egypt with one profile: your CV, your voice, and the answers the role asks for. No fees, no hidden strings, and full privacy protection for your personal contact details.
               </p>
               <div className="pt-2">
                 <Link
@@ -446,7 +452,7 @@ function Home() {
                 { icon: Shield, text: "Only the employer you applied to can see your CV and recording" },
                 { icon: Mic, text: "Voice note review in English & German" },
                 { icon: Phone, text: "Direct WhatsApp handoff to HR teams" },
-                { icon: Clock, text: "Feedback guaranteed within 48 hours" },
+                { icon: Clock, text: "Your recording goes to the hiring team with your CV" },
                 { icon: CheckCircle2, text: "Comprehensive interview prep packs" },
               ].map(({ icon: Icon, text }) => (
                 <div

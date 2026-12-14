@@ -18,21 +18,21 @@ export const Route = createFileRoute("/how-it-works")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: siteUrl("/how-it-works") },
-      { property: "og:title", content: "How QuickHire Works – Apply Once, Get Hired Fast" },
+      { property: "og:title", content: "How QuickHire Works – Apply Once, Heard by the Hiring Team" },
       {
         property: "og:description",
         content:
-          "One application. Your voice note heard by the hiring team. Direct HR contact within 48 hours. No recruiter ghosting.",
+          "One application, your CV and your voice note, read by the hiring team. No recruiter ghosting.",
       },
       { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "How QuickHire Works – Apply Once, Get Hired Fast" },
+      { name: "twitter:title", content: "How QuickHire Works – Apply Once, Heard by the Hiring Team" },
       {
         name: "twitter:description",
         content:
-          "One application. Your voice note heard by the hiring team. Direct HR contact within 48 hours. No recruiter ghosting.",
+          "One application, your CV and your voice note, read by the hiring team. No recruiter ghosting.",
       },
       { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
@@ -42,10 +42,10 @@ export const Route = createFileRoute("/how-it-works")({
 });
 
 const steps = [
-  { icon: FileText, title: "1 · Pick a Verified Role", body: "Every listing is officially confirmed with the hiring company — transparent salary packages, real requirements, zero ghost listings." },
+  { icon: FileText, title: "1 · Pick a Verified Role", body: "Every listing carries the salary, the shift, the location and the language the role needs, written out in full." },
   { icon: Mic, title: "2 · Apply with CV & Voice Note", body: "Submit your profile and record a 60-second voice note in the required languages directly from your smartphone or laptop." },
-  { icon: Mic, title: "3 · Your Voice Note Reaches the Employer", body: "Your CV and your 60-second recording go to the hiring team exactly as you submitted them. No automatic grading sits between you and the employer." },
-  { icon: Users2, title: "4 · Direct Contact From the Hiring Team", body: "The hiring team reviews your application and voice note, then reaches out by phone or WhatsApp, usually within 24 to 48 hours." },
+  { icon: Mic, title: "3 · Your Voice Note Reaches the Employer", body: "Your CV and your recording go to the hiring team exactly as you submitted them." },
+  { icon: Users2, title: "4 · Direct Contact From the Hiring Team", body: "The hiring team reviews your application and voice note, then reaches out by phone or WhatsApp if your application moves forward." },
   { icon: MessageCircle, title: "5 · Interview & Accept Offer", body: "Review the free interview prep kit, attend your assessment slot with your gate pass, and start your new career." },
 ];
 
