@@ -783,6 +783,75 @@ async function baseHtml(origin: string): Promise<string> {
   return res.text();
 }
 
+// Arabic pages: the copy is the Arabic pack's, verbatim. The chrome stays
+// English; these pages exist because people search in Arabic.
+const ARABIC_META: Record<string, { title: string; description: string }> = {
+  "/ar": {
+    title: "QuickHire مصر: وظائف كول سنتر وخدمة عملاء بمرتب مكتوب",
+    description:
+      "وظائف كول سنتر وخدمة عملاء وسيلز في القاهرة والجيزة بمرتبات من 12,000 لـ 63,394 جنيه. الشركات بتسمع فويس نوتك بنفسها، والتقديم مجاني للمتقدمين.",
+  },
+  "/ar/offers": {
+    title: "وظائف كول سنتر وخدمة عملاء في مصر | QuickHire",
+    description:
+      "وظائف كول سنتر وخدمة عملاء وسيلز في القاهرة والجيزة، بمرتبات من 12,000 لـ 63,394 جنيه في الشهر. قدّم في دقيقتين بـ CV وفويس نوت ٦٠ ثانية، ومفيش أي رسوم على المتقدمين.",
+  },
+};
+
+const AR_FONT_LINK =
+  '<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" />';
+
+function arabicHead(path: string, origin: string, meta: { title: string; description: string }): string {
+  const canonical = `${origin}${path}`;
+  const englishTwin = path === "/ar" ? `${origin}/` : `${origin}/offers`;
+  return `    <title>${escapeHtml(meta.title)}</title>
+    <meta name="description" content="${escapeHtml(meta.description)}" />
+    <link rel="canonical" href="${escapeHtml(canonical)}" />
+    <link rel="alternate" hreflang="ar-EG" href="${escapeHtml(canonical)}" />
+    <link rel="alternate" hreflang="en" href="${escapeHtml(englishTwin)}" />
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonical)}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QuickHire Egypt" />
+    <meta property="og:locale" content="ar_EG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="${escapeHtml(canonical)}" />
+    <meta property="og:title" content="${escapeHtml(meta.title)}" />
+    <meta property="og:description" content="${escapeHtml(meta.description)}" />
+    ${AR_FONT_LINK}`;
+}
+
+/** The Arabic text a crawler must see in the first HTML, before any JavaScript. */
+function arabicPrerender(path: string, offersHtml: string): string {
+  const steps =
+    path === "/ar"
+      ? ["اختار وظيفة مرتبها ومكانها مناسبينك.", "ارفع الـ CV وسجّل فويس نوت ٦٠ ثانية.", "الشركة بتسمعك وترد عليك على واتساب."]
+      : [];
+  const heading =
+    path === "/ar"
+      ? "لاقي شغل كول سنتر بمرتب مكتوب قبل ما تقدم"
+      : "وظائف كول سنتر وخدمة عملاء شغالة دلوقتي";
+  const intro =
+    path === "/ar"
+      ? "وظائف خدمة عملاء وسيلز وتلي سيلز في القاهرة والجيزة. كل وظيفة مكتوب فيها المرتب والشيفت، والشركة بتسمع صوتك بنفسها."
+      : "الوظائف اللي تحت كلها مفتوحة ومحتاجة ناس دلوقتي، مش إعلانات قديمة. كل وظيفة مكتوب فيها المرتب والمكان والشيفت قبل ما تقدم. بعد ما تبعت الـ CV بتاعك، هتسجل فويس نوت ٦٠ ثانية، وفريق التوظيف في الشركة نفسه هو اللي بيسمعه.";
+  return `<div dir="rtl" lang="ar" style="font-family:'Cairo',system-ui,sans-serif;background:#0b0b0b;color:#fff;min-height:100vh;padding:32px 20px">
+  <main style="max-width:900px;margin:0 auto">
+    <h1 style="font-size:30px;line-height:1.35;margin:0 0 16px">${escapeHtml(heading)}</h1>
+    <p style="color:#c9c9c9;line-height:1.9;margin:0 0 20px">${escapeHtml(intro)}</p>
+    ${
+      steps.length
+        ? `<ol style="padding-inline-start:20px;line-height:2;color:#e6e6e6">${steps
+            .map((t) => `<li>${escapeHtml(t)}</li>`)
+            .join("")}</ol>
+    <p style="margin-top:24px"><a href="/offers" style="background:#b6ff2e;color:#000;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none">بص على الوظائف</a></p>`
+        : offersHtml
+    }
+    <p style="margin-top:28px;color:#9a9a9a;font-size:13px">مجاني للمتقدمين · مفيش وسطاء · الشركة بتسمع الفويس نوت بنفسها</p>
+  </main>
+</div>`;
+}
+
 const STATIC_META: Record<string, { title: string; description: string }> = {
   "/": {
     title: "Sales & Call Center Jobs in Egypt | QuickHire",
@@ -1160,6 +1229,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(500).send("Temporarily unavailable.");
     }
     return;
+  }
+
+  if (!slug && ARABIC_META[requestedPath]) {
+    const meta = ARABIC_META[requestedPath];
+    try {
+      let offersHtml = "";
+      if (requestedPath === "/ar/offers") {
+        // The roles keep their English titles: there is no Arabic copy for an
+        // individual role yet, and an Arabic page of machine-translated job ads
+        // would be worse than none.
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+        const { data: rows } = await supabase
+          .from("offers")
+          .select("slug, title, company, location, salary_text, status")
+          .in("status", ["active"])
+          .order("created_at", { ascending: false })
+          .limit(40);
+        offersHtml = `<ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">${(rows ?? [])
+          .map(
+            (o: any) =>
+              `<li style="border:1px solid #262626;border-radius:14px;padding:14px"><a href="/offers/${escapeHtml(
+                String(o.slug || "")
+              )}" style="color:#fff;text-decoration:none;font-weight:700">${escapeHtml(
+                String(o.title || "")
+              )}</a><div style="color:#9a9a9a;font-size:13px;margin-top:6px">${escapeHtml(
+                [o.company, o.location, o.salary_text].filter(Boolean).join(" · ")
+              )}</div></li>`
+          )
+          .join("")}</ul>`;
+      }
+      const html = await baseHtml(origin);
+      const withHead = replaceMeta(html, arabicHead(requestedPath, origin, meta)).replace(
+        /<html lang="en"/i,
+        '<html lang="ar" dir="rtl"'
+      );
+      const withBody = withHead.replace(/<div id="root">\s*<\/div>/i, `<div id="root">${arabicPrerender(requestedPath, offersHtml)}</div>`);
+      res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(withBody);
+      return;
+    } catch (err) {
+      console.error("[offer-page] arabic page failed:", err);
+      res.status(500).send("Temporarily unavailable.");
+      return;
+    }
   }
 
   if (!slug) {

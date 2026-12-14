@@ -21,10 +21,12 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OffersIndexRouteImport } from './routes/offers/index'
 import { Route as NewsletterIndexRouteImport } from './routes/newsletter/index'
+import { Route as ArIndexRouteImport } from './routes/ar/index'
 import { Route as WaveWaveTagRouteImport } from './routes/wave.$waveTag'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as NewsletterSlugRouteImport } from './routes/newsletter/$slug'
 import { Route as CIdRouteImport } from './routes/c.$id'
+import { Route as ArOffersRouteImport } from './routes/ar/offers'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as OffersSlugIndexRouteImport } from './routes/offers/$slug/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -99,6 +101,11 @@ const NewsletterIndexRoute = NewsletterIndexRouteImport.update({
   path: '/newsletter/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArIndexRoute = ArIndexRouteImport.update({
+  id: '/ar/',
+  path: '/ar/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WaveWaveTagRoute = WaveWaveTagRouteImport.update({
   id: '/wave/$waveTag',
   path: '/wave/$waveTag',
@@ -117,6 +124,11 @@ const NewsletterSlugRoute = NewsletterSlugRouteImport.update({
 const CIdRoute = CIdRouteImport.update({
   id: '/c/$id',
   path: '/c/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArOffersRoute = ArOffersRouteImport.update({
+  id: '/ar/offers',
+  path: '/ar/offers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -211,10 +223,12 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/ar/offers': typeof ArOffersRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
   '/wave/$waveTag': typeof WaveWaveTagRoute
+  '/ar/': typeof ArIndexRoute
   '/newsletter/': typeof NewsletterIndexRoute
   '/offers/': typeof OffersIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
@@ -241,10 +255,12 @@ export interface FileRoutesByTo {
   '/referrals': typeof ReferralsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
+  '/ar/offers': typeof ArOffersRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
   '/wave/$waveTag': typeof WaveWaveTagRoute
+  '/ar': typeof ArIndexRoute
   '/newsletter': typeof NewsletterIndexRoute
   '/offers': typeof OffersIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
@@ -273,10 +289,12 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/ar/offers': typeof ArOffersRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
   '/wave/$waveTag': typeof WaveWaveTagRoute
+  '/ar/': typeof ArIndexRoute
   '/newsletter/': typeof NewsletterIndexRoute
   '/offers/': typeof OffersIndexRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
@@ -306,10 +324,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/track'
     | '/admin'
+    | '/ar/offers'
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
     | '/wave/$waveTag'
+    | '/ar/'
     | '/newsletter/'
     | '/offers/'
     | '/admin/analytics'
@@ -336,10 +356,12 @@ export interface FileRouteTypes {
     | '/referrals'
     | '/reset-password'
     | '/track'
+    | '/ar/offers'
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
     | '/wave/$waveTag'
+    | '/ar'
     | '/newsletter'
     | '/offers'
     | '/admin/analytics'
@@ -367,10 +389,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/track'
     | '/_authenticated/admin'
+    | '/ar/offers'
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
     | '/wave/$waveTag'
+    | '/ar/'
     | '/newsletter/'
     | '/offers/'
     | '/_authenticated/admin/analytics'
@@ -399,10 +423,12 @@ export interface RootRouteChildren {
   ReferralsRoute: typeof ReferralsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrackRoute: typeof TrackRoute
+  ArOffersRoute: typeof ArOffersRoute
   CIdRoute: typeof CIdRoute
   NewsletterSlugRoute: typeof NewsletterSlugRoute
   RTokenRoute: typeof RTokenRoute
   WaveWaveTagRoute: typeof WaveWaveTagRoute
+  ArIndexRoute: typeof ArIndexRoute
   NewsletterIndexRoute: typeof NewsletterIndexRoute
   OffersIndexRoute: typeof OffersIndexRoute
   OffersSlugApplyRoute: typeof OffersSlugApplyRoute
@@ -495,6 +521,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsletterIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ar/': {
+      id: '/ar/'
+      path: '/ar'
+      fullPath: '/ar/'
+      preLoaderRoute: typeof ArIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wave/$waveTag': {
       id: '/wave/$waveTag'
       path: '/wave/$waveTag'
@@ -521,6 +554,13 @@ declare module '@tanstack/react-router' {
       path: '/c/$id'
       fullPath: '/c/$id'
       preLoaderRoute: typeof CIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ar/offers': {
+      id: '/ar/offers'
+      path: '/ar/offers'
+      fullPath: '/ar/offers'
+      preLoaderRoute: typeof ArOffersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -694,10 +734,12 @@ const rootRouteChildren: RootRouteChildren = {
   ReferralsRoute: ReferralsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TrackRoute: TrackRoute,
+  ArOffersRoute: ArOffersRoute,
   CIdRoute: CIdRoute,
   NewsletterSlugRoute: NewsletterSlugRoute,
   RTokenRoute: RTokenRoute,
   WaveWaveTagRoute: WaveWaveTagRoute,
+  ArIndexRoute: ArIndexRoute,
   NewsletterIndexRoute: NewsletterIndexRoute,
   OffersIndexRoute: OffersIndexRoute,
   OffersSlugApplyRoute: OffersSlugApplyRoute,

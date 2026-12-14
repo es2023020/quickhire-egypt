@@ -555,6 +555,18 @@
       "destination": "/index.html"
     },
     {
+      "source": "/ar",
+      "destination": "/api/offer-page?path=/ar"
+    },
+    {
+      "source": "/ar/offers",
+      "destination": "/api/offer-page?path=/ar/offers"
+    },
+    {
+      "source": "/ar/(.*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/track",
       "destination": "/index.html"
     },
