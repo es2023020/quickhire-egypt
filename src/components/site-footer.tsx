@@ -86,11 +86,12 @@ export function SiteFooter() {
           <div className="mb-3 mt-8 text-xs font-bold uppercase tracking-wider text-white">Key Roles</div>
           <ul className="space-y-2 text-xs text-muted-foreground">
             {[
-              "Sales Representatives",
-              "Call Center Specialists",
-              "SDRs & Cold Callers",
-              "Account Executives",
-              "Customer Support Pros",
+              "Inbound Customer Care",
+              "Technical Support",
+              "Outbound Sales & Upselling",
+              "Renewals & Retention",
+              "Cold Calling & SDR",
+              "Back Office, Chat & Email",
             ].map((r) => (
               <li key={r} className="flex items-center gap-2">
                 <span className="size-1 rounded-full bg-primary/70" />
@@ -105,8 +106,13 @@ export function SiteFooter() {
             <div className="mb-4 text-xs font-bold uppercase tracking-wider text-white">Company</div>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li>
-                <Link to="/how-it-works" className="hover:text-white transition-colors">
+                <Link to="/about" className="hover:text-white transition-colors">
                   About Us
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-white transition-colors">
+                  Contact
                 </Link>
               </li>
               <li>

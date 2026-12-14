@@ -11,6 +11,8 @@ const nav = [
   { to: "/track", label: "Track Application" },
   { to: "/prep", label: "Resources" },
   { to: "/how-it-works", label: "How it works" },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact" },
 ] as const;
 
 export function SiteHeader() {
