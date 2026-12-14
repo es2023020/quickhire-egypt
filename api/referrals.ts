@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
+import { clientIp, enforceRateLimits } from "./_ratelimit.js";
 
 export const config = {
   runtime: "nodejs",
