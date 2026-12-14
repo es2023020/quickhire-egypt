@@ -21,10 +21,12 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ResourcesIndexRouteImport } from './routes/resources/index'
 import { Route as OffersIndexRouteImport } from './routes/offers/index'
 import { Route as NewsletterIndexRouteImport } from './routes/newsletter/index'
 import { Route as ArIndexRouteImport } from './routes/ar/index'
 import { Route as WaveWaveTagRouteImport } from './routes/wave.$waveTag'
+import { Route as ResourcesSlugRouteImport } from './routes/resources/$slug'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as NewsletterSlugRouteImport } from './routes/newsletter/$slug'
 import { Route as CIdRouteImport } from './routes/c.$id'
@@ -105,6 +107,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResourcesIndexRoute = ResourcesIndexRouteImport.update({
+  id: '/resources/',
+  path: '/resources/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OffersIndexRoute = OffersIndexRouteImport.update({
   id: '/offers/',
   path: '/offers/',
@@ -123,6 +130,11 @@ const ArIndexRoute = ArIndexRouteImport.update({
 const WaveWaveTagRoute = WaveWaveTagRouteImport.update({
   id: '/wave/$waveTag',
   path: '/wave/$waveTag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResourcesSlugRoute = ResourcesSlugRouteImport.update({
+  id: '/resources/$slug',
+  path: '/resources/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RTokenRoute = RTokenRouteImport.update({
@@ -254,10 +266,12 @@ export interface FileRoutesByFullPath {
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
+  '/resources/$slug': typeof ResourcesSlugRoute
   '/wave/$waveTag': typeof WaveWaveTagRoute
   '/ar/': typeof ArIndexRoute
   '/newsletter/': typeof NewsletterIndexRoute
   '/offers/': typeof OffersIndexRoute
+  '/resources/': typeof ResourcesIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/applicants': typeof AuthenticatedAdminApplicantsRouteWithChildren
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -290,10 +304,12 @@ export interface FileRoutesByTo {
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
+  '/resources/$slug': typeof ResourcesSlugRoute
   '/wave/$waveTag': typeof WaveWaveTagRoute
   '/ar': typeof ArIndexRoute
   '/newsletter': typeof NewsletterIndexRoute
   '/offers': typeof OffersIndexRoute
+  '/resources': typeof ResourcesIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/employers': typeof AuthenticatedAdminEmployersRoute
@@ -328,10 +344,12 @@ export interface FileRoutesById {
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
+  '/resources/$slug': typeof ResourcesSlugRoute
   '/wave/$waveTag': typeof WaveWaveTagRoute
   '/ar/': typeof ArIndexRoute
   '/newsletter/': typeof NewsletterIndexRoute
   '/offers/': typeof OffersIndexRoute
+  '/resources/': typeof ResourcesIndexRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/applicants': typeof AuthenticatedAdminApplicantsRouteWithChildren
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -367,10 +385,12 @@ export interface FileRouteTypes {
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
+    | '/resources/$slug'
     | '/wave/$waveTag'
     | '/ar/'
     | '/newsletter/'
     | '/offers/'
+    | '/resources/'
     | '/admin/analytics'
     | '/admin/applicants'
     | '/admin/billing'
@@ -403,10 +423,12 @@ export interface FileRouteTypes {
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
+    | '/resources/$slug'
     | '/wave/$waveTag'
     | '/ar'
     | '/newsletter'
     | '/offers'
+    | '/resources'
     | '/admin/analytics'
     | '/admin/billing'
     | '/admin/employers'
@@ -440,10 +462,12 @@ export interface FileRouteTypes {
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
+    | '/resources/$slug'
     | '/wave/$waveTag'
     | '/ar/'
     | '/newsletter/'
     | '/offers/'
+    | '/resources/'
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/applicants'
     | '/_authenticated/admin/billing'
@@ -478,10 +502,12 @@ export interface RootRouteChildren {
   CIdRoute: typeof CIdRoute
   NewsletterSlugRoute: typeof NewsletterSlugRoute
   RTokenRoute: typeof RTokenRoute
+  ResourcesSlugRoute: typeof ResourcesSlugRoute
   WaveWaveTagRoute: typeof WaveWaveTagRoute
   ArIndexRoute: typeof ArIndexRoute
   NewsletterIndexRoute: typeof NewsletterIndexRoute
   OffersIndexRoute: typeof OffersIndexRoute
+  ResourcesIndexRoute: typeof ResourcesIndexRoute
   ArJobsSlugRoute: typeof ArJobsSlugRoute
   OffersSlugApplyRoute: typeof OffersSlugApplyRoute
   OffersSlugIndexRoute: typeof OffersSlugIndexRoute
@@ -573,6 +599,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resources/': {
+      id: '/resources/'
+      path: '/resources'
+      fullPath: '/resources/'
+      preLoaderRoute: typeof ResourcesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/offers/': {
       id: '/offers/'
       path: '/offers'
@@ -599,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/wave/$waveTag'
       fullPath: '/wave/$waveTag'
       preLoaderRoute: typeof WaveWaveTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resources/$slug': {
+      id: '/resources/$slug'
+      path: '/resources/$slug'
+      fullPath: '/resources/$slug'
+      preLoaderRoute: typeof ResourcesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/r/$token': {
@@ -821,10 +861,12 @@ const rootRouteChildren: RootRouteChildren = {
   CIdRoute: CIdRoute,
   NewsletterSlugRoute: NewsletterSlugRoute,
   RTokenRoute: RTokenRoute,
+  ResourcesSlugRoute: ResourcesSlugRoute,
   WaveWaveTagRoute: WaveWaveTagRoute,
   ArIndexRoute: ArIndexRoute,
   NewsletterIndexRoute: NewsletterIndexRoute,
   OffersIndexRoute: OffersIndexRoute,
+  ResourcesIndexRoute: ResourcesIndexRoute,
   ArJobsSlugRoute: ArJobsSlugRoute,
   OffersSlugApplyRoute: OffersSlugApplyRoute,
   OffersSlugIndexRoute: OffersSlugIndexRoute,

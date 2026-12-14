@@ -61,6 +61,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link to="/resources" className="hover:text-white transition-colors">
+                Guides &amp; Resources
+              </Link>
+            </li>
+            <li>
               <Link to="/prep" className="hover:text-white transition-colors">
                 Interview Prep Kit
               </Link>

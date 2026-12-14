@@ -9,7 +9,7 @@ const nav = [
   { to: "/offers", label: "Jobs" },
   { to: "/referrals", label: "Refer & Earn" },
   { to: "/track", label: "Track Application" },
-  { to: "/prep", label: "Resources" },
+  { to: "/resources", label: "Resources" },
   { to: "/how-it-works", label: "How it works" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },

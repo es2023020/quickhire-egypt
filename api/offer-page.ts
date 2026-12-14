@@ -1103,6 +1103,31 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
     description:
       "Post a role free, hear every candidate's voice note, and pay a fixed fee only when you hire. Scoped pipeline and simple billing.",
   },
+  "/resources": {
+    title: "Resources: apply better, interview better | QuickHire",
+    description:
+      "Short, practical guides for Egyptian call centre and sales applicants: the voice note, the automated voice test, reading a pay line, and the words on an advert.",
+  },
+  "/resources/voice-note": {
+    title: "How to record the voice note that gets you the call | QuickHire",
+    description:
+      "What a recruiter hears in the first minute of a call centre application, what to say in your recording, and what to cut.",
+  },
+  "/resources/voice-test": {
+    title: "What the automated English voice test actually scores | QuickHire",
+    description:
+      "Versant and SVAR style tests, the Concentrix self-assessment, and the free level checks worth taking before you apply.",
+  },
+  "/resources/pay-line": {
+    title: "Gross, net and up to: how to read a call centre salary | QuickHire",
+    description:
+      "The three languages employers use for pay, the deductions that sit between gross and net, and how to compare two offers honestly.",
+  },
+  "/resources/advert-words": {
+    title: "AHT, KPI, CSAT and the rest: the words on a call centre advert | QuickHire",
+    description:
+      "The abbreviations on an Egyptian call centre advert, in plain language, so you can read an offer before you sign it.",
+  },
   "/about": {
     title: "About QuickHire: why we start with your voice",
     description:

@@ -125,6 +125,11 @@ const STATIC_PAGES = [
   { loc: "/newsletter", changefreq: "weekly", priority: "0.7" },
   { loc: "/about", changefreq: "monthly", priority: "0.6" },
   { loc: "/contact", changefreq: "monthly", priority: "0.5" },
+  { loc: "/resources", changefreq: "monthly", priority: "0.8" },
+  { loc: "/resources/voice-note", changefreq: "monthly", priority: "0.8" },
+  { loc: "/resources/voice-test", changefreq: "monthly", priority: "0.8" },
+  { loc: "/resources/pay-line", changefreq: "monthly", priority: "0.8" },
+  { loc: "/resources/advert-words", changefreq: "monthly", priority: "0.8" },
 ];
 
 /** Every published issue, from the same file the pages and the email build read. */
