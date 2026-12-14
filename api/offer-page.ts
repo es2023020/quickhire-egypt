@@ -1216,6 +1216,11 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
     description:
       "Post a role free, hear every candidate's voice note, and pay a fixed fee only when you hire. Scoped pipeline and simple billing.",
   },
+  "/salaries": {
+    title: "What call centre and sales roles pay in Egypt, by language | QuickHire",
+    description:
+      "The pay written on every role on the QuickHire board, grouped by the language the account runs in. Our own figures, from our own listings, with the date they were read.",
+  },
   "/resources": {
     title: "Resources: apply better, interview better | QuickHire",
     description:

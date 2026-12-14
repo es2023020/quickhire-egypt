@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as SalariesRouteImport } from './routes/salaries'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReferralsRouteImport } from './routes/referrals'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -55,6 +56,11 @@ import { Route as AuthenticatedAdminApplicantsIdRouteImport } from './routes/_au
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SalariesRoute = SalariesRouteImport.update({
+  id: '/salaries',
+  path: '/salaries',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/salaries': typeof SalariesRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/ar/about': typeof ArAboutRoute
@@ -327,6 +334,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/salaries': typeof SalariesRoute
   '/track': typeof TrackRoute
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
@@ -370,6 +378,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/salaries': typeof SalariesRoute
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/ar/about': typeof ArAboutRoute
@@ -415,6 +424,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/referrals'
     | '/reset-password'
+    | '/salaries'
     | '/track'
     | '/admin'
     | '/ar/about'
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/referrals'
     | '/reset-password'
+    | '/salaries'
     | '/track'
     | '/ar/about'
     | '/ar/contact'
@@ -500,6 +511,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/referrals'
     | '/reset-password'
+    | '/salaries'
     | '/track'
     | '/_authenticated/admin'
     | '/ar/about'
@@ -545,6 +557,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ReferralsRoute: typeof ReferralsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SalariesRoute: typeof SalariesRoute
   TrackRoute: typeof TrackRoute
   ArAboutRoute: typeof ArAboutRoute
   ArContactRoute: typeof ArContactRoute
@@ -572,6 +585,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salaries': {
+      id: '/salaries'
+      path: '/salaries'
+      fullPath: '/salaries'
+      preLoaderRoute: typeof SalariesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -937,6 +957,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ReferralsRoute: ReferralsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SalariesRoute: SalariesRoute,
   TrackRoute: TrackRoute,
   ArAboutRoute: ArAboutRoute,
   ArContactRoute: ArContactRoute,

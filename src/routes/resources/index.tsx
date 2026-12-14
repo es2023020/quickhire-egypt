@@ -81,6 +81,13 @@ function ResourcesHub() {
           );
         })}
 
+        <Link to="/salaries" className="block rounded-2xl border border-primary/25 bg-primary/10 p-6 hover:border-primary/50 transition-colors">
+          <h2 className="font-display text-xl font-bold text-white">What the board pays, by language</h2>
+          <p className="mt-1 text-sm leading-relaxed text-[#E4E4E7]/85">
+            Every open role with the pay line exactly as it was written, grouped by the language the account runs in.
+          </p>
+        </Link>
+
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <Link to="/prep" className="rounded-2xl border border-white/[0.08] bg-surface-1 p-5 hover:border-white/20 transition-colors">
             <h3 className="font-display text-base font-bold text-white">Interview prep kit</h3>

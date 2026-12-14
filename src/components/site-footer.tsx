@@ -110,6 +110,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link to="/salaries" className="hover:text-white transition-colors">
+                Pay by Language
+              </Link>
+            </li>
+            <li>
               <Link to="/resources" className="hover:text-white transition-colors">
                 Guides &amp; Resources
               </Link>

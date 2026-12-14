@@ -126,6 +126,7 @@ const STATIC_PAGES = [
   { loc: "/about", changefreq: "monthly", priority: "0.6", ar: "/ar/about" },
   { loc: "/contact", changefreq: "monthly", priority: "0.5", ar: "/ar/contact" },
   { loc: "/resources", changefreq: "monthly", priority: "0.8" },
+  { loc: "/salaries", changefreq: "daily", priority: "0.9", ar: "/ar/salaries" },
   { loc: "/resources/voice-note", changefreq: "monthly", priority: "0.8" },
   { loc: "/resources/voice-test", changefreq: "monthly", priority: "0.8" },
   { loc: "/resources/pay-line", changefreq: "monthly", priority: "0.8" },

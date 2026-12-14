@@ -515,6 +515,10 @@
       "destination": "/api/offer-page?path=/contact"
     },
     {
+      "source": "/salaries",
+      "destination": "/api/offer-page?path=/salaries"
+    },
+    {
       "source": "/resources",
       "destination": "/api/offer-page?path=/resources"
     },
