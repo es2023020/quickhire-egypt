@@ -770,6 +770,7 @@ function replaceMeta(html: string, head: string): string {
   let out = html
     .replace(/<title>[\s\S]*?<\/title>/i, "")
     .replace(/<meta[^>]+name="description"[^>]*>/gi, "")
+    .replace(/<meta[^>]+name="robots"[^>]*>/gi, "")
     .replace(/<meta[^>]+name="keywords"[^>]*>/gi, "")
     .replace(/<link[^>]+rel="canonical"[^>]*>/gi, "")
     .replace(/<meta[^>]+property="og:[^"]+"[^>]*>/gi, "")
