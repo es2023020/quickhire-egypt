@@ -85,9 +85,9 @@ function PrivacyPage() {
               <a href="mailto:quickhireg@gmail.com" className="text-primary font-semibold hover:underline">
                 quickhireg@gmail.com
               </a>{" "}
-              or message our team on WhatsApp at{" "}
+              or message our team on{" "}
               <a href="https://wa.me/201029324783" target="_blank" rel="noreferrer" className="text-primary font-semibold hover:underline">
-                +20 102 932 4783
+                WhatsApp
               </a>.
             </p>
           </section>

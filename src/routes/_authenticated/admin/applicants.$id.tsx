@@ -265,7 +265,7 @@ function ApplicantDetail() {
   const [busPoint, setBusPoint] = useState<string>(BUS_MEETING_POINTS[0]);
   const [busTime, setBusTime] = useState<string>("10:30 AM");
   const [dressCode, setDressCode] = useState<string>(DRESS_CODES[0]);
-  const [coordinatorPhone, setCoordinatorPhone] = useState<string>("+201029324783");
+  const [coordinatorPhone, setCoordinatorPhone] = useState<string>("");
   const [customSiteName, setCustomSiteName] = useState("");
   const [customAddress, setCustomAddress] = useState("");
   const [customMapsUrl, setCustomMapsUrl] = useState("");

@@ -42,8 +42,7 @@ export function SiteFooter() {
               className="flex items-center gap-2.5 text-zinc-300 hover:text-primary transition-colors group"
             >
               <Phone className="size-4 shrink-0 text-primary" />
-              <span>+20 102 932 4783</span>
-              <span className="text-xs text-primary/80 group-hover:underline">(WhatsApp)</span>
+              <span>Message us on WhatsApp</span>
             </a>
           </div>
         </div>

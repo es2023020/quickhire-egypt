@@ -1660,7 +1660,7 @@ function EmployerPortalPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
                 >
-                  +20 102 932 4783 <ExternalLink className="size-3" />
+                  Message QuickHire on WhatsApp <ExternalLink className="size-3" />
                 </a>
               </div>
             </div>
