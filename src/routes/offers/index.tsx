@@ -224,7 +224,7 @@ function OffersPage() {
     if (opts.silent) return;
     setQuizOpen(false);
     toast.success("Job Matcher Complete!", {
-      description: `Ranked ${offers.length} openings. Found top matches for your ${answers.language} track.`
+      description: `Ranked ${offers.filter((o) => o.status !== "on_hold").length} openings. Found top matches for your ${answers.language} track.`
 
     });
 

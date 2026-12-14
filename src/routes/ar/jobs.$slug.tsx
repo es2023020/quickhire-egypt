@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArPageView } from "@/components/ar-page-view";
 import { AR_PAGES } from "@/lib/ar-copy";
@@ -12,7 +12,9 @@ const offersQO = queryOptions({
 
 export const Route = createFileRoute("/ar/jobs/$slug")({
   loader: ({ context, params }) => {
-    if (!AR_PAGES[`/ar/jobs/${params.slug}`]) throw notFound();
+    // A hub that does not exist sends the reader to the Arabic job list: a 404
+    // here would lose someone who mistyped or followed an old link.
+    if (!AR_PAGES[`/ar/jobs/${params.slug}`]) throw redirect({ href: "/ar/offers" });
     return context.queryClient.ensureQueryData(offersQO);
   },
   component: ArJobHub,

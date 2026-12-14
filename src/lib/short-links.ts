@@ -29,7 +29,10 @@ export function decodeIdFromUrl(encoded: string): string | null {
       const hex = [...binary].map((c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
       return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     }
-    return binary || null;
+    // Anything that decodes to something which cannot be an id is not a link
+    // this site made: a mistyped short link should fall back to the job list
+    // rather than land on an empty dossier page.
+    return /^[0-9a-zA-Z][0-9a-zA-Z-]{7,}$/.test(binary) ? binary : null;
   } catch {
     return null;
   }
