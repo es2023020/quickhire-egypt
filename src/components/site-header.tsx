@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
 import { QuickHireLogo } from "@/components/logo";
 
 const nav = [
-  { to: "/", label: "Home" },
-  { to: "/offers", label: "Jobs" },
-  { to: "/referrals", label: "Refer & Earn" },
-  { to: "/track", label: "Track Application" },
-  { to: "/resources", label: "Resources" },
-  { to: "/how-it-works", label: "How it works" },
-  { to: "/about", label: "About" },
-  { to: "/contact", label: "Contact" },
+  { to: "/", label: "Home", ar: "الرئيسية" },
+  { to: "/offers", label: "Jobs", ar: "الوظائف" },
+  { to: "/referrals", label: "Refer & Earn", ar: "رشّح واكسب" },
+  { to: "/track", label: "Track Application", ar: "تابع طلبك" },
+  { to: "/resources", label: "Resources", ar: "موارد" },
+  { to: "/how-it-works", label: "How it works", ar: "بيشتغل إزاي" },
+  { to: "/about", label: "About", ar: "عننا" },
+  { to: "/contact", label: "Contact", ar: "كلّمنا" },
 ] as const;
 
 export function SiteHeader() {
@@ -28,6 +28,11 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", handler);
   }, []);
 
+  // An Arabic page keeps its chrome in Arabic and flows right to left, arrows
+  // included: an English bar over Arabic copy reads like a template nobody
+  // finished.
+  const isArabic = location.pathname === "/ar" || location.pathname.startsWith("/ar/");
+
   const isCustomLayoutRoute =
     location.pathname.startsWith("/admin") ||
     location.pathname.startsWith("/wave") ||
@@ -35,10 +40,8 @@ export function SiteHeader() {
   if (isCustomLayoutRoute) return null;
 
   return (
-    // The chrome is English and keeps its own order even on an Arabic page,
-    // where the document itself flows right to left.
     <header
-      dir="ltr"
+      dir={isArabic ? "rtl" : "ltr"}
       className={cn(
         "sticky top-0 z-40 border-b transition-all duration-300",
         scrolled
@@ -70,7 +73,7 @@ export function SiteHeader() {
               )}
               activeOptions={{ exact: n.to === "/" }}
             >
-              {n.label}
+              {isArabic ? n.ar : n.label}
             </Link>
           ))}
         </nav>
@@ -80,8 +83,8 @@ export function SiteHeader() {
             to="/offers"
             className="group inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_0_12px_rgba(182,255,46,0.25)] hover:shadow-[0_0_20px_rgba(182,255,46,0.55)] hover:bg-[#c4ff47] active:scale-[0.98] transition-all duration-200"
           >
-            <span>Browse Jobs</span>
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            <span>{isArabic ? "شوف الوظائف" : "Browse Jobs"}</span>
+            <ArrowRight className={cn("size-4 transition-transform duration-200", isArabic ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5")} />
           </Link>
         </div>
 
@@ -103,14 +106,14 @@ export function SiteHeader() {
                 to={n.to}
                 className="rounded-xl px-4 py-3 text-sm font-medium text-muted-foreground hover:text-white hover:bg-white/[0.06] transition-colors"
               >
-                {n.label}
+                {isArabic ? n.ar : n.label}
               </Link>
             ))}
             <Link
               to="/offers"
               className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-center text-sm font-bold text-primary-foreground shadow-[0_0_15px_rgba(182,255,46,0.35)]"
             >
-              Browse Jobs <ArrowRight className="size-4" />
+              {isArabic ? "شوف الوظائف" : "Browse Jobs"} <ArrowRight className={cn("size-4", isArabic && "rotate-180")} />
             </Link>
           </nav>
         </div>

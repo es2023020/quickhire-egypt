@@ -11,6 +11,55 @@ export function SiteFooter() {
   )
     return null;
 
+  // Arabic pages get an Arabic footer rather than an English one underneath
+  // Arabic copy.
+  const isArabic = location.pathname === "/ar" || location.pathname.startsWith("/ar/");
+  if (isArabic) {
+    return (
+      <footer dir="rtl" className="border-t border-white/[0.08] bg-[#0A0B0F]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 md:grid-cols-3 md:px-8">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <QuickHireLogo size={32} className="rounded-xl ring-1 ring-white/10" />
+              <div className="font-display text-xl font-bold tracking-tight text-white">
+                Quick<span className="text-primary">Hire</span>
+              </div>
+            </div>
+            <p className="text-sm leading-loose text-muted-foreground">
+              وظائف كول سنتر وخدمة عملاء وسيلز في مصر، بمرتب مكتوب، والشركة بتسمع صوتك بنفسها.
+            </p>
+          </div>
+
+          <div className="space-y-3 text-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-white">الموقع</div>
+            <ul className="space-y-2 text-muted-foreground">
+              <li><Link to="/ar/offers" className="hover:text-white">الوظائف</Link></li>
+              <li><Link to="/ar/salaries" className="hover:text-white">المرتبات</Link></li>
+              <li><Link to="/ar/resources" className="hover:text-white">موارد</Link></li>
+              <li><Link to="/ar/about" className="hover:text-white">عننا</Link></li>
+              <li><Link to="/ar/contact" className="hover:text-white">كلّمنا</Link></li>
+              <li><Link to="/track" className="hover:text-white">تابع طلبك</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 text-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-white">تواصل</div>
+            <a href="mailto:quickhireg@gmail.com" className="flex items-center gap-2 text-muted-foreground hover:text-white">
+              <Mail className="size-4 text-primary" /> quickhireg@gmail.com
+            </a>
+            <a href="https://wa.me/201029324783" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-white">
+              <Phone className="size-4 text-primary" /> كلّمنا على واتساب
+            </a>
+            <p className="text-xs text-muted-foreground">القاهرة، مصر</p>
+          </div>
+        </div>
+        <div className="border-t border-white/[0.06] px-6 py-5 text-center text-xs text-muted-foreground md:px-8">
+          © {new Date().getFullYear()} QuickHire Egypt
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer dir="ltr" className="border-t border-white/[0.08] bg-[#0A0B0F] relative overflow-hidden">
       {/* Subtle midnight ambient glow */}
