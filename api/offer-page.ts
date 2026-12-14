@@ -1471,9 +1471,83 @@ function buildIssueHead(issue: NewsletterIssueRow, origin: string, canonical: st
     <script type="application/ld+json">${JSON.stringify(blogPosting).replace(/</g, "\\u003c")}</script>`;
 }
 
+function arabicOfferHead(offer: OfferRow, origin: string): string {
+  const ar = `${origin}/ar/offers/${offer.slug}`;
+  const en = `${origin}/offers/${offer.slug}`;
+  const withSuffix = `${offer.title} | QuickHire`;
+  const title = withSuffix.length <= 60 ? withSuffix : offer.title;
+  const description = trimTo(
+    `${offer.title} في ${offer.company || "شركة على QuickHire"}${offer.location ? ` — ${offer.location}` : ""}. الإعلان منشور زي ما الشركة كتبته، والتقديم على QuickHire.`,
+    155
+  );
+  const image = `${origin}/og-image.png`;
+  return `    <title>${escapeHtml(title)}</title>
+    <meta name="description" content="${escapeHtml(description)}" />
+    <link rel="canonical" href="${escapeHtml(ar)}" />
+    <link rel="alternate" hreflang="ar-EG" href="${escapeHtml(ar)}" />
+    <link rel="alternate" hreflang="en" href="${escapeHtml(en)}" />
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(en)}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="QuickHire Egypt" />
+    <meta property="og:locale" content="ar_EG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="${escapeHtml(ar)}" />
+    <meta property="og:title" content="${escapeHtml(offer.title)}" />
+    <meta property="og:description" content="${escapeHtml(description)}" />
+    <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(offer.title)}" />
+    <meta name="twitter:description" content="${escapeHtml(description)}" />
+    <meta name="twitter:image" content="${escapeHtml(image)}" />`;
+}
+
+/**
+ * The no-JS / crawler view of an Arabic role page. The advert body is the
+ * employer's own text, untouched; only the frame around it is Arabic.
+ */
+function arabicOfferBody(offer: OfferRow): string {
+  const requirements = Array.isArray(offer.requirements) ? offer.requirements.filter(Boolean) : [];
+  const chips = [offer.location, offer.salary_text].filter(Boolean) as string[];
+  const onHold = String(offer.status || "") === "on_hold";
+  return `<div style="max-width:820px;margin:0 auto;padding:40px 20px;font-family:'Cairo',system-ui,sans-serif;color:#fff">
+  <a href="/ar/offers" style="color:#b6ff2e;text-decoration:none;font-size:14px">→ رجوع لكل الوظائف</a>
+  <h1 style="font-size:32px;line-height:1.4;margin:20px 0 8px">${escapeHtml(String(offer.title || ""))}</h1>
+  <div style="color:#a1a1aa;font-size:16px">${escapeHtml(String(offer.company || ""))}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0">
+    ${chips
+      .map(
+        (c) =>
+          `<span style="border:1px solid #262626;border-radius:12px;padding:6px 12px;font-size:14px">${escapeHtml(c)}</span>`
+      )
+      .join("")}
+  </div>
+  <p style="color:#a1a1aa;font-size:13px;line-height:1.9;margin:0 0 24px">الإعلان منشور زي ما الشركة كتبته. عناوين الأقسام بالعربي، والتفاصيل بكلام الشركة نفسه.</p>
+  ${
+    onHold
+      ? '<div style="border:1px solid #f59e0b55;background:#f59e0b1a;border-radius:12px;padding:14px;color:#fcd34d;font-weight:700">التقديم متوقف مؤقتًا على الوظيفة دي لحد ما المقابلات تخلص.</div>'
+      : `<a href="/ar/offers/${escapeHtml(offer.slug)}/apply" style="display:inline-block;background:#b6ff2e;color:#0b0b0b;font-weight:800;border-radius:12px;padding:14px 24px;text-decoration:none">قدّم على الوظيفة</a>`
+  }
+  <h2 style="font-size:20px;margin:32px 0 10px">عن الوظيفة</h2>
+  <div style="white-space:pre-line;color:#d4d4d8;font-size:15px;line-height:2">${escapeHtml(String(offer.description || ""))}</div>
+  ${
+    requirements.length
+      ? `<h2 style="font-size:20px;margin:32px 0 10px">متطلبات المتقدم</h2><ul style="color:#d4d4d8;font-size:15px;line-height:2;padding-inline-start:20px">${requirements
+          .map((r) => `<li>${escapeHtml(String(r))}</li>`)
+          .join("")}</ul>`
+      : ""
+  }
+</div>`;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const origin = requestOrigin(req);
   const slug = String((req.query?.slug as string) || "").trim();
+  // The Arabic twin of a role page is the same record with its own head, its own
+  // canonical and an RTL document. The advert itself stays in the employer's words.
+  const isAr = String((req.query?.ar as string) || "") === "1";
 
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
 
@@ -1701,13 +1775,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const privateMatch = !slug ? privateTitles.find((entry) => entry.match(requestedPath)) : undefined;
   if (!slug && privateMatch) {
     const isPrivate = !["/track"].includes(requestedPath);
-    const head = `    <title>${escapeHtml(privateMatch.title)}</title>
+    const shellTitle = isAr && requestedPath === "/apply" ? "قدّم على الوظيفة | QuickHire" : privateMatch.title;
+    const head = `    <title>${escapeHtml(shellTitle)}</title>
     <meta name="robots" content="${isPrivate ? "noindex, nofollow" : "noindex, follow"}" />
-    <meta property="og:title" content="${escapeHtml(privateMatch.title)}" />`;
+    <meta property="og:title" content="${escapeHtml(shellTitle)}" />`;
     try {
       const html = await baseHtml(origin);
+      const shell = isAr ? html.replace(/<html lang="en"/i, '<html lang="ar" dir="rtl"') : html;
       res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
-      res.send(replaceMeta(html, head));
+      res.send(replaceMeta(shell, head));
       return;
     } catch (err) {
       console.error("[offer-page] shell head failed:", err);
@@ -1825,6 +1901,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!offer) {
     res.status(404).setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(notFoundPage(origin, slug));
+    return;
+  }
+
+  if (isAr) {
+    res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
+    try {
+      const html = await baseHtml(origin);
+      const withHead = replaceMeta(html, arabicOfferHead(offer, origin)).replace(
+        /<html lang="en"/i,
+        '<html lang="ar" dir="rtl"'
+      );
+      const withBody = withHead.replace(
+        /<div id="root">\s*<\/div>/i,
+        `<div id="root">${arabicOfferBody(offer)}</div>`
+      );
+      res.send(withBody);
+    } catch (err) {
+      console.error("[offer-page] arabic offer failed:", err);
+      res.status(500).send("Temporarily unavailable.");
+    }
     return;
   }
 

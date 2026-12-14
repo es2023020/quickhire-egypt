@@ -197,7 +197,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Arabic pages, each with the English twin it alternates with. Both were
     // checked with curl: 200, Arabic title, lang="ar" dir="rtl", Arabic copy in
     // the first HTML.
-    const arabicPairs: { loc: string; en: string }[] = [
+    const arabicPairs: { loc: string; en: string; lastmod?: string; xDefault?: string }[] = [
       { loc: "/ar", en: "/" },
       { loc: "/ar/offers", en: "/offers" },
       // The three hubs and the salary page point at the English job list: it is
@@ -211,15 +211,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       { loc: "/ar/resources", en: "/resources" },
       { loc: "/ar/prep", en: "/prep" },
     ];
+    // Every open role also gets an Arabic twin, paired with its English page.
+    const arRolePairs = offerUrls.map((o) => ({
+      loc: `/ar${o.loc}`,
+      en: o.loc,
+      lastmod: o.lastmod,
+      // A role page's x-default is its English page, the same pair its own head declares.
+      xDefault: o.loc,
+    }));
+    for (const pair of arRolePairs) arabicPairs.push(pair);
+
     const arabicEntries = arabicPairs.map(
       (p) => `  <url>
     <loc>${origin}${p.loc}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${p.lastmod || today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="ar-EG" href="${origin}${p.loc}" />
     <xhtml:link rel="alternate" hreflang="en" href="${origin}${p.en}" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${p.loc}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${p.xDefault || p.loc}" />
   </url>`
     );
 

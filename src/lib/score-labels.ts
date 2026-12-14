@@ -33,15 +33,39 @@ export function languageScoreLabel(language?: string | null): string {
  * how European languages are described; nobody in Cairo describes their own
  * Arabic as C1, so Arabic gets its own words.
  */
-export function languageLevelLabel(language?: string | null): string {
+const AR_NAMES: Record<string, string> = {
+  english: "الإنجليزية",
+  german: "الألمانية",
+  spanish: "الإسبانية",
+  french: "الفرنسية",
+  italian: "الإيطالية",
+  dutch: "الهولندية",
+  portuguese: "البرتغالية",
+  arabic: "العربية",
+  turkish: "التركية",
+  russian: "الروسية",
+  polish: "البولندية",
+  romanian: "الرومانية",
+  greek: "اليونانية",
+};
+
+export function languageLevelLabel(language?: string | null, locale: "en" | "ar" = "en"): string {
   const name = roleLanguageName(language);
-  if (!name) return "Language level";
+  if (!name) return locale === "ar" ? "مستوى اللغة" : "Language level";
+  if (locale === "ar") {
+    const ar = AR_NAMES[name.toLowerCase()] || name;
+    return `مستوى ${ar}`;
+  }
   if (name.toLowerCase() === "arabic") return "Arabic level";
   return `${name} level`;
 }
 
-export function languageLevelOptions(language?: string | null): string[] {
+export function languageLevelOptions(language?: string | null, locale: "en" | "ar" = "en"): string[] {
   const name = roleLanguageName(language).toLowerCase();
+  if (locale === "ar") {
+    if (name === "arabic") return ["", "لغة أم", "بطلاقة", "كويس", "أساسي"];
+    return ["", "B1 – متوسط", "B2 – فوق المتوسط", "C1 – متقدم", "C2 – بطلاقة / لغة أم"];
+  }
   if (name === "arabic") {
     return ["", "Native", "Fluent", "Good", "Basic"];
   }

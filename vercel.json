@@ -587,6 +587,14 @@
       "destination": "/api/offer-page?path=/ar/offers"
     },
     {
+      "source": "/ar/offers/:slug/apply",
+      "destination": "/api/offer-page?path=/apply&ar=1"
+    },
+    {
+      "source": "/ar/offers/:slug",
+      "destination": "/api/offer-page?slug=:slug&ar=1"
+    },
+    {
       "source": "/ar/jobs/call-center-english",
       "destination": "/api/offer-page?path=/ar/jobs/call-center-english"
     },
