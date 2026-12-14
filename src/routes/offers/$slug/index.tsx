@@ -39,7 +39,7 @@ export const Route = createFileRoute("/offers/$slug/")({
     const shortTitle = `${offer.title} at ${offer.company}`.slice(0, 60);
     const description = (
       offer.summary ||
-      `${offer.title} at ${offer.company} in ${offer.location || "Egypt"}. Apply with your CV and a 60-second voice note.`
+      `${offer.title} at ${offer.company} in ${offer.location || "Egypt"}. Apply with your CV and a short voice note.`
     ).replace(/\s+/g, " ").slice(0, 155);
     const canonical = `${origin}/offers/${offer.slug}`;
     return {
@@ -212,7 +212,7 @@ function OfferDetail() {
           <div className="rounded-2xl border border-white/10 bg-surface-2 p-6 shadow-xl space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-primary">Screening Tip</div>
             <p className="text-sm leading-relaxed text-[#E4E4E7]/90 font-normal">
-              Record in a quiet environment. Speak naturally for 45–60 seconds. The hiring team listens to this recording themselves.
+              Record in a quiet environment and speak naturally. The recorder takes 30 seconds to two minutes, and the hiring team listens to this recording themselves.
             </p>
           </div>
 

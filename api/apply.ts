@@ -1641,13 +1641,23 @@ export default async function handler(req: any, res: any) {
     const autoScore = AI_SCREENING_ENABLED && autoScoreEnabled && consentedToEmberAudio;
     const initialScoring = pendingScoring(autoScore);
     const storedVoiceNotes = [];
-    for (const note of Array.isArray(data.voice_notes) ? data.voice_notes : []) {
+    const incomingNotes = Array.isArray(data.voice_notes) ? data.voice_notes : [];
+    // The voice note is the application: an application without one is not the
+    // thing an employer is being asked to judge.
+    if (!incomingNotes.length) {
+      return res.status(400).json({ error: "A voice note is required with every application." });
+    }
+    for (const note of incomingNotes) {
       const path = note?.path;
       const receipt = note?.uploadReceipt;
       if (typeof path !== "string" || path.length > 512 || typeof receipt !== "string" ||
           !/^[a-f0-9]{64}$/.test(receipt) ||
           !timingSafeEqual(Buffer.from(receipt), Buffer.from(voiceReceipt(path)))) {
         return res.status(400).json({ error: "Voice note upload could not be verified. Please upload it again." });
+      }
+      const seconds = Number(note.duration_seconds);
+      if (!Number.isFinite(seconds) || seconds < 30 || seconds > 120) {
+        return res.status(400).json({ error: "The voice note has to run between 30 seconds and two minutes." });
       }
       const storageProof = createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY)
         .update(JSON.stringify(["quickhire:stored-voice:v1", newId, path])).digest("hex");

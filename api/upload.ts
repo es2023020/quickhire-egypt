@@ -254,9 +254,16 @@ export default async function handler(req: any, res: any) {
       return res.status(400).json({ error: "Decoded file buffer is empty." });
     }
 
-    // Check size limit: 15MB
-    if (buffer.length > 15 * 1024 * 1024) {
-      return res.status(413).json({ error: "File size exceeds 15MB limit." });
+    // The platform rejects a request body over about 4.5MB before this code runs,
+    // and base64 adds a third, so a file over about 3MB never arrives. The limit
+    // says 3MB so the message matches what a person can actually send.
+    if (buffer.length > 3 * 1024 * 1024) {
+      return res.status(413).json({ error: "File size exceeds 3MB limit." });
+    }
+    // A recording that is a couple of kilobytes cannot hold thirty seconds of
+    // speech, whatever its name says.
+    if (bucket === "voice-notes" && buffer.length < 8 * 1024) {
+      return res.status(400).json({ error: "That file is not a recording we can play. Record again." });
     }
 
     const safeCandidateId = (candidateId || "anon").replace(/[^a-zA-Z0-9_-]/g, "");

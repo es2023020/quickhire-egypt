@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Apply once with your CV and a 60-second voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
+          "Apply once with your CV and a short voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
       },
       {
         name: "keywords",
@@ -137,7 +137,7 @@ function Home() {
             </h1>
 
             <p className="max-w-xl text-lg md:text-xl text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Apply once with your CV and a 60-second voice note. Your recording goes straight to the hiring team, who listen to it and decide.
+              Apply once with your CV and a short voice note. Your recording goes straight to the hiring team, who listen to it and decide.
             </p>
 
             {/* Actionable Visual Guide: 1 Primary Lime Green CTA per view */}
@@ -302,7 +302,7 @@ function Home() {
                 icon: Mic,
                 step: "02",
                 title: "Apply with CV & Voice Note",
-                body: "Upload your CV and record a 60-second voice pitch directly from your smartphone or desktop. Show your real communication strength.",
+                body: "Upload your CV and record a short voice pitch directly from your smartphone or desktop. Show your real communication strength.",
               },
               {
                 icon: Users2,

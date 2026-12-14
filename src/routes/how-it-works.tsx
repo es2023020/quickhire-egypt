@@ -43,7 +43,7 @@ export const Route = createFileRoute("/how-it-works")({
 
 const steps = [
   { icon: FileText, title: "1 · Pick a Verified Role", body: "Every listing carries the salary, the shift, the location and the language the role needs, written out in full." },
-  { icon: Mic, title: "2 · Apply with CV & Voice Note", body: "Submit your profile and record a 60-second voice note in the required languages directly from your smartphone or laptop." },
+  { icon: Mic, title: "2 · Apply with CV & Voice Note", body: "Submit your profile and record a short voice note in the required languages directly from your smartphone or laptop." },
   { icon: Mic, title: "3 · Your Voice Note Reaches the Employer", body: "Your CV and your recording go to the hiring team exactly as you submitted them." },
   { icon: Users2, title: "4 · Direct Contact From the Hiring Team", body: "The hiring team reviews your application and voice note, then reaches out by phone or WhatsApp if your application moves forward." },
   { icon: MessageCircle, title: "5 · Interview & Accept Offer", body: "Review the free interview prep kit, attend your assessment slot with your gate pass, and start your new career." },

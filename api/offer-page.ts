@@ -715,7 +715,7 @@ function buildJobPosting(offer: OfferRow, origin: string, canonical: string) {
     requirements.length
       ? `<ul>${requirements.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>`
       : "",
-    `<p>Apply on QuickHire Egypt with your CV and a 60-second voice note. The hiring team at ${escapeHtml(
+    `<p>Apply on QuickHire Egypt with your CV and a short voice note. The hiring team at ${escapeHtml(
       offer.company || "the employer"
     )} listens to the recording and decides.</p>`,
   ].filter(Boolean);
@@ -1272,7 +1272,7 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
   "/": {
     title: "Sales & Call Center Jobs in Egypt | QuickHire",
     description:
-      "Apply once with your CV and a 60-second voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
+      "Apply once with your CV and a short voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
   },
   "/offers": {
     title: "Live Sales & Call Center Jobs in Egypt | QuickHire",
@@ -1967,7 +1967,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     offer.summary ||
       `${offer.title} at ${offer.company || "a QuickHire employer"} in ${
         offer.location || "Egypt"
-      }. Apply with your CV and a 60-second voice note; the hiring team listens and decides.`,
+      }. Apply with your CV and a short voice note; the hiring team listens and decides.`,
     155
   );
   const image = `${origin}/og-image.png`;

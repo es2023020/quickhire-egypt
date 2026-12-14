@@ -36,7 +36,7 @@ const VR_COPY = {
     uploadDifferent: "Upload Different Audio",
     reRecord: "Re-record Pitch",
     errMic: "Microphone access denied. Allow microphone permission and try again, or upload an audio file instead.",
-    errLarge: "File is too large. Maximum allowed size is 10MB.",
+    errLarge: "File is too large. Maximum allowed size is 3MB.",
     errDuration: "Could not read the audio duration. Try an MP3, M4A, WAV, or record again.",
   },
   ar: {
@@ -51,7 +51,7 @@ const VR_COPY = {
     uploadDifferent: "ارفع ملف تاني",
     reRecord: "سجّل تاني",
     errMic: "المايك مش متاح. اسمح للموقع يستخدم المايك وجرب تاني، أو ارفع ملف صوت بدل التسجيل.",
-    errLarge: "الملف كبير. الحد الأقصى ١٠ ميجا.",
+    errLarge: "الملف كبير. الحد الأقصى ٣ ميجا.",
     errDuration: "مقدرناش نقرا مدة التسجيل. جرب MP3 أو M4A أو WAV، أو سجّل تاني.",
   },
 } as const;
@@ -218,7 +218,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange, locale = "en" 
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 3 * 1024 * 1024) {
       setError(vr.errLarge);
       return;
     }
@@ -390,7 +390,7 @@ export function VoiceRecorder({ lang, prompt, required, onChange, locale = "en" 
               </div>
               <div className="text-sm text-zinc-300">
                 <span className="font-bold text-primary">Click to select audio</span> from device
-                <div className="text-xs text-muted-foreground mt-0.5">MP3, WAV, M4A, WebM (up to 10MB)</div>
+                <div className="text-xs text-muted-foreground mt-0.5">MP3, WAV, M4A, WebM (up to 3MB)</div>
               </div>
             </div>
             <input
