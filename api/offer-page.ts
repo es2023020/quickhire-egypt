@@ -1497,8 +1497,11 @@ const AR_ROLE_RULES: Array<[RegExp, string]> = [
 ];
 
 function arabicRoleName(offer: OfferRow): string {
-  const hay = `${offer.category ?? ""} ${offer.title ?? ""}`;
-  for (const [re, name] of AR_ROLE_RULES) if (re.test(hay)) return name;
+  // The title first, then the category: a broad category must not relabel a role
+  // whose own title is more specific.
+  for (const source of [offer.title ?? "", offer.category ?? ""]) {
+    for (const [re, name] of AR_ROLE_RULES) if (re.test(source)) return name;
+  }
   return "وظيفة";
 }
 
