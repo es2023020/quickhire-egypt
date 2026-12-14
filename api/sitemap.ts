@@ -184,6 +184,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }));
     }
 
+    // Arabic pages, each with the English twin it alternates with. Both were
+    // checked with curl: 200, Arabic title, lang="ar" dir="rtl", Arabic copy in
+    // the first HTML.
+    const arabicPairs: { loc: string; en: string }[] = [
+      { loc: "/ar", en: "/" },
+      { loc: "/ar/offers", en: "/offers" },
+    ];
+    const arabicEntries = arabicPairs.map(
+      (p) => `  <url>
+    <loc>${origin}${p.loc}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="ar-EG" href="${origin}${p.loc}" />
+    <xhtml:link rel="alternate" hreflang="en" href="${origin}${p.en}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${p.loc}" />
+  </url>`
+    );
+
     const today = new Date().toISOString().split("T")[0];
 
     const staticEntries = STATIC_PAGES.map(
@@ -214,8 +233,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticEntries, ...newsletterEntries, ...offerEntries].join("\n")}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[...staticEntries, ...arabicEntries, ...newsletterEntries, ...offerEntries].join("\n")}
 </urlset>`;
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
