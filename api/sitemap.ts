@@ -206,14 +206,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
 
 
-    const staticEntries = STATIC_PAGES.map(
-      (p) => `  <url>
+    // The English home and job list are served from the static shell, so their
+    // link back to the Arabic twin lives here, where it cannot be lost: the
+    // sitemap declares the pair from both sides.
+    const englishTwins: Record<string, string> = { "/": "/ar", "/offers": "/ar/offers" };
+    const staticEntries = STATIC_PAGES.map((p) => {
+      const ar = englishTwins[p.loc];
+      const alternates = ar
+        ? `
+    <xhtml:link rel="alternate" hreflang="en" href="${origin}${p.loc}" />
+    <xhtml:link rel="alternate" hreflang="ar-EG" href="${origin}${ar}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${ar}" />`
+        : "";
+      return `  <url>
     <loc>${origin}${p.loc}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority}</priority>
-  </url>`
-    );
+    <priority>${p.priority}</priority>${alternates}
+  </url>`;
+    });
 
     const newsletterEntries = NEWSLETTER_ISSUES.map(
       (issue) => `  <url>
