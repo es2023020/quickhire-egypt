@@ -77,6 +77,29 @@ const INITIAL_ANSWERS: QuizAnswers = {
   experience: "",
 };
 
+// The quiz answers live for the tab so a refresh does not throw away the
+// ranked list the person just built.
+const MATCHER_KEY = "qh_matcher_answers";
+
+const LOCATION_LABELS: Record<string, string> = {
+  Maadi: "Maadi / Degla",
+  "New Cairo": "New Cairo / 5th Settlement",
+  "Smart Village": "Smart Village",
+  "6th of October": "6th of October",
+  remote: "Work from home",
+  no_pref: "All Egypt",
+};
+
+const EXPERIENCE_LABELS: Record<string, string> = {
+  freshman: "Fresh graduate / under 1 year",
+  mid: "1–3 years",
+  senior: "3+ years / senior",
+};
+
+function capitalise(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+}
+
 function OffersPage() {
   const { data: offers } = useSuspenseQuery(offersQO);
 
@@ -102,6 +125,22 @@ function OffersPage() {
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers>(INITIAL_ANSWERS);
   const [matchScores, setMatchScores] = useState<Record<string, number> | null>(null);
 
+  // Restore the last quiz on this tab: the ranked view comes back instead of the
+  // person landing on an unranked list after a reload.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(MATCHER_KEY);
+      if (!saved) return;
+      const answers = JSON.parse(saved) as QuizAnswers;
+      if (!answers?.language || !answers?.category || !answers?.location || !answers?.experience) return;
+      setQuizAnswers(answers);
+      runMatcher(answers, { silent: true });
+    } catch {
+      /* a broken stored value is not worth an error: browse normally */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Extract unique categories & languages for filters
   const cats = useMemo(() => ["all", ...Array.from(new Set(offers.map((o) => o.category)))], [offers]);
   const langs = useMemo(
@@ -110,94 +149,83 @@ function OffersPage() {
   );
 
   // Compute match score for each offer with strict language & track prioritization
-  function runMatcher(answers: QuizAnswers) {
+  function runMatcher(answers: QuizAnswers, opts: { silent?: boolean } = {}) {
     const scores: Record<string, number> = {};
     const foreignLangs = ["german", "french", "italian", "spanish", "dutch", "portuguese", "russian"];
     const userLang = answers.language.toLowerCase();
-    
+    const userCat = answers.category.toLowerCase();
+
+    // A role's language is a hard requirement, not a preference. Someone who
+    // cannot work in the role's language must never see it near the top, so the
+    // language sets a ceiling as well as a weight: a perfect fit on track,
+    // location and experience can never lift a role above the language it needs.
+    const languageFit = (jobLang: string, roleNamesALanguage: boolean) => {
+      if (!roleNamesALanguage && userLang === "arabic") return { points: 45, cap: 99 };
+      if (jobLang === userLang) return { points: 45, cap: 99 };
+      if (userLang === "arabic") {
+        // English is a real requirement in Egypt, so English roles stay visible
+        // to an Arabic speaker, but never as a strong match.
+        return jobLang === "english" ? { points: 18, cap: 62 } : { points: 0, cap: 22 };
+      }
+      if (userLang === "english") {
+        // An English speaker can take an English role and nothing else.
+        return jobLang === "english" ? { points: 45, cap: 99 } : { points: 0, cap: 18 };
+      }
+      // A German/French/... speaker: their own language first, English second.
+      if (jobLang === "english") return { points: 30, cap: 84 };
+      if (foreignLangs.includes(jobLang)) return { points: 0, cap: 20 };
+      return { points: 0, cap: 25 };
+    };
+
+    const trackPoints = (jobCat: string) => {
+      if (jobCat === userCat) return 25;
+      if (jobCat.includes(userCat) || userCat.includes(jobCat)) return 25;
+      return 0;
+    };
+
+    const locationPoints = (jobLoc: string) => {
+      const roleIsRemote =
+        jobLoc.includes("remote") || jobLoc.includes("work from home") || jobLoc.includes("wfh");
+      if (answers.location === "no_pref") return 12;
+      if (answers.location === "remote") return roleIsRemote ? 12 : 0;
+      if (jobLoc.includes(answers.location.toLowerCase())) return 12;
+      return roleIsRemote ? 5 : 0;
+    };
+
+    const experiencePoints = (jobText: string) => {
+      const entryLevel = /fresh|entry|junior|graduate|trainee|0-1|0–1/.test(jobText);
+      const seniorLevel = /senior|lead|supervisor|head of/.test(jobText);
+      if (answers.experience === "freshman") return entryLevel ? 12 : seniorLevel ? 0 : 7;
+      if (answers.experience === "mid") return entryLevel ? 9 : seniorLevel ? 8 : 12;
+      return seniorLevel ? 12 : entryLevel ? 3 : 8;
+    };
+
     offers.forEach(o => {
-      let score = 20; // base score
-      const jobLang = (o.language || "English").toLowerCase();
-
-      // 1. Language Match (Weight: up to 50 points, with strict mismatch penalty)
-      if (jobLang === userLang) {
-        // Exact target language match (e.g., German to German)
-        score += 50;
-      } else if (foreignLangs.includes(userLang) && foreignLangs.includes(jobLang) && userLang !== jobLang) {
-        // Incompatible foreign language (e.g., German applicant vs Italian role) -> strict penalty
-        score -= 50;
-      } else if (userLang === "arabic") {
-        if (jobLang === "arabic" || !o.language) {
-          score += 45;
-        } else if (jobLang === "english") {
-          score += 20;
-        } else {
-          score -= 30;
-        }
-      } else if (userLang === "english") {
-        if (jobLang === "english") {
-          score += 50;
-        } else {
-          // English speaker cannot do German/French/Italian
-          score -= 40;
-        }
-      } else if (foreignLangs.includes(userLang) && jobLang === "english") {
-        // Secondary fallback for multilingual speakers
-        score += 15;
-      }
-
-      // 2. Field / Track Match (Weight: 20 points)
-      const jobCat = o.category.toLowerCase();
-      const userCat = answers.category.toLowerCase();
-      if (jobCat.includes(userCat) || userCat.includes(jobCat)) {
-        score += 20;
-      } else if (jobCat.includes("customer service") || userCat.includes("customer support")) {
-        score += 10;
-      }
-
-      // 3. Location Match (Weight: 15 points)
-      if (answers.location === "no_pref") {
-        score += 15;
-      } else {
-        const jobLoc = o.location.toLowerCase();
-        const userLoc = answers.location.toLowerCase();
-        if (jobLoc.includes(userLoc) || userLoc.includes(jobLoc)) {
-          score += 15;
-        } else if (userLoc === "remote" && (jobLoc.includes("remote") || jobLoc.includes("work from home") || jobLoc.includes("wfh"))) {
-          score += 15;
-        } else if (jobLoc.includes("remote") || jobLoc.includes("work from home")) {
-          score += 10;
-        }
-      }
-
-      // 4. Experience Match (Weight: 15 points)
-      const jobText = `${o.title} ${o.salary_text} ${o.summary}`.toLowerCase();
-      if (answers.experience === "freshman") {
-        if (jobText.includes("fresh") || jobText.includes("entry") || jobText.includes("junior") || jobText.includes("0-1")) {
-          score += 15;
-        } else if (jobText.includes("senior") || jobText.includes("lead")) {
-          score -= 10;
-        } else {
-          score += 10;
-        }
-      } else if (answers.experience === "mid") {
-        score += 15;
-      } else if (answers.experience === "senior") {
-        if (jobText.includes("senior") || jobText.includes("lead") || jobText.includes("supervisor")) {
-          score += 15;
-        } else {
-          score += 10;
-        }
-      }
-
-      // Final bounded score between 10% and 99%
-      scores[o.id] = Math.max(10, Math.min(score, 99));
+      const roleNamesALanguage = Boolean(o.language);
+      const jobLang = (o.language || "english").toLowerCase();
+      const lang = languageFit(jobLang, roleNamesALanguage);
+      const jobText = `${o.title} ${o.summary}`.toLowerCase();
+      const raw =
+        lang.points +
+        trackPoints(o.category.toLowerCase()) +
+        locationPoints((o.location || "").toLowerCase()) +
+        experiencePoints(jobText);
+      scores[o.id] = Math.max(10, Math.min(raw, lang.cap, 99));
     });
 
     setMatchScores(scores);
+    // Four answers should survive a refresh: losing them drops the ranked list
+    // and asks the person to answer again for nothing.
+    try {
+      sessionStorage.setItem(MATCHER_KEY, JSON.stringify(answers));
+    } catch {
+      /* private mode: the quiz still works, it just will not survive a reload */
+    }
+    if (opts.silent) return;
     setQuizOpen(false);
     toast.success("Job Matcher Complete!", {
       description: `Ranked ${offers.length} openings. Found top matches for your ${answers.language} track.`
+
     });
 
     // Auto-scroll to results grid
@@ -213,6 +241,11 @@ function OffersPage() {
     setMatchScores(null);
     setQuizAnswers(INITIAL_ANSWERS);
     setQuizStep(1);
+    try {
+      sessionStorage.removeItem(MATCHER_KEY);
+    } catch {
+      /* nothing to clear */
+    }
     toast.info("Matcher cleared", { description: "Viewing all standard job openings." });
   }
 
@@ -271,7 +304,7 @@ function OffersPage() {
               Explore Live Roles &amp; Opportunities
             </h1>
             <p className="text-base text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Browse {filtered.length} verified listings with transparent compensation. Apply in 5 minutes with your CV and a 60-second voice note.
+              Browse {offers.length} verified listings with transparent compensation. Apply in 5 minutes with your CV and a 60-second voice note.
             </p>
           </div>
 
@@ -539,16 +572,16 @@ function OffersPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                 <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-white font-medium">
-                  🌐 Language: <strong className="text-primary">{quizAnswers.language}</strong>
+                  🌐 Language: <strong className="text-primary">{capitalise(quizAnswers.language)}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-white font-medium">
                   🎯 Track: <strong className="text-zinc-200">{quizAnswers.category}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-white font-medium">
-                  📍 Location: <strong className="text-zinc-200">{quizAnswers.location === "no_pref" ? "All Egypt" : quizAnswers.location}</strong>
+                  📍 Location: <strong className="text-zinc-200">{LOCATION_LABELS[quizAnswers.location] ?? quizAnswers.location}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1 text-white font-medium">
-                  💼 Exp: <strong className="text-zinc-200">{quizAnswers.experience}</strong>
+                  💼 Experience: <strong className="text-zinc-200">{EXPERIENCE_LABELS[quizAnswers.experience] ?? quizAnswers.experience}</strong>
                 </span>
               </div>
             </div>
