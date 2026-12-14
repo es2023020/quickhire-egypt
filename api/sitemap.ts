@@ -123,6 +123,8 @@ const STATIC_PAGES = [
   { loc: "/referrals", changefreq: "monthly", priority: "0.6" },
   { loc: "/employer", changefreq: "monthly", priority: "0.7" },
   { loc: "/newsletter", changefreq: "weekly", priority: "0.7" },
+  { loc: "/about", changefreq: "monthly", priority: "0.6" },
+  { loc: "/contact", changefreq: "monthly", priority: "0.5" },
 ];
 
 /** Every published issue, from the same file the pages and the email build read. */
