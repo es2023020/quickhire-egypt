@@ -32,6 +32,8 @@ import { Route as NewsletterSlugRouteImport } from './routes/newsletter/$slug'
 import { Route as CIdRouteImport } from './routes/c.$id'
 import { Route as ArSalariesRouteImport } from './routes/ar/salaries'
 import { Route as ArOffersRouteImport } from './routes/ar/offers'
+import { Route as ArContactRouteImport } from './routes/ar/contact'
+import { Route as ArAboutRouteImport } from './routes/ar/about'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as OffersSlugIndexRouteImport } from './routes/offers/$slug/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -162,6 +164,16 @@ const ArOffersRoute = ArOffersRouteImport.update({
   path: '/ar/offers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArContactRoute = ArContactRouteImport.update({
+  id: '/ar/contact',
+  path: '/ar/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArAboutRoute = ArAboutRouteImport.update({
+  id: '/ar/about',
+  path: '/ar/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -261,6 +273,8 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/ar/about': typeof ArAboutRoute
+  '/ar/contact': typeof ArContactRoute
   '/ar/offers': typeof ArOffersRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
@@ -299,6 +313,8 @@ export interface FileRoutesByTo {
   '/referrals': typeof ReferralsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
+  '/ar/about': typeof ArAboutRoute
+  '/ar/contact': typeof ArContactRoute
   '/ar/offers': typeof ArOffersRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
@@ -339,6 +355,8 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/ar/about': typeof ArAboutRoute
+  '/ar/contact': typeof ArContactRoute
   '/ar/offers': typeof ArOffersRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
@@ -380,6 +398,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/track'
     | '/admin'
+    | '/ar/about'
+    | '/ar/contact'
     | '/ar/offers'
     | '/ar/salaries'
     | '/c/$id'
@@ -418,6 +438,8 @@ export interface FileRouteTypes {
     | '/referrals'
     | '/reset-password'
     | '/track'
+    | '/ar/about'
+    | '/ar/contact'
     | '/ar/offers'
     | '/ar/salaries'
     | '/c/$id'
@@ -457,6 +479,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/track'
     | '/_authenticated/admin'
+    | '/ar/about'
+    | '/ar/contact'
     | '/ar/offers'
     | '/ar/salaries'
     | '/c/$id'
@@ -497,6 +521,8 @@ export interface RootRouteChildren {
   ReferralsRoute: typeof ReferralsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrackRoute: typeof TrackRoute
+  ArAboutRoute: typeof ArAboutRoute
+  ArContactRoute: typeof ArContactRoute
   ArOffersRoute: typeof ArOffersRoute
   ArSalariesRoute: typeof ArSalariesRoute
   CIdRoute: typeof CIdRoute
@@ -674,6 +700,20 @@ declare module '@tanstack/react-router' {
       path: '/ar/offers'
       fullPath: '/ar/offers'
       preLoaderRoute: typeof ArOffersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ar/contact': {
+      id: '/ar/contact'
+      path: '/ar/contact'
+      fullPath: '/ar/contact'
+      preLoaderRoute: typeof ArContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ar/about': {
+      id: '/ar/about'
+      path: '/ar/about'
+      fullPath: '/ar/about'
+      preLoaderRoute: typeof ArAboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -856,6 +896,8 @@ const rootRouteChildren: RootRouteChildren = {
   ReferralsRoute: ReferralsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TrackRoute: TrackRoute,
+  ArAboutRoute: ArAboutRoute,
+  ArContactRoute: ArContactRoute,
   ArOffersRoute: ArOffersRoute,
   ArSalariesRoute: ArSalariesRoute,
   CIdRoute: CIdRoute,

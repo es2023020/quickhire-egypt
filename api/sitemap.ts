@@ -123,8 +123,8 @@ const STATIC_PAGES = [
   { loc: "/referrals", changefreq: "monthly", priority: "0.6" },
   { loc: "/employer", changefreq: "monthly", priority: "0.7" },
   { loc: "/newsletter", changefreq: "weekly", priority: "0.7" },
-  { loc: "/about", changefreq: "monthly", priority: "0.6" },
-  { loc: "/contact", changefreq: "monthly", priority: "0.5" },
+  { loc: "/about", changefreq: "monthly", priority: "0.6", ar: "/ar/about" },
+  { loc: "/contact", changefreq: "monthly", priority: "0.5", ar: "/ar/contact" },
   { loc: "/resources", changefreq: "monthly", priority: "0.8" },
   { loc: "/resources/voice-note", changefreq: "monthly", priority: "0.8" },
   { loc: "/resources/voice-test", changefreq: "monthly", priority: "0.8" },
@@ -205,6 +205,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       { loc: "/ar/jobs/call-center-languages", en: "/offers" },
       { loc: "/ar/jobs/telesales", en: "/offers" },
       { loc: "/ar/salaries", en: "/offers" },
+      { loc: "/ar/about", en: "/about" },
+      { loc: "/ar/contact", en: "/contact" },
     ];
     const arabicEntries = arabicPairs.map(
       (p) => `  <url>
