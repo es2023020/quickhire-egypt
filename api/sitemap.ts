@@ -207,6 +207,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       { loc: "/ar/salaries", en: "/offers" },
       { loc: "/ar/about", en: "/about" },
       { loc: "/ar/contact", en: "/contact" },
+      { loc: "/ar/resources", en: "/resources" },
     ];
     const arabicEntries = arabicPairs.map(
       (p) => `  <url>
