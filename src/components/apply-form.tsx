@@ -15,7 +15,6 @@ import { normalizeEgyptMobile } from "@/lib/phone";
 import { applyCopy, type ApplyLocale } from "@/lib/apply-copy";
 
 const QUICKHIRE_WA = "201029324783";
-const QUICKHIRE_EMAIL = "quickhireg@gmail.com";
 
 function fakePath(prefix: string, filename: string) {
   return `${prefix}/${Date.now()}-${filename}`;

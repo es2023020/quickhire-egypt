@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { CheckCircle2, Mail, MessageCircle } from "lucide-react";
+import { CheckCircle2, MapPin, MessageCircle } from "lucide-react";
 import { siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/ar/contact")({
@@ -82,10 +82,7 @@ function ArContact() {
             <CheckCircle2 className="mx-auto size-9 text-primary" />
             <h2 className="mt-3 text-xl font-bold">وصلتنا رسالتك</h2>
             <p className="mt-2 text-sm leading-loose text-zinc-200">
-              محفوظة عندنا وهنرد على الإيميل اللي كتبته. لو مستعجل:{" "}
-              <a href="mailto:quickhireg@gmail.com" className="font-semibold text-primary underline">
-                quickhireg@gmail.com
-              </a>
+              محفوظة عندنا وهنرد على الإيميل اللي كتبته.
             </p>
           </div>
         ) : (
@@ -177,16 +174,16 @@ function ArContact() {
         )}
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <a href="mailto:quickhireg@gmail.com" className="rounded-2xl border border-white/[0.08] bg-surface-1 p-4">
-            <Mail className="size-5 text-primary" />
-            <p className="mt-2 text-sm font-bold">إيميل</p>
-            <p className="text-xs text-zinc-300">quickhireg@gmail.com</p>
-          </a>
           <a href="https://wa.me/201029324783" target="_blank" rel="noreferrer" className="rounded-2xl border border-white/[0.08] bg-surface-1 p-4">
             <MessageCircle className="size-5 text-primary" />
             <p className="mt-2 text-sm font-bold">واتساب</p>
             <p className="text-xs text-zinc-300">افتح شات مع الفريق</p>
           </a>
+          <div className="rounded-2xl border border-white/[0.08] bg-surface-1 p-4">
+            <MapPin className="size-5 text-primary" />
+            <p className="mt-2 text-sm font-bold">إحنا فين</p>
+            <p className="text-xs text-zinc-300">القاهرة، مصر</p>
+          </div>
         </div>
       </main>
     </div>

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, Mail, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import { siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/contact")({
@@ -113,11 +113,7 @@ function ContactPage() {
             <CheckCircle2 className="mx-auto size-10 text-primary" />
             <h2 className="mt-4 font-display text-2xl font-bold text-white">Your message is with us.</h2>
             <p className="mt-2 text-sm text-[#E4E4E7]/90 leading-relaxed">
-              We have it saved and we will reply to the email address you gave. If it is urgent, write to{" "}
-              <a href="mailto:quickhireg@gmail.com" className="text-primary font-semibold hover:underline">
-                quickhireg@gmail.com
-              </a>
-              .
+              We have it saved and we will reply to the email address you gave.
             </p>
           </div>
         ) : (
@@ -223,14 +219,6 @@ function ContactPage() {
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           <a
-            href="mailto:quickhireg@gmail.com"
-            className="rounded-2xl border border-white/[0.08] bg-surface-1 p-5 hover:border-white/20 transition-colors"
-          >
-            <Mail className="size-5 text-primary" />
-            <h3 className="mt-3 font-display text-base font-bold text-white">Email</h3>
-            <p className="mt-1 text-sm text-[#E4E4E7]/85">quickhireg@gmail.com</p>
-          </a>
-          <a
             href="https://wa.me/201029324783"
             target="_blank"
             rel="noreferrer"
@@ -240,6 +228,11 @@ function ContactPage() {
             <h3 className="mt-3 font-display text-base font-bold text-white">WhatsApp</h3>
             <p className="mt-1 text-sm text-[#E4E4E7]/85">Open a chat with the team</p>
           </a>
+          <div className="rounded-2xl border border-white/[0.08] bg-surface-1 p-5">
+            <MapPin className="size-5 text-primary" />
+            <h3 className="mt-3 font-display text-base font-bold text-white">Where we are</h3>
+            <p className="mt-1 text-sm text-[#E4E4E7]/85">Cairo, Egypt</p>
+          </div>
         </div>
       </section>
     </div>

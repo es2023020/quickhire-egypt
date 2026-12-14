@@ -44,9 +44,9 @@ export function SiteFooter() {
 
           <div className="space-y-3 text-sm">
             <div className="text-xs font-bold uppercase tracking-wider text-white">تواصل</div>
-            <a href="mailto:quickhireg@gmail.com" className="flex items-center gap-2 text-muted-foreground hover:text-white">
-              <Mail className="size-4 text-primary" /> quickhireg@gmail.com
-            </a>
+            <Link to="/ar/contact" className="flex items-center gap-2 text-muted-foreground hover:text-white">
+              <Mail className="size-4 text-primary" /> ابعتلنا رسالة من صفحة كلّمنا
+            </Link>
             <a href="https://wa.me/201029324783" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-white">
               <Phone className="size-4 text-primary" /> كلّمنا على واتساب
             </a>
@@ -81,9 +81,9 @@ export function SiteFooter() {
             <div className="flex items-center gap-2.5 text-zinc-300">
               <MapPin className="size-4 shrink-0 text-primary" /> Cairo, Egypt
             </div>
-            <div className="flex items-center gap-2.5 text-zinc-300">
-              <Mail className="size-4 shrink-0 text-primary" /> quickhireg@gmail.com
-            </div>
+            <Link to="/contact" className="flex items-center gap-2.5 text-zinc-300 hover:text-primary transition-colors">
+              <Mail className="size-4 shrink-0 text-primary" /> Send us a message
+            </Link>
             <a
               href="https://wa.me/201029324783"
               target="_blank"

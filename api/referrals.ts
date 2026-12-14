@@ -240,8 +240,8 @@ export async function handleContact(req: VercelRequest, res: VercelResponse, sup
     const tableMissing = /relation .* does not exist|schema cache/i.test(insertError.message);
     return res.status(503).json({
       error: tableMissing
-        ? "The message could not be saved yet. Please email quickhireg@gmail.com and we will pick it up there."
-        : "The message could not be saved. Please email quickhireg@gmail.com and we will pick it up there.",
+        ? "The message could not be saved yet. Please try again in a few minutes."
+        : "The message could not be saved. Please try again in a few minutes.",
     });
   }
 
