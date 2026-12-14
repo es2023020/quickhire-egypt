@@ -47,8 +47,8 @@ export function ArPageView({ path, roles }: { path: string; roles?: OfferLite[] 
                         so a separator cannot jump to the end of the line. */}
                     <div dir="ltr" className="mt-1.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs text-zinc-400">
                       {offer.company ? <span>{offer.company}</span> : null}
-                      {offer.location ? <span>· {offer.location}</span> : null}
-                      {offer.salary_text ? <span className="text-primary">· {offer.salary_text}</span> : null}
+                      {offer.location ? <span>{offer.location}</span> : null}
+                      {offer.salary_text ? <span className="text-primary">{offer.salary_text}</span> : null}
                     </div>
                   </li>
                 ))}

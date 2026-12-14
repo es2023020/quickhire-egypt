@@ -1467,7 +1467,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               )}" style="color:#fff;text-decoration:none;font-weight:700">${escapeHtml(
                 String(o.title || "")
               )}</a><div dir="ltr" style="color:#9a9a9a;font-size:13px;margin-top:6px;text-align:right">${escapeHtml(
-                [o.company, o.location, o.salary_text].filter(Boolean).join(" · ")
+                [o.company, o.location, o.salary_text].filter(Boolean).join("  |  ")
               )}</div></li>`
           )
           .join("")}</ul>`;
