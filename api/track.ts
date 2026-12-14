@@ -160,8 +160,16 @@ type EgyptMobile =
   | { ok: true; e164: string; national: string; local: string }
   | { ok: false; reason: string };
 
+function toLatinDigits(value: string): string {
+  // Egyptian keyboards type ٠١٢٣٤٥٦٧٨٩ as often as 0123456789. A number is a
+  // number, so the two are folded together before anything is parsed.
+  return (value || "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 function normalizeEgyptMobile(raw: string | null | undefined): EgyptMobile {
-  const trimmed = (raw ?? "").trim();
+  const trimmed = toLatinDigits(raw ?? "").trim();
   if (!trimmed) return { ok: false, reason: "Enter your WhatsApp number." };
 
   const digits = trimmed.replace(/\D/g, "");

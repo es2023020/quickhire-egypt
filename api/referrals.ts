@@ -16,8 +16,16 @@ const SUPABASE_SERVICE_KEY =
   process.env.SUPABASE_SECRET_KEY ||
   "";
 
+function toLatinDigits(value: string): string {
+  // Egyptian keyboards type ٠١٢٣٤٥٦٧٨٩ as often as 0123456789. A number is a
+  // number, so the two are folded together before anything is parsed.
+  return (value || "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 function normalizePhone(raw: string): string {
-  const digits = (raw || "").replace(/[^0-9]/g, "");
+  const digits = toLatinDigits(raw || "").replace(/[^0-9]/g, "");
   if (digits.startsWith("0020")) return "0" + digits.slice(4);
   if (digits.startsWith("20")) return "0" + digits.slice(2);
   return digits;

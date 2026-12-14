@@ -134,6 +134,16 @@ const EMAIL_TIMEOUT_MS = 8000;
 const DEFAULT_FROM = "QuickHire <onboarding@resend.dev>";
 const DEFAULT_REPLY_TO = "quickhireg@gmail.com";
 
+// Arabic inside an English line can reorder around punctuation. Isolating the
+// run keeps a name, a city or a number where the writer put it.
+const RLI = "\u2067";
+const PDI = "\u2069";
+function isolateName(value: string | null | undefined): string {
+  const text = (value ?? "").trim();
+  if (!text) return "";
+  return /[\u0600-\u06FF]/.test(text) ? `${RLI}${text}${PDI}` : text;
+}
+
 function emailConfig() {
   const origin = (process.env.SITE_ORIGIN || process.env.VITE_SITE_ORIGIN || "https://quickhire-egypt.vercel.app").replace(/\/$/, "");
   return {
@@ -299,7 +309,7 @@ function candidateConfirmationEmail(input: {
     preheader: `Your application for ${input.roleTitle} is in.`,
     heading: `Your application for ${input.roleTitle} is in`,
     blocks: [
-      { text: `Hi ${firstName(input.fullName)},` },
+      { text: `Hi ${isolateName(firstName(input.fullName))},` },
       { text: `Nothing else is needed from you right now. The ${input.company} team reviews applications and QuickHire tells you what happens next.` },
       { detail: [
         { label: "Role", value: input.roleTitle },
@@ -362,7 +372,7 @@ function interviewInvitationEmail(input: {
   // A message built before the slot is filled must not read "..., " or "Interview booked: ."
   const subjectWhen = when ? `, ${when}` : "";
   const blocks: EmailBlock[] = [
-    { text: `Hi ${firstName(input.fullName)},` },
+    { text: `Hi ${isolateName(firstName(input.fullName))},` },
     { text: `Your interview for ${input.roleTitle} with ${input.company} is booked.` },
     { detail: [
       { label: "When", value: when },
@@ -392,7 +402,7 @@ function applicationRejectedEmail(input: {
     preheader: `About your application for ${input.roleTitle}.`,
     heading: `About your application for ${input.roleTitle}`,
     blocks: [
-      { text: `Hi ${firstName(input.fullName)},` },
+      { text: `Hi ${isolateName(firstName(input.fullName))},` },
       { text: `${input.company} has decided not to take your application for ${input.roleTitle} further.` },
       { text: "That is a decision about this role, not about you. Nothing in your file is closed to other employers on QuickHire, and you can apply again whenever something fits." },
       { button: { label: "See what else is open", href: `${origin}/offers` } },
@@ -414,7 +424,7 @@ function offerExtendedEmail(input: {
     preheader: `${input.company} would like to hire you for ${input.roleTitle}.`,
     heading: `${input.company} would like to hire you`,
     blocks: [
-      { text: `Hi ${firstName(input.fullName)},` },
+      { text: `Hi ${isolateName(firstName(input.fullName))},` },
       { text: `You have an offer for ${input.roleTitle}.` },
       { detail: [
         { label: "Pay", value: input.salaryText },
