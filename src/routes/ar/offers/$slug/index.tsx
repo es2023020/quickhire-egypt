@@ -17,7 +17,7 @@ export const Route = createFileRoute("/ar/offers/$slug/")({
     const offer = loaderData as { title?: string; company?: string; location?: string } | undefined;
     const title = offer?.title ? arabicRoleTitle(offer) : "وظيفة | QuickHire";
     const description = offer?.title
-      ? `${arabicRoleName(offer)} — ${offer.title} في ${offer.company}${offer.location ? ` (${offer.location})` : ""}. التفاصيل والتقديم على QuickHire.`
+      ? `${arabicRoleName(offer)} — ${offer.title} في ${offer.company}${offer.location ? ` — ${offer.location}` : ""}. التفاصيل والتقديم على QuickHire.`
       : "تفاصيل الوظيفة على QuickHire.";
     const en = `/offers/${params.slug}`;
     const ar = `/ar/offers/${params.slug}`;

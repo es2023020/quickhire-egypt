@@ -1509,7 +1509,7 @@ function arabicOfferHead(offer: OfferRow, origin: string): string {
   const base = `${roleName} — ${offer.title}`;
   const title = `${base} | QuickHire`.length <= 65 ? `${base} | QuickHire` : base;
   const description = trimTo(
-    `${roleName} — ${offer.title} في ${offer.company || "شركة على QuickHire"}${offer.location ? ` (${offer.location})` : ""}. الإعلان منشور زي ما الشركة كتبته، والتقديم على QuickHire.`,
+    `${roleName} — ${offer.title} في ${offer.company || "شركة على QuickHire"}${offer.location ? ` — ${offer.location}` : ""}. الإعلان منشور زي ما الشركة كتبته، والتقديم على QuickHire.`,
     155
   );
   const image = `${origin}/og-image.png`;
