@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Briefcase, Check, Languages, MapPin, Share2 } from "lucide-react";
 import { getOfferBySlug } from "@/lib/offers.functions";
 import { siteUrl } from "@/lib/site";
+import { arabicRoleName, arabicRoleTitle } from "@/lib/ar-role-names";
 
 const offerQO = (slug: string) =>
   queryOptions({
@@ -14,11 +15,9 @@ export const Route = createFileRoute("/ar/offers/$slug/")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(offerQO(params.slug)),
   head: ({ params, loaderData }) => {
     const offer = loaderData as { title?: string; company?: string; location?: string } | undefined;
-    const title = offer?.title
-      ? `${offer.title} — ${offer.company} | QuickHire`
-      : "وظيفة | QuickHire";
+    const title = offer?.title ? arabicRoleTitle(offer) : "وظيفة | QuickHire";
     const description = offer?.title
-      ? `${offer.title} في ${offer.company}${offer.location ? ` — ${offer.location}` : ""}. التفاصيل والتقديم على QuickHire.`
+      ? `${arabicRoleName(offer)} — ${offer.title} في ${offer.company}${offer.location ? ` (${offer.location})` : ""}. التفاصيل والتقديم على QuickHire.`
       : "تفاصيل الوظيفة على QuickHire.";
     const en = `/offers/${params.slug}`;
     const ar = `/ar/offers/${params.slug}`;

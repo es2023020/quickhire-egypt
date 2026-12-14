@@ -1471,13 +1471,45 @@ function buildIssueHead(issue: NewsletterIssueRow, origin: string, canonical: st
     <script type="application/ld+json">${JSON.stringify(blogPosting).replace(/</g, "\\u003c")}</script>`;
 }
 
+// The employer's title stays as written; an Arabic role name goes in front of it
+// so an Arabic search can find the page. Mirrors src/lib/ar-role-names.ts, which
+// this bundle cannot import.
+const AR_ROLE_RULES: Array<[RegExp, string]> = [
+  [/customer (care|service|support)|خدمة عملاء/i, "خدمة عملاء"],
+  [/call ?center|كول سنتر/i, "كول سنتر"],
+  [/telesales|تيلي سيلز/i, "تيلي سيلز"],
+  [/telemarket/i, "تيلي ماركتنج"],
+  [/cold call/i, "كولد كولينج"],
+  [/business development|(^|\W)sdr(\W|$)/i, "تطوير أعمال"],
+  [/account executive/i, "أكاونت إكزيكيوتيف"],
+  [/property|real estate|عقار/i, "استشاري عقاري"],
+  [/technical support|دعم فني/i, "دعم فني"],
+  [/data entry/i, "إدخال بيانات"],
+  [/receptionist/i, "استقبال"],
+  [/moderat/i, "مودريشن"],
+  [/quality/i, "جودة"],
+  [/team ?leader|supervisor/i, "تيم ليدر"],
+  [/back ?office/i, "باك أوفيس"],
+  [/social media/i, "سوشيال ميديا"],
+  [/recruit|human resources|\bhr\b/i, "توظيف"],
+  [/accountant|accounting/i, "محاسبة"],
+  [/sales|مبيعات/i, "مبيعات"],
+];
+
+function arabicRoleName(offer: OfferRow): string {
+  const hay = `${offer.category ?? ""} ${offer.title ?? ""}`;
+  for (const [re, name] of AR_ROLE_RULES) if (re.test(hay)) return name;
+  return "وظيفة";
+}
+
 function arabicOfferHead(offer: OfferRow, origin: string): string {
   const ar = `${origin}/ar/offers/${offer.slug}`;
   const en = `${origin}/offers/${offer.slug}`;
-  const withSuffix = `${offer.title} | QuickHire`;
-  const title = withSuffix.length <= 60 ? withSuffix : offer.title;
+  const roleName = arabicRoleName(offer);
+  const base = `${roleName} — ${offer.title}`;
+  const title = `${base} | QuickHire`.length <= 65 ? `${base} | QuickHire` : base;
   const description = trimTo(
-    `${offer.title} في ${offer.company || "شركة على QuickHire"}${offer.location ? ` — ${offer.location}` : ""}. الإعلان منشور زي ما الشركة كتبته، والتقديم على QuickHire.`,
+    `${roleName} — ${offer.title} في ${offer.company || "شركة على QuickHire"}${offer.location ? ` (${offer.location})` : ""}. الإعلان منشور زي ما الشركة كتبته، والتقديم على QuickHire.`,
     155
   );
   const image = `${origin}/og-image.png`;
