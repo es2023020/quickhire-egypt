@@ -18,10 +18,10 @@
       },
       {
         "type": "p",
-        "text": "Compare them as written and you are picking the loudest number, not the best job. So: five roles below, with the pay copied exactly as the employer gave it. Then two minutes on how to read it."
+        "text": "Compare them as written and you are picking the loudest number, not the best job. So: five roles below, each with the pay exactly as it appears on the listing. Then two minutes on how to read it."
       }
     ],
-    "rolesIntro": "Open on the site this week. The pay line is the employer's own wording. Where they did not say net or gross, we did not guess.",
+    "rolesIntro": "Open on the site this week. The pay line is the figure written on each QuickHire listing, and we write those listings from what the employer tells us. Where a listing names the employer, the pay line is theirs; where it does not, the figure is ours and it says so. Where they did not say net or gross, we did not guess.",
     "roles": [
       {
         "title": "Customer care representative, Dutch (bilingual)",
@@ -75,7 +75,10 @@
           "type": "p",
           "text": "So a 20,000 gross offer and a 16,000 net offer can be much closer than they look, and sometimes the net one is the better offer. You cannot know until both numbers are in the same language."
         },
-        { "type": "h3", "text": "Three questions for the first call" },
+        {
+          "type": "h3",
+          "text": "Three questions for the first call"
+        },
         {
           "type": "ul",
           "items": [
