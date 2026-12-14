@@ -2,8 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Briefcase, LogOut,
   BarChart3, CalendarDays, KanbanSquare, Globe, X,
-  ChevronRight, Banknote, Receipt,
-} from "lucide-react";
+  ChevronRight, Banknote, Receipt, Inbox } from "lucide-react";
 import { QuickHireLogo } from "@/components/logo";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -16,6 +15,7 @@ const navItems = [
   { to: "/admin/interviews", label: "Interviews", icon: CalendarDays },
   { to: "/admin/billing", label: "Billing & Bounties", icon: Banknote },
   { to: "/admin/ledger", label: "Hire ledger", icon: Receipt },
+  { to: "/admin/messages", label: "Messages", icon: Inbox },
   { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
 ] as const;
 

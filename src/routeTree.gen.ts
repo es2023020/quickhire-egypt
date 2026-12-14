@@ -41,6 +41,7 @@ import { Route as OffersSlugApplyRouteImport } from './routes/offers/$slug/apply
 import { Route as ArJobsSlugRouteImport } from './routes/ar/jobs.$slug'
 import { Route as AuthenticatedAdminPipelineRouteImport } from './routes/_authenticated/admin/pipeline'
 import { Route as AuthenticatedAdminOffersRouteImport } from './routes/_authenticated/admin/offers'
+import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin/messages'
 import { Route as AuthenticatedAdminLedgerRouteImport } from './routes/_authenticated/admin/ledger'
 import { Route as AuthenticatedAdminInterviewsRouteImport } from './routes/_authenticated/admin/interviews'
 import { Route as AuthenticatedAdminEmployersRouteImport } from './routes/_authenticated/admin/employers'
@@ -211,6 +212,12 @@ const AuthenticatedAdminOffersRoute =
     path: '/offers',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminMessagesRoute =
+  AuthenticatedAdminMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminLedgerRoute =
   AuthenticatedAdminLedgerRouteImport.update({
     id: '/ledger',
@@ -292,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/admin/employers': typeof AuthenticatedAdminEmployersRoute
   '/admin/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/admin/ledger': typeof AuthenticatedAdminLedgerRoute
+  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
   '/ar/jobs/$slug': typeof ArJobsSlugRoute
@@ -331,6 +339,7 @@ export interface FileRoutesByTo {
   '/admin/employers': typeof AuthenticatedAdminEmployersRoute
   '/admin/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/admin/ledger': typeof AuthenticatedAdminLedgerRoute
+  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
   '/ar/jobs/$slug': typeof ArJobsSlugRoute
@@ -374,6 +383,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/employers': typeof AuthenticatedAdminEmployersRoute
   '/_authenticated/admin/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/_authenticated/admin/ledger': typeof AuthenticatedAdminLedgerRoute
+  '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/_authenticated/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/_authenticated/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
   '/ar/jobs/$slug': typeof ArJobsSlugRoute
@@ -417,6 +427,7 @@ export interface FileRouteTypes {
     | '/admin/employers'
     | '/admin/interviews'
     | '/admin/ledger'
+    | '/admin/messages'
     | '/admin/offers'
     | '/admin/pipeline'
     | '/ar/jobs/$slug'
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/admin/employers'
     | '/admin/interviews'
     | '/admin/ledger'
+    | '/admin/messages'
     | '/admin/offers'
     | '/admin/pipeline'
     | '/ar/jobs/$slug'
@@ -498,6 +510,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/employers'
     | '/_authenticated/admin/interviews'
     | '/_authenticated/admin/ledger'
+    | '/_authenticated/admin/messages'
     | '/_authenticated/admin/offers'
     | '/_authenticated/admin/pipeline'
     | '/ar/jobs/$slug'
@@ -765,6 +778,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminOffersRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/messages': {
+      id: '/_authenticated/admin/messages'
+      path: '/messages'
+      fullPath: '/admin/messages'
+      preLoaderRoute: typeof AuthenticatedAdminMessagesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/ledger': {
       id: '/_authenticated/admin/ledger'
       path: '/ledger'
@@ -848,6 +868,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminEmployersRoute: typeof AuthenticatedAdminEmployersRoute
   AuthenticatedAdminInterviewsRoute: typeof AuthenticatedAdminInterviewsRoute
   AuthenticatedAdminLedgerRoute: typeof AuthenticatedAdminLedgerRoute
+  AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
   AuthenticatedAdminOffersRoute: typeof AuthenticatedAdminOffersRoute
   AuthenticatedAdminPipelineRoute: typeof AuthenticatedAdminPipelineRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -862,6 +883,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminEmployersRoute: AuthenticatedAdminEmployersRoute,
     AuthenticatedAdminInterviewsRoute: AuthenticatedAdminInterviewsRoute,
     AuthenticatedAdminLedgerRoute: AuthenticatedAdminLedgerRoute,
+    AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
     AuthenticatedAdminOffersRoute: AuthenticatedAdminOffersRoute,
     AuthenticatedAdminPipelineRoute: AuthenticatedAdminPipelineRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
