@@ -184,6 +184,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }));
     }
 
+    const today = new Date().toISOString().split("T")[0];
+
     // Arabic pages, each with the English twin it alternates with. Both were
     // checked with curl: 200, Arabic title, lang="ar" dir="rtl", Arabic copy in
     // the first HTML.
@@ -203,7 +205,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   </url>`
     );
 
-    const today = new Date().toISOString().split("T")[0];
 
     const staticEntries = STATIC_PAGES.map(
       (p) => `  <url>
