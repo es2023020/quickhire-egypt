@@ -552,7 +552,7 @@
     },
     {
       "source": "/offers/:slug/apply",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/apply"
     },
     {
       "source": "/ar",
@@ -584,23 +584,23 @@
     },
     {
       "source": "/track",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/track"
     },
     {
       "source": "/reset-password",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/reset-password"
     },
     {
       "source": "/auth",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/auth"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/admin"
     },
     {
       "source": "/admin/(.*)",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/admin/$1"
     },
     {
       "source": "/r/(.*)",
@@ -608,11 +608,11 @@
     },
     {
       "source": "/c/(.*)",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/c/$1"
     },
     {
       "source": "/wave/(.*)",
-      "destination": "/index.html"
+      "destination": "/api/offer-page?path=/wave/$1"
     }
   ],
   "headers": [

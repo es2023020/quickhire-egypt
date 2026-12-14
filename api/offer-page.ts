@@ -1444,6 +1444,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  // Pages that live behind the app shell still deserve their own title, and the
+  // private ones must not be indexed at all.
+  const privateTitles: { match: (path: string) => boolean; title: string }[] = [
+    { match: (path) => path === "/track", title: "Track your application | QuickHire Egypt" },
+    { match: (path) => path === "/reset-password", title: "Reset your password | QuickHire Egypt" },
+    { match: (path) => path === "/auth", title: "Operations sign-in | QuickHire Egypt" },
+    { match: (path) => path.startsWith("/admin"), title: "Admin | QuickHire Egypt" },
+    { match: (path) => path.endsWith("/apply"), title: "Apply | QuickHire Egypt" },
+    { match: (path) => path.startsWith("/c/"), title: "Candidate dossier | QuickHire Egypt" },
+    { match: (path) => path.startsWith("/wave/"), title: "Interview wave | QuickHire Egypt" },
+  ];
+  const privateMatch = !slug ? privateTitles.find((entry) => entry.match(requestedPath)) : undefined;
+  if (!slug && privateMatch) {
+    const isPrivate = !["/track"].includes(requestedPath);
+    const head = `    <title>${escapeHtml(privateMatch.title)}</title>
+    <meta name="robots" content="${isPrivate ? "noindex, nofollow" : "noindex, follow"}" />
+    <meta property="og:title" content="${escapeHtml(privateMatch.title)}" />`;
+    try {
+      const html = await baseHtml(origin);
+      res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(replaceMeta(html, head));
+      return;
+    } catch (err) {
+      console.error("[offer-page] shell head failed:", err);
+      res.status(500).send("Temporarily unavailable.");
+      return;
+    }
+  }
+
   if (!slug && AR_PAGES[requestedPath]) {
     const meta = AR_PAGES[requestedPath];
     try {
