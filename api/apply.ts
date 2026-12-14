@@ -1744,15 +1744,23 @@ export default async function handler(req: any, res: any) {
     // error for the person who just filled the form.
     try {
       // A pending row and its short token, so the invitation in this email has a
-      // working /c/<token> link. Pending rows are never mailed anything else.
-      const pending = await newsletterEnsurePending(supabase, cleanEmail, "application-confirmation");
+      // working /n/<token> link. This step is allowed to fail on its own: the
+      // confirmation below is the email that matters and must never be lost
+      // because the letter's table had a bad day.
+      let newsletterConfirmUrl: string | undefined;
+      try {
+        const pending = await newsletterEnsurePending(supabase, cleanEmail, "application-confirmation");
+        if (pending.ok && pending.token) newsletterConfirmUrl = `${emailConfig().origin}/n/${pending.token}`;
+      } catch (newsletterErr) {
+        console.error("[QuickHire Apply] newsletter token failed:", newsletterErr);
+      }
       const confirmation = candidateConfirmationEmail({
         fullName: data.full_name.trim(),
         roleTitle: offerRow.title,
         company: offerRow.company,
         applicationId: newId,
         reference: refCode,
-        newsletterConfirmUrl: pending.ok && pending.token ? `${emailConfig().origin}/n/${pending.token}` : undefined,
+        newsletterConfirmUrl,
       });
       await sendEmail({ to: cleanEmail, ...confirmation });
 
