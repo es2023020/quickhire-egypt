@@ -95,7 +95,7 @@ function contact_escapeHtml(value: string): string {
 
 export async function handleContact(req: VercelRequest, res: VercelResponse, supabase: any) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") return res.status(204).end();
@@ -131,6 +131,46 @@ export async function handleContact(req: VercelRequest, res: VercelResponse, sup
       });
     }
     return res.status(200).json({ ok: true, tableReady: true, messages: data ?? [] });
+  }
+
+  // ── Admin delete ──────────────────────────────────────────────────────────
+  // A message someone sent by mistake, or spam, has to be removable by the
+  // admin and by nobody else. Same admin check as the read above.
+  if (req.method === "DELETE") {
+    const header = String(req.headers.authorization || "");
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    if (!token) return res.status(401).json({ error: "Not signed in." });
+
+    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+    if (userErr || !userData?.user) return res.status(401).json({ error: "Not signed in." });
+
+    const adminEmail = (process.env.ADMIN_EMAIL || "elsayedshoeip70@gmail.com").toLowerCase();
+    if ((userData.user.email || "").toLowerCase() !== adminEmail) {
+      return res.status(403).json({ error: "Only the QuickHire admin can delete messages." });
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const query = (req.query || {}) as Record<string, unknown>;
+    const id = String(body.id || query.id || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return res.status(400).json({ error: "Which message?" });
+    }
+
+    const { data: removed, error: deleteError } = await supabase
+      .from("contact_messages")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+
+    if (deleteError) {
+      console.error("[QuickHire Contact] delete failed:", deleteError.message);
+      return res.status(500).json({ error: "The message could not be deleted." });
+    }
+    if (!removed) {
+      return res.status(404).json({ error: "That message is not there any more." });
+    }
+    return res.status(200).json({ ok: true, deleted: (removed as any).id });
   }
 
   if (req.method !== "POST") {

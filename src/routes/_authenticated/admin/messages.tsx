@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, Mail, Phone, RefreshCw, AlertTriangle, Check } from "lucide-react";
+import { Inbox, Mail, Phone, RefreshCw, AlertTriangle, Check, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin/messages")({
@@ -42,10 +42,36 @@ function when(iso: string): string {
 
 function MessagesPage() {
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const q = useQuery({ queryKey: ["admin", "contact-messages"], queryFn: loadMessages, refetchOnWindowFocus: false });
   const rows = q.data?.messages ?? [];
   const shown = filter === "unread" ? rows.filter((m) => !m.read_at) : rows;
   const unread = rows.filter((m) => !m.read_at).length;
+
+  async function deleteMessage(id: string) {
+    setDeletingId(id);
+    setDeleteError(null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Not signed in.");
+      const res = await fetch("/api/contact", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body?.error || "That message could not be deleted.");
+      setConfirmId(null);
+      await q.refetch();
+    } catch (err) {
+      setDeleteError((err as Error).message);
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -79,6 +105,10 @@ function MessagesPage() {
         <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
           {(q.error as Error).message}
         </p>
+      )}
+
+      {deleteError && (
+        <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">{deleteError}</p>
       )}
 
       {q.data && !q.data.tableReady && (
@@ -129,6 +159,31 @@ function MessagesPage() {
               <span className={m.email_status === "sent" ? "text-primary" : "text-amber-300"}>
                 email: {m.email_status}
               </span>
+              {confirmId === m.id ? (
+                <span className="ml-auto inline-flex items-center gap-3">
+                  <span className="text-zinc-500">Delete this message for good?</span>
+                  <button
+                    onClick={() => deleteMessage(m.id)}
+                    disabled={deletingId === m.id}
+                    className="rounded-md border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
+                  >
+                    {deletingId === m.id ? "Deleting…" : "Delete"}
+                  </button>
+                  <button
+                    onClick={() => setConfirmId(null)}
+                    className="rounded-md border border-white/10 px-2.5 py-1 text-xs font-semibold text-zinc-300 hover:bg-surface-3"
+                  >
+                    Keep
+                  </button>
+                </span>
+              ) : (
+                <button
+                  onClick={() => setConfirmId(m.id)}
+                  className="ml-auto inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-red-300"
+                >
+                  <Trash2 className="size-3.5" /> Delete
+                </button>
+              )}
             </div>
           </article>
         ))}
