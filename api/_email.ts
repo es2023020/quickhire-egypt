@@ -26,6 +26,23 @@ function emailConfig() {
   };
 }
 
+/**
+ * Whether a message can reach someone who is not the account owner.
+ *
+ * Resend's own test sender (onboarding@resend.dev) only ever delivers to the
+ * account that owns the key. Anything collected while that is the sender is a
+ * list of people who will never receive a word, so callers that collect
+ * addresses must ask this first and stay closed until a real domain is verified.
+ */
+function emailDeliversToAnyone(): boolean {
+  const { apiKey, from } = emailConfig();
+  if (!apiKey) return false;
+  const address = (from.match(/<([^>]+)>/)?.[1] || from).trim().toLowerCase();
+  const domain = address.split("@")[1] || "";
+  if (!domain) return false;
+  return domain !== "resend.dev" && !domain.endsWith(".resend.dev");
+}
+
 type EmailResult = { ok: boolean; id?: string; error?: string; skipped?: boolean };
 
 async function sendEmail(message: { to: string; subject: string; html: string; text: string }): Promise<EmailResult> {

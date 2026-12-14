@@ -144,6 +144,23 @@ function emailConfig() {
   };
 }
 
+/**
+ * Whether a message can reach someone who is not the account owner.
+ *
+ * Resend's own test sender (onboarding@resend.dev) only ever delivers to the
+ * account that owns the key. Anything collected while that is the sender is a
+ * list of people who will never receive a word, so callers that collect
+ * addresses must ask this first and stay closed until a real domain is verified.
+ */
+function emailDeliversToAnyone(): boolean {
+  const { apiKey, from } = emailConfig();
+  if (!apiKey) return false;
+  const address = (from.match(/<([^>]+)>/)?.[1] || from).trim().toLowerCase();
+  const domain = address.split("@")[1] || "";
+  if (!domain) return false;
+  return domain !== "resend.dev" && !domain.endsWith(".resend.dev");
+}
+
 type EmailResult = { ok: boolean; id?: string; error?: string; skipped?: boolean };
 
 async function sendEmail(message: { to: string; subject: string; html: string; text: string }): Promise<EmailResult> {
@@ -929,6 +946,63 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // one click, no account and no table to keep.
   const newsletterAction = String((req.query?.newsletter as string) || "").trim();
 
+  // Whether the letter can actually be delivered. The home page asks this before
+  // it offers the signup at all: collecting addresses that can never be written
+  // to is worse than not asking.
+  if (newsletterAction === "status") {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({ enabled: emailDeliversToAnyone() });
+    return;
+  }
+
+  // An address that left the list is never quietly put back. This is the
+  // deliberate second step: the person presses it and then confirms by email.
+  if (req.method === "POST" && newsletterAction === "resubscribe") {
+    res.setHeader("Cache-Control", "no-store");
+    let payload: any = {};
+    try {
+      payload = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+    } catch {
+      payload = {};
+    }
+    const address = String(payload?.email || "").trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) {
+      res.status(400).json({ error: "That address does not look right. Check it and try again." });
+      return;
+    }
+    if (!emailDeliversToAnyone()) {
+      res.status(503).json({
+        state: "unavailable",
+        error: "The letter is not open for signups yet. The past issues are free to read in the archive.",
+      });
+      return;
+    }
+    try {
+      const list = newsletterSupabase();
+      const restored = await newsletterReopen(list, address, "home-page-return");
+      if (!restored.ok || !restored.token) {
+        console.warn("[QuickHire Newsletter] reopen failed:", restored.error);
+        res.status(502).json({ error: "We could not set that up. Try again in a minute." });
+        return;
+      }
+      const confirm = newsletterConfirmEmail({ email: address, origin, token: restored.token });
+      const sent = await sendEmail({ to: address, ...confirm });
+      if (!sent.ok) {
+        res.status(502).json({
+          error: "We could not send the confirmation. Try again in a minute.",
+          state: "send_failed",
+        });
+        return;
+      }
+      res.status(200).json({ state: "confirmation_sent" });
+      return;
+    } catch (err) {
+      console.error("[QuickHire Newsletter] resubscribe failed", err);
+      res.status(502).json({ error: "We could not set that up. Try again in a minute." });
+      return;
+    }
+  }
+
   // Signup from the home page. Double opt-in: this only sends the confirmation.
   if (req.method === "POST" && newsletterAction === "subscribe") {
     res.setHeader("Cache-Control", "no-store");
@@ -943,6 +1017,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(400).json({ error: "That address does not look right. Check it and try again." });
       return;
     }
+    if (!emailDeliversToAnyone()) {
+      res.status(503).json({
+        state: "unavailable",
+        error: "The letter is not open for signups yet. The past issues are free to read in the archive.",
+      });
+      return;
+    }
     // Every step is guarded: this endpoint is public, so it must always answer
     // with something a person can act on, never a crash.
     let step = "client";
@@ -952,7 +1033,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const recorded = await newsletterEnsurePending(list, address, "home-page");
       if (!recorded.ok || !recorded.token) {
         if (recorded.error === "unsubscribed") {
-          res.status(200).json({ ok: true, already: "unsubscribed" });
+          // Nothing was sent and nothing was changed: this address left the list.
+          res.status(200).json({ state: "unsubscribed" });
           return;
         }
         console.warn("[QuickHire Newsletter] pending row not written:", recorded.error);
@@ -962,15 +1044,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       step = "mail";
       const confirm = newsletterConfirmEmail({ email: address, origin, token: recorded.token });
       const sent = await sendEmail({ to: address, ...confirm });
-      if (!sent.ok && !sent.skipped) {
+      if (!sent.ok) {
+        // The row was written but no message left. Say so; never ask somebody to
+        // check an inbox nothing was sent to.
         res.status(502).json({
-          error: "We could not send the confirmation. Try again in a minute.",
+          state: sent.skipped ? "unavailable" : "send_failed",
+          error: sent.skipped
+            ? "The letter is not open for signups yet. The past issues are free to read in the archive."
+            : "We could not send the confirmation. Try again in a minute.",
           step: "mail",
           reason: String(sent.error || "").slice(0, 120),
         });
         return;
       }
-      res.status(200).json({ ok: true });
+      res.status(200).json({ state: "confirmation_sent" });
       return;
     } catch (err) {
       console.error("[QuickHire Newsletter] subscribe failed at", step, err);
