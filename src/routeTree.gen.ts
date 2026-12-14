@@ -34,11 +34,11 @@ import { Route as CIdRouteImport } from './routes/c.$id'
 import { Route as ArSalariesRouteImport } from './routes/ar/salaries'
 import { Route as ArResourcesRouteImport } from './routes/ar/resources'
 import { Route as ArPrepRouteImport } from './routes/ar/prep'
-import { Route as ArOffersRouteImport } from './routes/ar/offers'
 import { Route as ArContactRouteImport } from './routes/ar/contact'
 import { Route as ArAboutRouteImport } from './routes/ar/about'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as OffersSlugIndexRouteImport } from './routes/offers/$slug/index'
+import { Route as ArOffersIndexRouteImport } from './routes/ar/offers/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as OffersSlugApplyRouteImport } from './routes/offers/$slug/apply'
 import { Route as ArJobsSlugRouteImport } from './routes/ar/jobs.$slug'
@@ -180,11 +180,6 @@ const ArPrepRoute = ArPrepRouteImport.update({
   path: '/ar/prep',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ArOffersRoute = ArOffersRouteImport.update({
-  id: '/ar/offers',
-  path: '/ar/offers',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ArContactRoute = ArContactRouteImport.update({
   id: '/ar/contact',
   path: '/ar/contact',
@@ -203,6 +198,11 @@ const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
 const OffersSlugIndexRoute = OffersSlugIndexRouteImport.update({
   id: '/offers/$slug/',
   path: '/offers/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArOffersIndexRoute = ArOffersIndexRouteImport.update({
+  id: '/ar/offers/',
+  path: '/ar/offers/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
@@ -275,9 +275,9 @@ const AuthenticatedAdminAnalyticsRoute =
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const ArOffersSlugIndexRoute = ArOffersSlugIndexRouteImport.update({
-  id: '/$slug/',
-  path: '/$slug/',
-  getParentRoute: () => ArOffersRoute,
+  id: '/ar/offers/$slug/',
+  path: '/ar/offers/$slug/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminApplicantsIndexRoute =
   AuthenticatedAdminApplicantsIndexRouteImport.update({
@@ -286,9 +286,9 @@ const AuthenticatedAdminApplicantsIndexRoute =
     getParentRoute: () => AuthenticatedAdminApplicantsRoute,
   } as any)
 const ArOffersSlugApplyRoute = ArOffersSlugApplyRouteImport.update({
-  id: '/$slug/apply',
-  path: '/$slug/apply',
-  getParentRoute: () => ArOffersRoute,
+  id: '/ar/offers/$slug/apply',
+  path: '/ar/offers/$slug/apply',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminApplicantsIdRoute =
   AuthenticatedAdminApplicantsIdRouteImport.update({
@@ -313,7 +313,6 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
-  '/ar/offers': typeof ArOffersRouteWithChildren
   '/ar/prep': typeof ArPrepRoute
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
@@ -338,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/ar/jobs/$slug': typeof ArJobsSlugRoute
   '/offers/$slug/apply': typeof OffersSlugApplyRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/ar/offers/': typeof ArOffersIndexRoute
   '/offers/$slug/': typeof OffersSlugIndexRoute
   '/admin/applicants/$id': typeof AuthenticatedAdminApplicantsIdRoute
   '/ar/offers/$slug/apply': typeof ArOffersSlugApplyRoute
@@ -359,7 +359,6 @@ export interface FileRoutesByTo {
   '/track': typeof TrackRoute
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
-  '/ar/offers': typeof ArOffersRouteWithChildren
   '/ar/prep': typeof ArPrepRoute
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
@@ -383,6 +382,7 @@ export interface FileRoutesByTo {
   '/ar/jobs/$slug': typeof ArJobsSlugRoute
   '/offers/$slug/apply': typeof OffersSlugApplyRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/ar/offers': typeof ArOffersIndexRoute
   '/offers/$slug': typeof OffersSlugIndexRoute
   '/admin/applicants/$id': typeof AuthenticatedAdminApplicantsIdRoute
   '/ar/offers/$slug/apply': typeof ArOffersSlugApplyRoute
@@ -407,7 +407,6 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/ar/about': typeof ArAboutRoute
   '/ar/contact': typeof ArContactRoute
-  '/ar/offers': typeof ArOffersRouteWithChildren
   '/ar/prep': typeof ArPrepRoute
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
@@ -432,6 +431,7 @@ export interface FileRoutesById {
   '/ar/jobs/$slug': typeof ArJobsSlugRoute
   '/offers/$slug/apply': typeof OffersSlugApplyRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/ar/offers/': typeof ArOffersIndexRoute
   '/offers/$slug/': typeof OffersSlugIndexRoute
   '/_authenticated/admin/applicants/$id': typeof AuthenticatedAdminApplicantsIdRoute
   '/ar/offers/$slug/apply': typeof ArOffersSlugApplyRoute
@@ -456,7 +456,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ar/about'
     | '/ar/contact'
-    | '/ar/offers'
     | '/ar/prep'
     | '/ar/resources'
     | '/ar/salaries'
@@ -481,6 +480,7 @@ export interface FileRouteTypes {
     | '/ar/jobs/$slug'
     | '/offers/$slug/apply'
     | '/admin/'
+    | '/ar/offers/'
     | '/offers/$slug/'
     | '/admin/applicants/$id'
     | '/ar/offers/$slug/apply'
@@ -502,7 +502,6 @@ export interface FileRouteTypes {
     | '/track'
     | '/ar/about'
     | '/ar/contact'
-    | '/ar/offers'
     | '/ar/prep'
     | '/ar/resources'
     | '/ar/salaries'
@@ -526,6 +525,7 @@ export interface FileRouteTypes {
     | '/ar/jobs/$slug'
     | '/offers/$slug/apply'
     | '/admin'
+    | '/ar/offers'
     | '/offers/$slug'
     | '/admin/applicants/$id'
     | '/ar/offers/$slug/apply'
@@ -549,7 +549,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/ar/about'
     | '/ar/contact'
-    | '/ar/offers'
     | '/ar/prep'
     | '/ar/resources'
     | '/ar/salaries'
@@ -574,6 +573,7 @@ export interface FileRouteTypes {
     | '/ar/jobs/$slug'
     | '/offers/$slug/apply'
     | '/_authenticated/admin/'
+    | '/ar/offers/'
     | '/offers/$slug/'
     | '/_authenticated/admin/applicants/$id'
     | '/ar/offers/$slug/apply'
@@ -597,7 +597,6 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRoute
   ArAboutRoute: typeof ArAboutRoute
   ArContactRoute: typeof ArContactRoute
-  ArOffersRoute: typeof ArOffersRouteWithChildren
   ArPrepRoute: typeof ArPrepRoute
   ArResourcesRoute: typeof ArResourcesRoute
   ArSalariesRoute: typeof ArSalariesRoute
@@ -612,7 +611,10 @@ export interface RootRouteChildren {
   ResourcesIndexRoute: typeof ResourcesIndexRoute
   ArJobsSlugRoute: typeof ArJobsSlugRoute
   OffersSlugApplyRoute: typeof OffersSlugApplyRoute
+  ArOffersIndexRoute: typeof ArOffersIndexRoute
   OffersSlugIndexRoute: typeof OffersSlugIndexRoute
+  ArOffersSlugApplyRoute: typeof ArOffersSlugApplyRoute
+  ArOffersSlugIndexRoute: typeof ArOffersSlugIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -792,13 +794,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArPrepRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ar/offers': {
-      id: '/ar/offers'
-      path: '/ar/offers'
-      fullPath: '/ar/offers'
-      preLoaderRoute: typeof ArOffersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ar/contact': {
       id: '/ar/contact'
       path: '/ar/contact'
@@ -825,6 +820,13 @@ declare module '@tanstack/react-router' {
       path: '/offers/$slug'
       fullPath: '/offers/$slug/'
       preLoaderRoute: typeof OffersSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ar/offers/': {
+      id: '/ar/offers/'
+      path: '/ar/offers'
+      fullPath: '/ar/offers/'
+      preLoaderRoute: typeof ArOffersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -913,10 +915,10 @@ declare module '@tanstack/react-router' {
     }
     '/ar/offers/$slug/': {
       id: '/ar/offers/$slug/'
-      path: '/$slug'
+      path: '/ar/offers/$slug'
       fullPath: '/ar/offers/$slug/'
       preLoaderRoute: typeof ArOffersSlugIndexRouteImport
-      parentRoute: typeof ArOffersRoute
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/applicants/': {
       id: '/_authenticated/admin/applicants/'
@@ -927,10 +929,10 @@ declare module '@tanstack/react-router' {
     }
     '/ar/offers/$slug/apply': {
       id: '/ar/offers/$slug/apply'
-      path: '/$slug/apply'
+      path: '/ar/offers/$slug/apply'
       fullPath: '/ar/offers/$slug/apply'
       preLoaderRoute: typeof ArOffersSlugApplyRouteImport
-      parentRoute: typeof ArOffersRoute
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/applicants/$id': {
       id: '/_authenticated/admin/applicants/$id'
@@ -1003,20 +1005,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface ArOffersRouteChildren {
-  ArOffersSlugApplyRoute: typeof ArOffersSlugApplyRoute
-  ArOffersSlugIndexRoute: typeof ArOffersSlugIndexRoute
-}
-
-const ArOffersRouteChildren: ArOffersRouteChildren = {
-  ArOffersSlugApplyRoute: ArOffersSlugApplyRoute,
-  ArOffersSlugIndexRoute: ArOffersSlugIndexRoute,
-}
-
-const ArOffersRouteWithChildren = ArOffersRoute._addFileChildren(
-  ArOffersRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -1033,7 +1021,6 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRoute,
   ArAboutRoute: ArAboutRoute,
   ArContactRoute: ArContactRoute,
-  ArOffersRoute: ArOffersRouteWithChildren,
   ArPrepRoute: ArPrepRoute,
   ArResourcesRoute: ArResourcesRoute,
   ArSalariesRoute: ArSalariesRoute,
@@ -1048,7 +1035,10 @@ const rootRouteChildren: RootRouteChildren = {
   ResourcesIndexRoute: ResourcesIndexRoute,
   ArJobsSlugRoute: ArJobsSlugRoute,
   OffersSlugApplyRoute: OffersSlugApplyRoute,
+  ArOffersIndexRoute: ArOffersIndexRoute,
   OffersSlugIndexRoute: OffersSlugIndexRoute,
+  ArOffersSlugApplyRoute: ArOffersSlugApplyRoute,
+  ArOffersSlugIndexRoute: ArOffersSlugIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -9,7 +9,7 @@ const offersQO = queryOptions({
   staleTime: 0,
 });
 
-export const Route = createFileRoute("/ar/offers")({
+export const Route = createFileRoute("/ar/offers/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(offersQO),
   component: ArOffers,
 });
