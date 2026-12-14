@@ -12,7 +12,7 @@ export function SiteFooter() {
     return null;
 
   return (
-    <footer className="border-t border-white/[0.08] bg-[#0A0B0F] relative overflow-hidden">
+    <footer dir="ltr" className="border-t border-white/[0.08] bg-[#0A0B0F] relative overflow-hidden">
       {/* Subtle midnight ambient glow */}
       <div className="absolute left-1/2 top-0 -translate-x-1/2 w-3/4 h-24 bg-primary/[0.03] blur-3xl pointer-events-none" />
 

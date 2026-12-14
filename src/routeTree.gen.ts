@@ -26,11 +26,13 @@ import { Route as WaveWaveTagRouteImport } from './routes/wave.$waveTag'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as NewsletterSlugRouteImport } from './routes/newsletter/$slug'
 import { Route as CIdRouteImport } from './routes/c.$id'
+import { Route as ArSalariesRouteImport } from './routes/ar/salaries'
 import { Route as ArOffersRouteImport } from './routes/ar/offers'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as OffersSlugIndexRouteImport } from './routes/offers/$slug/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as OffersSlugApplyRouteImport } from './routes/offers/$slug/apply'
+import { Route as ArJobsSlugRouteImport } from './routes/ar/jobs.$slug'
 import { Route as AuthenticatedAdminPipelineRouteImport } from './routes/_authenticated/admin/pipeline'
 import { Route as AuthenticatedAdminOffersRouteImport } from './routes/_authenticated/admin/offers'
 import { Route as AuthenticatedAdminLedgerRouteImport } from './routes/_authenticated/admin/ledger'
@@ -126,6 +128,11 @@ const CIdRoute = CIdRouteImport.update({
   path: '/c/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArSalariesRoute = ArSalariesRouteImport.update({
+  id: '/ar/salaries',
+  path: '/ar/salaries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArOffersRoute = ArOffersRouteImport.update({
   id: '/ar/offers',
   path: '/ar/offers',
@@ -149,6 +156,11 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
 const OffersSlugApplyRoute = OffersSlugApplyRouteImport.update({
   id: '/offers/$slug/apply',
   path: '/offers/$slug/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArJobsSlugRoute = ArJobsSlugRouteImport.update({
+  id: '/ar/jobs/$slug',
+  path: '/ar/jobs/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminPipelineRoute =
@@ -224,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/ar/offers': typeof ArOffersRoute
+  '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
@@ -239,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/admin/ledger': typeof AuthenticatedAdminLedgerRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
+  '/ar/jobs/$slug': typeof ArJobsSlugRoute
   '/offers/$slug/apply': typeof OffersSlugApplyRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/offers/$slug/': typeof OffersSlugIndexRoute
@@ -256,6 +270,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/ar/offers': typeof ArOffersRoute
+  '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
@@ -270,6 +285,7 @@ export interface FileRoutesByTo {
   '/admin/ledger': typeof AuthenticatedAdminLedgerRoute
   '/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
+  '/ar/jobs/$slug': typeof ArJobsSlugRoute
   '/offers/$slug/apply': typeof OffersSlugApplyRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/offers/$slug': typeof OffersSlugIndexRoute
@@ -290,6 +306,7 @@ export interface FileRoutesById {
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/ar/offers': typeof ArOffersRoute
+  '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
@@ -305,6 +322,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/ledger': typeof AuthenticatedAdminLedgerRoute
   '/_authenticated/admin/offers': typeof AuthenticatedAdminOffersRoute
   '/_authenticated/admin/pipeline': typeof AuthenticatedAdminPipelineRoute
+  '/ar/jobs/$slug': typeof ArJobsSlugRoute
   '/offers/$slug/apply': typeof OffersSlugApplyRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/offers/$slug/': typeof OffersSlugIndexRoute
@@ -325,6 +343,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/admin'
     | '/ar/offers'
+    | '/ar/salaries'
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
@@ -340,6 +359,7 @@ export interface FileRouteTypes {
     | '/admin/ledger'
     | '/admin/offers'
     | '/admin/pipeline'
+    | '/ar/jobs/$slug'
     | '/offers/$slug/apply'
     | '/admin/'
     | '/offers/$slug/'
@@ -357,6 +377,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/track'
     | '/ar/offers'
+    | '/ar/salaries'
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
@@ -371,6 +392,7 @@ export interface FileRouteTypes {
     | '/admin/ledger'
     | '/admin/offers'
     | '/admin/pipeline'
+    | '/ar/jobs/$slug'
     | '/offers/$slug/apply'
     | '/admin'
     | '/offers/$slug'
@@ -390,6 +412,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/_authenticated/admin'
     | '/ar/offers'
+    | '/ar/salaries'
     | '/c/$id'
     | '/newsletter/$slug'
     | '/r/$token'
@@ -405,6 +428,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/ledger'
     | '/_authenticated/admin/offers'
     | '/_authenticated/admin/pipeline'
+    | '/ar/jobs/$slug'
     | '/offers/$slug/apply'
     | '/_authenticated/admin/'
     | '/offers/$slug/'
@@ -424,6 +448,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrackRoute: typeof TrackRoute
   ArOffersRoute: typeof ArOffersRoute
+  ArSalariesRoute: typeof ArSalariesRoute
   CIdRoute: typeof CIdRoute
   NewsletterSlugRoute: typeof NewsletterSlugRoute
   RTokenRoute: typeof RTokenRoute
@@ -431,6 +456,7 @@ export interface RootRouteChildren {
   ArIndexRoute: typeof ArIndexRoute
   NewsletterIndexRoute: typeof NewsletterIndexRoute
   OffersIndexRoute: typeof OffersIndexRoute
+  ArJobsSlugRoute: typeof ArJobsSlugRoute
   OffersSlugApplyRoute: typeof OffersSlugApplyRoute
   OffersSlugIndexRoute: typeof OffersSlugIndexRoute
 }
@@ -556,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ar/salaries': {
+      id: '/ar/salaries'
+      path: '/ar/salaries'
+      fullPath: '/ar/salaries'
+      preLoaderRoute: typeof ArSalariesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ar/offers': {
       id: '/ar/offers'
       path: '/ar/offers'
@@ -589,6 +622,13 @@ declare module '@tanstack/react-router' {
       path: '/offers/$slug/apply'
       fullPath: '/offers/$slug/apply'
       preLoaderRoute: typeof OffersSlugApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ar/jobs/$slug': {
+      id: '/ar/jobs/$slug'
+      path: '/ar/jobs/$slug'
+      fullPath: '/ar/jobs/$slug'
+      preLoaderRoute: typeof ArJobsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/pipeline': {
@@ -735,6 +775,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TrackRoute: TrackRoute,
   ArOffersRoute: ArOffersRoute,
+  ArSalariesRoute: ArSalariesRoute,
   CIdRoute: CIdRoute,
   NewsletterSlugRoute: NewsletterSlugRoute,
   RTokenRoute: RTokenRoute,
@@ -742,6 +783,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArIndexRoute: ArIndexRoute,
   NewsletterIndexRoute: NewsletterIndexRoute,
   OffersIndexRoute: OffersIndexRoute,
+  ArJobsSlugRoute: ArJobsSlugRoute,
   OffersSlugApplyRoute: OffersSlugApplyRoute,
   OffersSlugIndexRoute: OffersSlugIndexRoute,
 }

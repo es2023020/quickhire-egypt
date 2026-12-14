@@ -33,7 +33,10 @@ export function SiteHeader() {
   if (isCustomLayoutRoute) return null;
 
   return (
+    // The chrome is English and keeps its own order even on an Arabic page,
+    // where the document itself flows right to left.
     <header
+      dir="ltr"
       className={cn(
         "sticky top-0 z-40 border-b transition-all duration-300",
         scrolled

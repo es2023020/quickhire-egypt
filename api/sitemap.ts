@@ -192,6 +192,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const arabicPairs: { loc: string; en: string }[] = [
       { loc: "/ar", en: "/" },
       { loc: "/ar/offers", en: "/offers" },
+      // The three hubs and the salary page point at the English job list: it is
+      // the closest page that exists in English, and a pair needs both sides.
+      { loc: "/ar/jobs/call-center-english", en: "/offers" },
+      { loc: "/ar/jobs/call-center-languages", en: "/offers" },
+      { loc: "/ar/jobs/telesales", en: "/offers" },
+      { loc: "/ar/salaries", en: "/offers" },
     ];
     const arabicEntries = arabicPairs.map(
       (p) => `  <url>

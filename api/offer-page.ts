@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
+import { AR_PAGES, type ArPage } from "../src/lib/ar-copy";
 
 // ─── newsletter issues: generated from src/content/newsletter/issues.json, do not edit here ───
 const NEWSLETTER_ISSUE_DATA: any[] = [
@@ -783,27 +784,20 @@ async function baseHtml(origin: string): Promise<string> {
   return res.text();
 }
 
-// Arabic pages: the copy is the Arabic pack's, verbatim. The chrome stays
-// English; these pages exist because people search in Arabic.
-const ARABIC_META: Record<string, { title: string; description: string }> = {
-  "/ar": {
-    title: "QuickHire مصر: وظائف كول سنتر وخدمة عملاء بمرتب مكتوب",
-    description:
-      "وظائف كول سنتر وخدمة عملاء وسيلز في القاهرة والجيزة بمرتبات من 12,000 لـ 63,394 جنيه. الشركات بتسمع فويس نوتك بنفسها، والتقديم مجاني للمتقدمين.",
-  },
-  "/ar/offers": {
-    title: "وظائف كول سنتر وخدمة عملاء في مصر | QuickHire",
-    description:
-      "وظائف كول سنتر وخدمة عملاء وسيلز في القاهرة والجيزة، بمرتبات من 12,000 لـ 63,394 جنيه في الشهر. قدّم في دقيقتين بـ CV وفويس نوت ٦٠ ثانية، ومفيش أي رسوم على المتقدمين.",
-  },
-};
-
+// Arabic pages: the copy is the Arabic pack's, verbatim, and it lives in one
+// module shared with the client page so the two cannot drift apart.
 const AR_FONT_LINK =
   '<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" />';
 
-function arabicHead(path: string, origin: string, meta: { title: string; description: string }): string {
+function arabicTwinOf(path: string): string {
+  if (path === "/ar") return "/";
+  if (path === "/ar/offers") return "/offers";
+  return "/offers";
+}
+
+function arabicHead(path: string, origin: string, meta: ArPage): string {
   const canonical = `${origin}${path}`;
-  const englishTwin = path === "/ar" ? `${origin}/` : `${origin}/offers`;
+  const englishTwin = `${origin}${arabicTwinOf(path)}`;
   return `    <title>${escapeHtml(meta.title)}</title>
     <meta name="description" content="${escapeHtml(meta.description)}" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
@@ -822,31 +816,26 @@ function arabicHead(path: string, origin: string, meta: { title: string; descrip
 }
 
 /** The Arabic text a crawler must see in the first HTML, before any JavaScript. */
-function arabicPrerender(path: string, offersHtml: string): string {
-  const steps =
-    path === "/ar"
-      ? ["اختار وظيفة مرتبها ومكانها مناسبينك.", "ارفع الـ CV وسجّل فويس نوت ٦٠ ثانية.", "الشركة بتسمعك وترد عليك على واتساب."]
-      : [];
-  const heading =
-    path === "/ar"
-      ? "لاقي شغل كول سنتر بمرتب مكتوب قبل ما تقدم"
-      : "وظائف كول سنتر وخدمة عملاء شغالة دلوقتي";
-  const intro =
-    path === "/ar"
-      ? "وظائف خدمة عملاء وسيلز وتلي سيلز في القاهرة والجيزة. كل وظيفة مكتوب فيها المرتب والشيفت، والشركة بتسمع صوتك بنفسها."
-      : "الوظائف اللي تحت كلها مفتوحة ومحتاجة ناس دلوقتي، مش إعلانات قديمة. كل وظيفة مكتوب فيها المرتب والمكان والشيفت قبل ما تقدم. بعد ما تبعت الـ CV بتاعك، هتسجل فويس نوت ٦٠ ثانية، وفريق التوظيف في الشركة نفسه هو اللي بيسمعه.";
+function arabicPrerender(page: ArPage, offersHtml: string): string {
+  const sections = page.sections
+    .map((section) => {
+      if (section.roles) return offersHtml;
+      const body = [
+        ...(section.paragraphs ?? []).map((t) => `<p style="color:#c9c9c9;line-height:1.9;margin:0 0 12px">${escapeHtml(t)}</p>`),
+        section.bullets?.length
+          ? `<ul style="padding-inline-start:20px;line-height:2;color:#e6e6e6">${section.bullets
+              .map((t) => `<li>${escapeHtml(t)}</li>`)
+              .join("")}</ul>`
+          : "",
+      ].join("");
+      return `${section.h2 ? `<h2 style="font-size:20px;margin:26px 0 10px">${escapeHtml(section.h2)}</h2>` : ""}${body}`;
+    })
+    .join("");
   return `<div dir="rtl" lang="ar" style="font-family:'Cairo',system-ui,sans-serif;background:#0b0b0b;color:#fff;min-height:100vh;padding:32px 20px">
   <main style="max-width:900px;margin:0 auto">
-    <h1 style="font-size:30px;line-height:1.35;margin:0 0 16px">${escapeHtml(heading)}</h1>
-    <p style="color:#c9c9c9;line-height:1.9;margin:0 0 20px">${escapeHtml(intro)}</p>
-    ${
-      steps.length
-        ? `<ol style="padding-inline-start:20px;line-height:2;color:#e6e6e6">${steps
-            .map((t) => `<li>${escapeHtml(t)}</li>`)
-            .join("")}</ol>
-    <p style="margin-top:24px"><a href="/offers" style="background:#b6ff2e;color:#000;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none">بص على الوظائف</a></p>`
-        : offersHtml
-    }
+    <h1 style="font-size:30px;line-height:1.35;margin:0 0 16px">${escapeHtml(page.h1)}</h1>
+    <p style="color:#c9c9c9;line-height:1.9;margin:0 0 20px">${escapeHtml(page.intro)}</p>
+    ${sections}
     <p style="margin-top:28px;color:#9a9a9a;font-size:13px">مجاني للمتقدمين · مفيش وسطاء · الشركة بتسمع الفويس نوت بنفسها</p>
   </main>
 </div>`;
@@ -1231,11 +1220,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  if (!slug && ARABIC_META[requestedPath]) {
-    const meta = ARABIC_META[requestedPath];
+  if (!slug && AR_PAGES[requestedPath]) {
+    const meta = AR_PAGES[requestedPath];
     try {
       let offersHtml = "";
-      if (requestedPath === "/ar/offers") {
+      if (meta.sections.some((x) => x.roles)) {
         // The roles keep their English titles: there is no Arabic copy for an
         // individual role yet, and an Arabic page of machine-translated job ads
         // would be worse than none.
@@ -1264,7 +1253,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         /<html lang="en"/i,
         '<html lang="ar" dir="rtl"'
       );
-      const withBody = withHead.replace(/<div id="root">\s*<\/div>/i, `<div id="root">${arabicPrerender(requestedPath, offersHtml)}</div>`);
+      const withBody = withHead.replace(/<div id="root">\s*<\/div>/i, `<div id="root">${arabicPrerender(meta, offersHtml)}</div>`);
       res.status(200).setHeader("Content-Type", "text/html; charset=utf-8");
       res.send(withBody);
       return;
