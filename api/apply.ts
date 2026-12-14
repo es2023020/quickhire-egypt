@@ -1715,30 +1715,9 @@ export default async function handler(req: any, res: any) {
       required_language: null as string | null,
       transcript: "",
     };
-    // Answer the candidate first. Scoring is a model call that can take a minute,
-    // and the submit screen must not sit on "Uploading 100%" while it runs. The
-    // row already carries scoring_status "pending", so the score lands on its own.
-    res.status(200).json({
-      ok: true,
-      id: newId,
-      referral_code: refCode,
-      gate_pass_code: gatePassCode,
-      scores: {
-        english_score: scored.english_score,
-        comm_score: scored.comm_score,
-        exp_score: scored.exp_score,
-        total_score: scored.total_score,
-        ai_reason: scored.ai_reason,
-        scoring_status: scored.scoring_status,
-      },
-      voice_check: {
-        status: scored.scoring_status,
-        detected_language: heard.detected_language,
-        required_language: heard.required_language,
-        transcript: heard.transcript,
-      },
-    });
-
+    // The mail goes out before the response is sent. Once res.json() has been
+    // called this function can be frozen, and mail that runs after it never
+    // leaves: that is exactly why the confirmation was never arriving.
     // Tell the candidate we have it, and tell the employer someone applied. Both
     // are best-effort: a mail failure must never turn a saved application into an
     // error for the person who just filled the form.
@@ -1784,6 +1763,30 @@ export default async function handler(req: any, res: any) {
     } catch (mailErr) {
       console.error("[QuickHire Apply] confirmation mail failed:", mailErr);
     }
+
+    // Answer the candidate first. Scoring is a model call that can take a minute,
+    // and the submit screen must not sit on "Uploading 100%" while it runs. The
+    // row already carries scoring_status "pending", so the score lands on its own.
+    res.status(200).json({
+      ok: true,
+      id: newId,
+      referral_code: refCode,
+      gate_pass_code: gatePassCode,
+      scores: {
+        english_score: scored.english_score,
+        comm_score: scored.comm_score,
+        exp_score: scored.exp_score,
+        total_score: scored.total_score,
+        ai_reason: scored.ai_reason,
+        scoring_status: scored.scoring_status,
+      },
+      voice_check: {
+        status: scored.scoring_status,
+        detected_language: heard.detected_language,
+        required_language: heard.required_language,
+        transcript: heard.transcript,
+      },
+    });
 
     if (autoScore) try {
       const outcome = await runApplicationScoring({
