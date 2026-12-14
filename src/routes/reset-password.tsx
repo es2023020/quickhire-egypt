@@ -3,6 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Mail, KeyRound, CheckCircle2, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
+// Registered at module load, because the recovery event fires while the auth
+// client is finishing its first parse of the link, before React mounts.
+let recoverySeen = false;
+supabase.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") recoverySeen = true;
+});
+
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
@@ -21,6 +28,7 @@ export const Route = createFileRoute("/reset-password")({
 function ResetPasswordPage() {
   const [checking, setChecking] = useState(true);
   const [hasRecovery, setHasRecovery] = useState(false);
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -30,18 +38,22 @@ function ResetPasswordPage() {
 
   useEffect(() => {
     let alive = true;
+    // A recovery link is the only thing that lets this page set a password. An
+    // ordinary signed-in session does not, so somebody who leaves a machine
+    // unlocked cannot have the password changed from here.
+    const fromLink = /(^#|&)(type=recovery|access_token=)/.test(window.location.hash || "");
     supabase.auth.getSession().then(({ data }) => {
       if (!alive) return;
-      // A recovery link signs the person in with a short-lived session; that is
-      // the only thing that lets this page set a new password.
-      setHasRecovery(Boolean(data.session));
+      setHasRecovery(fromLink || recoverySeen);
+      setSignedInAs(data.session?.user?.email || null);
       setChecking(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
+      if (event === "PASSWORD_RECOVERY") {
         setHasRecovery(true);
         setChecking(false);
       }
+      if (session?.user?.email) setSignedInAs(session.user.email);
     });
     return () => {
       alive = false;
@@ -169,6 +181,12 @@ function ResetPasswordPage() {
           </form>
         ) : (
           <form onSubmit={sendEmail} className="mt-6 space-y-4">
+            {signedInAs && (
+              <p className="rounded-xl border border-white/10 bg-surface-2 p-3 text-xs leading-relaxed text-zinc-300">
+                You are already signed in as {signedInAs}. To change the password, use Company Settings inside the
+                employer portal. This page is for when you have forgotten it.
+              </p>
+            )}
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Work email</span>
               <input
