@@ -555,14 +555,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/ar",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/ar/(.*)",
-      "destination": "/index.html"
-    },
-    {
       "source": "/track",
       "destination": "/index.html"
     },
