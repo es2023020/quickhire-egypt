@@ -648,6 +648,13 @@ function EmployerPortalPage() {
                 {authLoading && <Loader2 className="size-4 animate-spin" />}
                 <span>Sign In to Employer Pipeline</span>
               </button>
+
+              <Link
+                to="/reset-password"
+                className="block text-center text-xs font-semibold text-muted-foreground hover:text-white"
+              >
+                Forgot your password?
+              </Link>
             </form>
 
             {sessionToken && workspaceQuery.isError && (

@@ -155,7 +155,9 @@ function Home() {
             {/* Metrics */}
             <div className="grid grid-cols-3 gap-6 max-w-md border-t border-white/10 pt-8">
               {[
-                { k: "+50", v: "Live Roles" },
+                // The count is the live one, so the number on the page can be
+                // checked against the list below it.
+                { k: String(offers.length), v: "Live Roles" },
                 { k: "24h", v: "Avg. Feedback" },
                 { k: "100%", v: "Free Always" },
               ].map(({ k, v }) => (

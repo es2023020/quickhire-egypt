@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReferralsRouteImport } from './routes/referrals'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PrepRouteImport } from './routes/prep'
@@ -42,6 +43,11 @@ import { Route as AuthenticatedAdminApplicantsIdRouteImport } from './routes/_au
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReferralsRoute = ReferralsRouteImport.update({
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/prep': typeof PrepRoute
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/c/$id': typeof CIdRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/prep': typeof PrepRoute
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/c/$id': typeof CIdRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/prep': typeof PrepRoute
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/c/$id': typeof CIdRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/prep'
     | '/privacy'
     | '/referrals'
+    | '/reset-password'
     | '/track'
     | '/admin'
     | '/c/$id'
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/prep'
     | '/privacy'
     | '/referrals'
+    | '/reset-password'
     | '/track'
     | '/c/$id'
     | '/newsletter/$slug'
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/prep'
     | '/privacy'
     | '/referrals'
+    | '/reset-password'
     | '/track'
     | '/_authenticated/admin'
     | '/c/$id'
@@ -385,6 +397,7 @@ export interface RootRouteChildren {
   PrepRoute: typeof PrepRoute
   PrivacyRoute: typeof PrivacyRoute
   ReferralsRoute: typeof ReferralsRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TrackRoute: typeof TrackRoute
   CIdRoute: typeof CIdRoute
   NewsletterSlugRoute: typeof NewsletterSlugRoute
@@ -403,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/referrals': {
@@ -672,6 +692,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrepRoute: PrepRoute,
   PrivacyRoute: PrivacyRoute,
   ReferralsRoute: ReferralsRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TrackRoute: TrackRoute,
   CIdRoute: CIdRoute,
   NewsletterSlugRoute: NewsletterSlugRoute,
