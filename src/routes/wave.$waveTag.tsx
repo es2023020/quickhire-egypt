@@ -264,11 +264,17 @@ function WaveRosterPage() {
               </p>
             </div>
 
-            {/* Quick KPI stats */}
-            <div className="grid grid-cols-4 gap-2 sm:gap-3 shrink-0">
+            {/* Quick KPI stats. Confirmed is here because the admin and the
+                employer dashboard both show it; without it the client cannot
+                tell who said they are coming from who has gone quiet. */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3 shrink-0">
               <div className="bg-surface-2 rounded-xl p-3 border border-white/10 text-center min-w-20">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-white">{data?.totalCandidates ?? 0}</div>
                 <div className="text-[10px] text-zinc-400 font-medium">Booked</div>
+              </div>
+              <div className="bg-amber-500/10 rounded-xl p-3 border border-amber-500/30 text-center min-w-20">
+                <div className="text-xl sm:text-2xl font-bold font-mono text-amber-300">{data?.confirmedCount ?? 0}</div>
+                <div className="text-[10px] text-amber-200 font-medium">Confirmed</div>
               </div>
               <div className="bg-emerald-500/10 rounded-xl p-3 border border-emerald-500/30 text-center min-w-20">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-400">{data?.attendedCount ?? 0}</div>
