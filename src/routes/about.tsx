@@ -68,43 +68,37 @@ function AboutPage() {
             The voice is the interview.
           </h1>
           <p className="text-base md:text-lg text-[#E4E4E7]/90 leading-relaxed max-w-2xl">
-            In Egypt, call centre and sales floors hire in batches. The decision that matters is made quickly, on a CV
-            and a short conversation, and the part of a person that actually predicts the job is the part nobody hears
-            until the interview.
+            Why QuickHire exists, in the words of the person who started it.
           </p>
         </div>
       </section>
 
       <section className="mx-auto max-w-3xl px-6 py-16 md:py-24 md:px-8 space-y-10">
         <div className="space-y-5">
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-white tracking-tight">
-            What the hiring floor actually listens for
-          </h2>
+          <h2 className="font-display text-3xl md:text-4xl font-bold text-white tracking-tight">Two doors</h2>
+          <p className="text-[#E4E4E7]/90 leading-relaxed">QuickHire started with two doors.</p>
           <p className="text-[#E4E4E7]/90 leading-relaxed">
-            Whether someone can carry a customer conversation is audible almost immediately. How they greet. What they
-            do with a pause. Whether they sound like they are reading or talking. A CV cannot show any of it, and an
-            interview shows it after the shortlist has already been written.
+            The first was as a candidate. Applying for call centre work in Egypt is a volume game. You send the same CV
+            to dozens of adverts, most of them never answer, and the ones that do ask you to come in and say the same
+            things again. Nobody ever hears what you actually sound like, which is the only thing the job is really
+            about.
           </p>
           <p className="text-[#E4E4E7]/90 leading-relaxed">
-            So the person who would have been good on the phones can be filtered out by a document, while the person
-            who writes a tidy CV gets the call. That is not a hiring problem anyone can fix by reading CVs harder.
-          </p>
-        </div>
-
-        <div className="space-y-5">
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-white tracking-tight">
-            What we do about it
-          </h2>
-          <p className="text-[#E4E4E7]/90 leading-relaxed">
-            QuickHire asks for a CV and a short voice note, and sends both to the hiring team with the application. The
-            employer hears the person before deciding who to call, which is the order the decision should have been in
-            all along.
+            The second was from the other side. Working as a recruiter, the same problem upside down. Hundreds of CVs
+            that look identical, a shortlist built on guesswork, and interviews spent discovering in the first two
+            minutes that the person cannot hold a queue in the language the account needs.
           </p>
           <p className="text-[#E4E4E7]/90 leading-relaxed">
-            We are based in Cairo and we work on Egyptian hiring. The roles on this site are sales, customer service
-            and technical support roles that companies are actively trying to fill, written with the pay the employer
-            gave us, in the language the job is actually done in.
+            Both sides were losing for the same reason. The evidence that decides it was arriving too late, after
+            everyone had already spent the time.
           </p>
+          <p className="text-[#E4E4E7]/90 leading-relaxed">
+            So QuickHire asks for the voice first. Every application arrives with a recording in the language the role
+            runs in, made by the person, in their own words, next to their CV and their answers. The hiring team hears
+            it before deciding who to meet. The candidate gets judged on the thing that actually predicts the job
+            rather than on how well their CV was formatted.
+          </p>
+          <p className="text-[#E4E4E7]/90 leading-relaxed">That is the whole product. It is not clever. It is just earlier.</p>
         </div>
 
         <div className="space-y-5">
