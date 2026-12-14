@@ -442,7 +442,7 @@ function ApplyPage() {
           {AI_SCREENING_ENABLED
             ? `Your profile for ${offer.title} is currently being scored by our AI engine.`
             : `Your application for ${offer.title} is with the hiring team, along with your voice note.`}
-          Shortlisted candidates receive a direct call or WhatsApp from HR within <b>24–48 hours</b>.
+          If your application moves forward, the hiring team will contact you directly.
         </p>
 
         {/* ── Personalized Referral & Bounty Pass ── */}
