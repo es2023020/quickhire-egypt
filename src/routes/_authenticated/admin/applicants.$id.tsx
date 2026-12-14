@@ -1,3 +1,4 @@
+import { languageLevelLabel } from "@/lib/score-labels";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -1455,7 +1456,7 @@ function ApplicantDetail() {
                 const msg =
                   `🌟 *QuickHire Candidate Profile: ${app.full_name}*\n` +
                   `💼 *Role:* ${role} (${company})\n` +
-                  `🗣️ *English Level:* ${app.english_level || "B2+"} | *AI Score:* ${liveTotal}/30\n` +
+                  `🗣️ *${languageLevelLabel(app.offer?.language)}:* ${app.english_level || "B2+"} | *AI Score:* ${liveTotal}/30\n` +
                   `🛡️ *Access Code:* ${accessCode}\n\n` +
                   `Review full candidate dossier, listen to voice note recordings, and extend an offer directly here:\n` +
                   `👉 ${shareUrl}\n\n` +
@@ -2102,7 +2103,7 @@ function ApplicantDetail() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { label: "Age", field: "age" as const, placeholder: "e.g. 26", type: "number" },
-                  { label: "English Level", field: "english_level" as const, placeholder: "e.g. C1 Advanced" },
+                  { label: languageLevelLabel(app.offer?.language), field: "english_level" as const, placeholder: "e.g. C1 Advanced" },
                   { label: "Experience (yrs)", field: "experience_years" as const, placeholder: "e.g. 3", type: "number" },
                   { label: "Education", field: "grad_status" as const, placeholder: "e.g. Graduate" },
                   { label: "Salary Target (EGP)", field: "salary_expectation" as const, placeholder: "e.g. 16000" },
@@ -2136,7 +2137,7 @@ function ApplicantDetail() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { icon: Star, label: "Age", value: app.age ? `${app.age} yrs` : "—" },
-                  { icon: Globe, label: "English Level", value: app.english_level ?? "—" },
+                  { icon: Globe, label: languageLevelLabel(app.offer?.language), value: app.english_level ?? "—" },
                   { icon: Briefcase, label: "Experience", value: app.experience_years != null ? `${app.experience_years} yr${app.experience_years !== 1 ? "s" : ""}` : "—" },
                   { icon: GraduationCap, label: "Education", value: app.grad_status ?? "—" },
                   { icon: DollarSign, label: "Salary Target", value: app.salary_expectation ? `${Number(app.salary_expectation).toLocaleString()} EGP` : "—" },

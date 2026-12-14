@@ -5,6 +5,7 @@
  */
 
 import type { AdminApplicationRow } from "./applications.functions";
+import { roleLanguageName } from "@/lib/score-labels";
 import { checkCandidateCooldown } from "./cooldown-engine";
 
 function escapeCsvCell(value: string | number | null | undefined): string {
@@ -35,8 +36,9 @@ export function exportClientRosterCsv(
     "Target Company / Account",
     "Application Status",
     "Assigned Wave Tag",
-    "English Level",
-    "English Score (/10)",
+    "Role Language",
+    "Language Level",
+    "Language Score (/10)",
     "Communication Score (/10)",
     "Experience Score (/10)",
     "Total Score (/30)",
@@ -70,6 +72,9 @@ export function exportClientRosterCsv(
       escapeCsvCell(app.offer?.company ?? "—"),
       escapeCsvCell(app.status.toUpperCase()),
       escapeCsvCell(app.wave_tag || "General Pool"),
+      // The language the level belongs to travels with the number, so a Dutch
+      // role's export never reads as an English assessment.
+      escapeCsvCell(roleLanguageName((app.offer as { language?: string | null } | null)?.language) || "—"),
       escapeCsvCell(app.english_level ?? "—"),
       escapeCsvCell(app.english_score ?? "—"),
       escapeCsvCell(app.comm_score ?? "—"),

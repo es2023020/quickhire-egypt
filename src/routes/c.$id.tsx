@@ -1,4 +1,5 @@
 import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
+import { languageLevelLabel } from "@/lib/score-labels";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -176,7 +177,7 @@ function ClientCandidateProfilePage() {
     const msg =
       `🌟 *QuickHire Candidate Profile: ${candidate?.full_name || "Applicant"}*\n` +
       `💼 *Role:* ${role} (${company})\n` +
-      `🗣️ *English Level:* ${english}${AI_SCREENING_ENABLED ? ` | *AI Score:* ${score}` : ""}\n` +
+      `🗣️ *${languageLevelLabel(candidate?.offer?.language)}:* ${english}${AI_SCREENING_ENABLED ? ` | *AI Score:* ${score}` : ""}\n` +
       `🛡️ *Access Code:* ${code}\n\n` +
       `Review full profile, listen to voice note recordings, and extend an offer directly here:\n` +
       `👉 ${url}\n\n` +

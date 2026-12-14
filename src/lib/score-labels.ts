@@ -27,3 +27,23 @@ export function languageScoreLabel(language?: string | null): string {
   const name = roleLanguageName(language);
   return name ? `${name} fluency` : "Role language";
 }
+
+/**
+ * The level the form asks for, in the language the job is actually in. CEFR is
+ * how European languages are described; nobody in Cairo describes their own
+ * Arabic as C1, so Arabic gets its own words.
+ */
+export function languageLevelLabel(language?: string | null): string {
+  const name = roleLanguageName(language);
+  if (!name) return "Language level";
+  if (name.toLowerCase() === "arabic") return "Arabic level";
+  return `${name} level`;
+}
+
+export function languageLevelOptions(language?: string | null): string[] {
+  const name = roleLanguageName(language).toLowerCase();
+  if (name === "arabic") {
+    return ["", "Native", "Fluent", "Good", "Basic"];
+  }
+  return ["", "B1 – Intermediate", "B2 – Upper Intermediate", "C1 – Advanced", "C2 – Fluent / Native"];
+}

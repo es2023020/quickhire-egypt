@@ -1,3 +1,5 @@
+import { roleLanguageName } from "./score-labels";
+
 // Shared candidate scoring engine.
 //
 // It lives outside /api on purpose. A module under api/ is treated as a function entrypoint,
@@ -109,12 +111,13 @@ export function deterministicFallbackScore(applicant: any, offer: any): ScoreEva
   else if (y >= 1) exp = 7.5;
 
   const jobTitle = offer?.title || "this role";
-  let reason = `Self-reported ${applicant?.english_level || "B2"} English with ${y} yr(s) experience for ${jobTitle}.`;
+  const roleLanguage = roleLanguageName(offer?.language) || "English";
+  let reason = `Self-reported ${applicant?.english_level || "B2"} ${roleLanguage} with ${y} yr(s) experience for ${jobTitle}.`;
 
   if (hasSilentNote) {
     eng = 1.0;
     comm = Math.min(comm, 3.0);
-    reason = "Silent or empty voice recording detected; English fluency could not be verified.";
+    reason = `Silent or empty voice recording detected; ${roleLanguage} fluency could not be verified.`;
   } else if (hasArabicInEnglishRole) {
     eng = 2.0;
     comm = Math.min(comm, 3.5);

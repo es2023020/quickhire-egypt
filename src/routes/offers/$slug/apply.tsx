@@ -7,6 +7,7 @@ import { getOfferBySlug, listOffers } from "@/lib/offers.functions";
 import { submitApplication } from "@/lib/applications.functions";
 import { VoiceRecorder, type VoiceNoteMeta } from "@/components/voice-recorder";
 import { AI_SCREENING_ENABLED } from "@/lib/ai-screening";
+import { languageLevelLabel, languageLevelOptions } from "@/lib/score-labels";
 import { saveFile } from "@/lib/db";
 import { LANGUAGE_BOUNTIES, buildCandidateReferralShareMessage, buildCandidateShareUrl } from "@/lib/referral-engine";
 import { uploadCandidateAsset } from "@/lib/storage";
@@ -562,8 +563,8 @@ function ApplyPage() {
             <Field label="City / Area" value={location} onChange={setLocation} placeholder="Cairo, Maadi, Giza…" />
             <Select label="Graduation status" value={gradStatus} onChange={setGradStatus}
               options={["", "Graduate", "Undergraduate", "Dropout"]} />
-            <Select label="English level" value={englishLevel} onChange={setEnglishLevel}
-              options={["", "B1 – Intermediate", "B2 – Upper Intermediate", "C1 – Advanced", "C2 – Fluent / Native"]} />
+            <Select label={languageLevelLabel(offer.language)} value={englishLevel} onChange={setEnglishLevel}
+              options={languageLevelOptions(offer.language)} />
             <Field label="Years of relevant experience" type="number" value={experience} onChange={setExperience} placeholder="0" />
             <Field label="Expected monthly salary (EGP)" inputMode="numeric" value={salaryExp} onChange={setSalaryExp} placeholder="e.g. 15000" className="md:col-span-2" />
           </div>

@@ -117,7 +117,7 @@ function WaveRosterPage() {
       "Interview Date",
       "Interview Time",
       "Gate Attendance",
-      "CEFR English Level",
+      "Role Language Level",
       ...(AI_SCREENING_ENABLED ? ["AI Score /30"] : []),
       "Assessment Outcome",
       "Client Feedback Notes",
