@@ -487,6 +487,10 @@
       "destination": "/api/$1"
     },
     {
+      "source": "/api/contact",
+      "destination": "/api/referrals"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/robots"
     },
