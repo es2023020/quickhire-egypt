@@ -11,8 +11,6 @@ const nav = [
   { to: "/track", label: "Track Application", ar: "تابع طلبك" },
   { to: "/resources", label: "Resources", ar: "موارد" },
   { to: "/how-it-works", label: "How it works", ar: "بيشتغل إزاي" },
-  { to: "/about", label: "About", ar: "عننا" },
-  { to: "/contact", label: "Contact", ar: "كلّمنا" },
 ] as const;
 
 export function SiteHeader() {
