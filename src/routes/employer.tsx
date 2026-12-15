@@ -42,6 +42,24 @@ export const Route = createFileRoute("/employer")({
   component: EmployerPortalPage,
 });
 
+function employerStatusChip(status?: string | null): { label: string; cls: string } {
+  switch (status) {
+    case "shortlisted":
+      return { label: "Shortlisted", cls: "border-amber-500/30 bg-amber-500/10 text-amber-300" };
+    case "interview_scheduled":
+      return { label: "Interview booked", cls: "border-sky-500/30 bg-sky-500/10 text-sky-300" };
+    case "attended":
+      return { label: "Attended", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" };
+    case "hired":
+      return { label: "Hired", cls: "border-primary/40 bg-primary/10 text-primary" };
+    case "rejected":
+    case "rejected_client":
+      return { label: "Rejected", cls: "border-rose-500/30 bg-rose-500/10 text-rose-300" };
+    default:
+      return { label: "New", cls: "border-white/15 bg-surface-2 text-zinc-300" };
+  }
+}
+
 function EmployerPortalPage() {
   const qc = useQueryClient();
   const [sessionToken, setSessionToken] = useState<string | null>(null);
@@ -561,7 +579,7 @@ function EmployerPortalPage() {
                 Listen to candidates in 10 seconds. Pay a fixed fee only when you hire.
               </h1>
               <p className="text-base text-zinc-300 leading-relaxed">
-                No percentage guesswork. Every candidate arrives with their own voice recording, a CV, and Wave Gate Pass logistics. Zero upfront cost.
+                No percentage guesswork. Every candidate arrives with their own CV, a voice recording when they choose to send one, and Wave Gate Pass logistics. Zero upfront cost.
               </p>
             </div>
 
@@ -1014,7 +1032,10 @@ function EmployerPortalPage() {
 
                     {/* Employer Decision Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
-                      <div className="text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${employerStatusChip(candidate.status).cls}`}>
+                          {employerStatusChip(candidate.status).label}
+                        </span>
                         {candidate.wave_tag ? (
                           <span className="inline-flex items-center gap-1.5 text-zinc-300">
                             <Calendar className="size-3.5 text-primary" />
@@ -1055,7 +1076,13 @@ function EmployerPortalPage() {
                           </button>
                         )}
                         <button
-                          onClick={() => updateDecisionMutation.mutate({ id: candidate.id, outcome_code: "passed_backup" })}
+                          onClick={() =>
+                            updateDecisionMutation.mutate(
+                              candidate.interview_date || candidate.status === "interview_scheduled" || candidate.status === "attended"
+                                ? { id: candidate.id, outcome_code: "passed_backup" }
+                                : { id: candidate.id, status: "shortlisted" },
+                            )
+                          }
                           className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-300 hover:bg-amber-500/20 cursor-pointer"
                         >
                           Shortlist

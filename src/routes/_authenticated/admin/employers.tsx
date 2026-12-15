@@ -117,6 +117,7 @@ function AdminEmployers() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Could not create the employer account.");
       setCreated({ email: email.trim().toLowerCase(), password, company: companyName.trim() });
+      await loadEmployers();
       setCompanyName("");
       setContactName("");
       setEmail("");
