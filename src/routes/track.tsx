@@ -81,7 +81,7 @@ const CANDIDATE_MILESTONES = [
   {
     key: "applied",
     label: "Application Received",
-    desc: "Your CV and voice note reach the hiring team",
+    desc: "Your CV and your answers reach the hiring team",
     activeStages: ["applied"],
   },
   {
