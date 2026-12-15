@@ -100,6 +100,12 @@ function Applicants() {
         status: status === "all" ? null : status,
       },
     }),
+    // This list is the record of who exists. A cached copy is how a delete lands
+    // on a row that is no longer there, so it always reads the database again.
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
 
   const updateStatus = useMutation({
@@ -279,25 +285,41 @@ function Applicants() {
                 <div className="text-xs text-muted-foreground">This action cannot be undone.</div>
               </div>
             </div>
-            <p className="text-xs text-[#E4E4E7]/80 mb-5">
-              All data including scores, voice notes, and assessments will be permanently removed.
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => deleteApp.mutate(deleteConfirm)}
-                disabled={deleteApp.isPending}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition-colors disabled:opacity-60 cursor-pointer"
-              >
-                {deleteApp.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                Delete Record
-              </button>
-              <button
-                onClick={() => setDeleteConfirm(null)}
-                className="flex-1 rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
+            {(() => {
+              const target = rows.find((r) => r.id === deleteConfirm) ?? null;
+              return (
+                <>
+                  <div className="mb-4 rounded-xl border border-white/10 bg-surface-2 px-3 py-2.5 space-y-1">
+                    <div className="text-sm font-bold text-white">
+                      {target ? target.full_name : "This record is not in the list"}
+                    </div>
+                    <div className="text-xs text-zinc-300 font-mono">
+                      {target ? target.phone || "no phone on file" : "refresh the list before deleting"}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 font-mono break-all">{deleteConfirm}</div>
+                  </div>
+                  <p className="text-xs text-[#E4E4E7]/80 mb-5">
+                    All data including scores, voice notes, and assessments will be permanently removed.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => deleteApp.mutate(deleteConfirm)}
+                      disabled={deleteApp.isPending || !target}
+                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      {deleteApp.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                      {target ? `Delete ${target.full_name}` : "Delete Record"}
+                    </button>
+                    <button
+                      onClick={() => setDeleteConfirm(null)}
+                      className="flex-1 rounded-xl border border-white/10 bg-surface-2 px-4 py-2.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-surface-3 transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
