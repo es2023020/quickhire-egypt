@@ -161,10 +161,10 @@ function EmployerPortalPage() {
       setUserEmail(data.session.user.email ?? null);
       toast.success("Signed in to Employer Workspace");
     } catch (err: any) {
-      const message =
-        typeof err?.message === "string" && err.message.trim()
-          ? err.message
-          : "Sign-in failed. Check the email and password, then try again.";
+      const raw = typeof err?.message === "string" ? err.message.trim() : "";
+      const message = /invalid login credentials|invalid credentials|email not confirmed/i.test(raw)
+        ? "That email and password do not match an employer account. Check both, then try again."
+        : raw || "Sign-in failed. Check the email and password, then try again.";
       // A toast can be missed; the form itself has to say what happened.
       setAuthError(message);
       toast.error(message);
