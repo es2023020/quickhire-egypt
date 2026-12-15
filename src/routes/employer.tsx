@@ -42,6 +42,15 @@ export const Route = createFileRoute("/employer")({
   component: EmployerPortalPage,
 });
 
+function employerEffectiveStatus(candidate: any): string {
+  const status = candidate?.status || "new";
+  if (status === "hired") return "hired";
+  if (status === "rejected" || status === "rejected_client") return status;
+  if (candidate?.interview_attendance === "attended" || status === "attended") return "attended";
+  if (candidate?.wave_tag) return "interview_scheduled";
+  return status;
+}
+
 function employerStatusChip(status?: string | null): { label: string; cls: string } {
   switch (status) {
     case "shortlisted":
@@ -1033,8 +1042,8 @@ function EmployerPortalPage() {
                     {/* Employer Decision Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${employerStatusChip(candidate.status).cls}`}>
-                          {employerStatusChip(candidate.status).label}
+                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${employerStatusChip(employerEffectiveStatus(candidate)).cls}`}>
+                          {employerStatusChip(employerEffectiveStatus(candidate)).label}
                         </span>
                         {candidate.wave_tag ? (
                           <span className="inline-flex items-center gap-1.5 text-zinc-300">
