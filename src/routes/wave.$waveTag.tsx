@@ -360,6 +360,15 @@ function WaveRosterPage() {
           </div>
         ) : rosterQuery.isError ? (
           <p role="alert" className="p-8 text-center text-red-300">{rosterQuery.error.message}</p>
+        ) : candidates.length === 0 ? (
+          <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
+            <Users className="size-10 text-muted-foreground/30 mx-auto mb-3" />
+            <h3 className="text-base font-semibold text-white">This wave does not exist</h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              No candidates are booked under the tag “{decodeURIComponent(waveTag)}”. Check the tag with the employer, or
+              open a wave from the link they shared.
+            </p>
+          </div>
         ) : filteredCandidates.length === 0 ? (
           <div className="p-16 rounded-2xl bg-surface-1 border border-white/10 text-center shadow-sm">
             <Users className="size-10 text-muted-foreground/30 mx-auto mb-3" />
