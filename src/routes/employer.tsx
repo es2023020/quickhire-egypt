@@ -854,7 +854,7 @@ function EmployerPortalPage() {
                     <h3 className="font-display text-lg font-bold text-white">No one has applied yet</h3>
                     <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
                       Your role is live on the QuickHire job board. Applications appear here automatically, newest
-                      first, each with the candidate&apos;s voice note and CV. To speed it up, share
+                      first, each with the candidate&apos;s CV and, when they recorded one, their voice note. To speed it up, share
                       the apply link directly:
                     </p>
                     <div className="mx-auto max-w-xl space-y-2">
@@ -1126,7 +1126,7 @@ function EmployerPortalPage() {
               <div>
                 <h2 className="font-display text-2xl font-bold text-white">Post a New Role</h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Published immediately to QuickHire&apos;s job board. Every applicant arrives with their own voice note and CV.
+                  Published immediately to QuickHire&apos;s job board. Every applicant arrives with their own CV, plus their voice note when they record one.
                 </p>
               </div>
 

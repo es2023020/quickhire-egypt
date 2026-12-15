@@ -568,7 +568,7 @@ function TrackApplicationPage() {
                               <div className="flex items-center gap-2 text-xs text-muted-foreground font-semibold">
                                 <MapPin className="size-4 text-primary" /> Assessment Location
                               </div>
-                              <div className="text-sm font-bold text-white">{app.interview_site || "Assessment Center (TBD)"}</div>
+                              <div className="text-sm font-bold text-white">{app.interview_site || "Shared on WhatsApp before the interview"}</div>
                               <div className="text-xs text-muted-foreground truncate">{app.interview_address || "Confirmed address sent via WhatsApp"}</div>
                             </div>
                           </div>

@@ -39,7 +39,7 @@ export const Route = createFileRoute("/offers/$slug/")({
     const shortTitle = `${offer.title} at ${offer.company}`.slice(0, 60);
     const description = (
       offer.summary ||
-      `${offer.title} at ${offer.company} in ${offer.location || "Egypt"}. Apply with your CV and a short voice note.`
+      `${offer.title} at ${offer.company} in ${offer.location || "Egypt"}. Apply with your CV and an optional short voice note.`
     ).replace(/\s+/g, " ").slice(0, 155);
     const canonical = `${origin}/offers/${offer.slug}`;
     return {

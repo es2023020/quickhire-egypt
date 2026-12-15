@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Apply once with your CV and a short voice note. The hiring team listens and decides. Sales, call centre and support roles across Egypt.",
+          "Apply once with your CV, add a short voice note if you want, and the hiring team decides. Sales, call centre and support roles across Egypt.",
       },
       {
         name: "keywords",
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Sales, call center and business development jobs in Egypt. Apply once with your CV and a voice note, and the hiring team hears you.",
+          "Sales, call center and business development jobs in Egypt. Apply once with your CV and an optional voice note, and the hiring team hears you.",
       },
       { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/")({
       {
         name: "twitter:description",
         content:
-          "Sales, call center and business development jobs in Egypt. Apply once with your CV and a voice note, and the hiring team hears you.",
+          "Sales, call center and business development jobs in Egypt. Apply once with your CV and an optional voice note, and the hiring team hears you.",
       },
       { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
@@ -137,7 +137,7 @@ function Home() {
             </h1>
 
             <p className="max-w-xl text-lg md:text-xl text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Apply once with your CV and a short voice note. Your recording goes straight to the hiring team, who listen to it and decide.
+              Apply once with your CV, and add a short voice note if you want the hiring team to hear you. Your recording goes straight to them.
             </p>
 
             {/* Actionable Visual Guide: 1 Primary Lime Green CTA per view */}
@@ -308,7 +308,7 @@ function Home() {
                 icon: Users2,
                 step: "03",
                 title: "Direct HR Interview",
-                body: "The hiring team reviews your CV, voice note and answers, then arranges a direct interview with the employer.",
+                body: "The hiring team reviews your CV, your answers and, if you recorded one, your voice note, then arranges a direct interview with the employer.",
               },
             ].map(({ icon: Icon, step, title, body }) => (
               <div

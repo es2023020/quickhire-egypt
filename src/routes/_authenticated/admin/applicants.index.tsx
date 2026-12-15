@@ -481,7 +481,7 @@ function Applicants() {
         <select
           value={offerFilter}
           onChange={(e) => setOfferFilter(e.target.value)}
-          className="rounded-xl border border-white/10 bg-surface-1 px-3.5 py-2.5 text-sm text-white outline-none focus:border-primary/80"
+          className="w-full sm:w-auto sm:max-w-xs rounded-xl border border-white/10 bg-surface-1 px-3.5 py-2.5 text-sm text-white outline-none focus:border-primary/80"
         >
           <option value="all" className="bg-surface-1">All Roles &amp; Openings</option>
           {offers.data?.map((o) => (

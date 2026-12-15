@@ -24,7 +24,7 @@ export const Route = createFileRoute("/offers/")({
       {
         name: "description",
         content:
-          "Sales, call center and support roles open now in Cairo, Giza and remote. Apply once with your CV and a voice note.",
+          "Sales, call center and support roles open now in Cairo, Giza and remote. Apply once with your CV, and a voice note if you want.",
       },
       {
         name: "keywords",
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/offers/")({
       {
         property: "og:description",
         content:
-          "Sales, call center and BDR roles open now across Egypt. Apply once with your CV and a voice note.",
+          "Sales, call center and BDR roles open now across Egypt. Apply once with your CV, and a voice note if you want.",
       },
       { property: "og:image", content: siteUrl("/og-image.png") },
       { property: "og:image:width", content: "1200" },
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/offers/")({
       {
         name: "twitter:description",
         content:
-          "Sales, call center and BDR roles open now across Egypt. Apply once with your CV and a voice note.",
+          "Sales, call center and BDR roles open now across Egypt. Apply once with your CV, and a voice note if you want.",
       },
       { name: "twitter:image", content: siteUrl("/og-image.png") },
     ],
@@ -319,7 +319,7 @@ function OffersPage() {
               Explore Live Roles &amp; Opportunities
             </h1>
             <p className="text-base text-[#E4E4E7]/90 leading-relaxed font-normal">
-              Browse {offers.length} listings — {openCount} open now. Apply once with your CV and a voice note.
+              Browse {offers.length} listings — {openCount} open now. Apply once with your CV, and a voice note if you want.
             </p>
           </div>
 

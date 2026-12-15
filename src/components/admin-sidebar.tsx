@@ -71,6 +71,7 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
         </Link>
         <button
           onClick={onClose}
+          aria-label="Close menu"
           className="rounded-xl p-2 text-muted-foreground hover:bg-surface-2 hover:text-white lg:hidden transition-colors"
         >
           <X className="size-4" />
