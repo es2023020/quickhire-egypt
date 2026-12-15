@@ -212,6 +212,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
   const listingHref = `${locale === "ar" ? "/ar" : ""}/offers`;
   const [iosInApp] = useState(() => detectIosInAppBrowser());
   const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; phone?: string; cv?: string }>({});
   const [submitStage, setSubmitStage] = useState("");
 
   // Warm the upload function while the candidate fills the form. The first
@@ -319,12 +320,28 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!offer) return;
-    const phoneCheck = normalizeEgyptMobile(phone);
-    if (!phoneCheck.ok) {
-      toast.error(t.errPhone || phoneCheck.reason);
+
+    // Inline errors instead of the browser's own bubble: the message sits
+    // under the field it belongs to and says what is missing.
+    const nextErrors: { name?: string; email?: string; phone?: string; cv?: string } = {};
+    if (!fullName.trim()) nextErrors.name = t.errFullName;
+    if (!email.trim()) nextErrors.email = t.errEmail;
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) nextErrors.email = t.errEmailInvalid;
+    if (!phone.trim()) nextErrors.phone = t.errPhoneEmpty;
+    if (!cvFile) nextErrors.cv = t.errCvRequired;
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      const first = document.querySelector<HTMLElement>("[data-field-error='true']");
+      first?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (!cvFile) return toast.error(t.errCvRequired);
+    setFieldErrors({});
+
+    const phoneCheck = normalizeEgyptMobile(phone);
+    if (!phoneCheck.ok) {
+      setFieldErrors({ phone: t.errPhone || phoneCheck.reason });
+      return;
+    }
     if (cvFile.size > 5 * 1024 * 1024) {
       return toast.error(t.errCvTooLarge);
     }
@@ -582,14 +599,14 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
         </div>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-8">
+      <form onSubmit={onSubmit} noValidate className="space-y-8">
         {/* Personal Details */}
         <section className="rounded-2xl border border-white/[0.08] bg-surface-1 p-7 md:p-8 shadow-xl shadow-black/40 space-y-6">
           <h2 className="font-display text-2xl font-bold text-white">{t.contactProfile}</h2>
           <div className="grid gap-5 md:grid-cols-2">
-            <Field label={t.fullName} required value={fullName} onChange={setFullName} placeholder={t.fullNamePlaceholder} autoComplete="name" />
-            <Field label={t.email} type="email" autoComplete="email" required value={email} onChange={setEmail} placeholder={t.emailPlaceholder} />
-            <Field label={t.phone} type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={setPhone} placeholder={t.phonePlaceholder} />
+            <Field label={t.fullName} required value={fullName} onChange={setFullName} placeholder={t.fullNamePlaceholder} autoComplete="name" error={fieldErrors.name} />
+            <Field label={t.email} type="email" autoComplete="email" required value={email} onChange={setEmail} placeholder={t.emailPlaceholder} error={fieldErrors.email} />
+            <Field label={t.phone} type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={setPhone} placeholder={t.phonePlaceholder} error={fieldErrors.phone} />
             <Field label={t.age} type="number" value={age} onChange={setAge} placeholder={t.agePlaceholder} />
             <Field label={t.city} value={location} onChange={setLocation} placeholder={t.cityPlaceholder} />
             <Select label={t.graduation} value={gradStatus} onChange={setGradStatus}
@@ -724,6 +741,11 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
               className="hidden"
             />
           </label>
+          {fieldErrors.cv && (
+            <p role="alert" data-field-error="true" className="text-xs font-semibold text-rose-400">
+              {fieldErrors.cv}
+            </p>
+          )}
         </section>
 
         {/* Voice Notes */}
@@ -891,7 +913,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
 }
 
 function Field({
-  label, value, onChange, type = "text", required, placeholder, className = "", inputMode, autoComplete,
+  label, value, onChange, type = "text", required, placeholder, className = "", inputMode, autoComplete, error,
 }: {
   label: string;
   value: string;
@@ -902,6 +924,7 @@ function Field({
   className?: string;
   inputMode?: "text" | "tel" | "numeric" | "email" | "url" | "search" | "decimal";
   autoComplete?: string;
+  error?: string;
 }) {
   return (
     <label className={`block space-y-2 ${className}`}>
@@ -916,9 +939,19 @@ function Field({
         required={required}
         placeholder={placeholder}
         dir="auto"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "field-error" : undefined}
+        data-field-error={error ? "true" : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_12px_rgba(182,255,46,0.2)] transition-all sm:text-sm"
+        className={`w-full rounded-xl border bg-surface-2 px-4 py-3 text-base text-white placeholder:text-muted-foreground outline-none focus:ring-2 focus:shadow-[0_0_12px_rgba(182,255,46,0.2)] transition-all sm:text-sm ${
+          error ? "border-rose-500/60 focus:border-rose-400 focus:ring-rose-500/30" : "border-white/10 focus:border-primary/80 focus:ring-primary/40"
+        }`}
       />
+      {error && (
+        <span id="field-error" role="alert" className="block text-xs font-semibold text-rose-400">
+          {error}
+        </span>
+      )}
     </label>
   );
 }
