@@ -330,7 +330,7 @@ function OffersPage() {
                 <Compass className="size-5" />
               </div>
               <div>
-                <h3 className="font-display font-bold text-white text-base">Unsure where to start?</h3>
+                <h2 className="font-display font-bold text-white text-base">Unsure where to start?</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">30-second skill match quiz</p>
               </div>
             </div>
@@ -521,6 +521,7 @@ function OffersPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search by role title, company, or keywords…"
+            aria-label="Search roles"
               className="w-full rounded-xl border border-white/10 bg-surface-2 pl-11 pr-4 py-3.5 text-base text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_15px_rgba(182,255,46,0.2)] transition-all sm:text-sm"
             />
           </div>

@@ -225,7 +225,7 @@ function ContactPage() {
             className="rounded-2xl border border-white/[0.08] bg-surface-1 p-5 hover:border-white/20 transition-colors"
           >
             <MessageCircle className="size-5 text-primary" />
-            <h3 className="mt-3 font-display text-base font-bold text-white">WhatsApp</h3>
+            <h2 className="mt-3 font-display text-base font-bold text-white">WhatsApp</h2>
             <p className="mt-1 text-sm text-[#E4E4E7]/85">Open a chat with the team</p>
           </a>
           <div className="rounded-2xl border border-white/[0.08] bg-surface-1 p-5">

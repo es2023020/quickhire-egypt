@@ -242,6 +242,7 @@ function TrackApplicationPage() {
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 placeholder="Enter mobile number (e.g. 01012345678)"
+                  aria-label="Mobile number"
                 className="w-full rounded-xl border border-white/10 bg-surface-1 pl-11 pr-4 py-3.5 text-base text-white placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 focus:shadow-[0_0_15px_rgba(182,255,46,0.2)] transition-all shadow-xl sm:text-sm"
               />
             </div>

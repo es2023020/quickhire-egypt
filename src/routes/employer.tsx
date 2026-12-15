@@ -706,6 +706,7 @@ function EmployerPortalPage() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <header className="border-b border-white/10 bg-surface-1 sticky top-0 z-30 shadow-md">
+        <h1 className="sr-only">Employer workspace · {activeCompanyLabel}</h1>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <QuickHireLogo size={36} className="rounded-xl shadow-[0_0_15px_rgba(182,255,46,0.35)]" />
@@ -840,6 +841,7 @@ function EmployerPortalPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search candidates by name, phone, role…"
+                  aria-label="Search candidates"
                   className="w-full rounded-xl border border-white/10 bg-surface-1 pl-10 pr-4 py-2.5 text-sm text-white outline-none focus:border-primary"
                 />
               </div>

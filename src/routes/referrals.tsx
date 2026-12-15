@@ -361,6 +361,7 @@ function ReferralsPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Karim El-Sayed"
+                    aria-label="Your full name"
                     className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
@@ -375,6 +376,7 @@ function ReferralsPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="01012345678"
+                    aria-label="Your WhatsApp number"
                     className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
@@ -404,6 +406,7 @@ function ReferralsPage() {
                     value={payoutAccount}
                     onChange={(e) => setPayoutAccount(e.target.value)}
                     placeholder="e.g. name@instapay or 010xxxxxxxx"
+                      aria-label="Payout account"
                     className="w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
@@ -505,6 +508,7 @@ function ReferralsPage() {
               value={trackingQuery}
               onChange={(e) => setTrackingQuery(e.target.value)}
               placeholder="Enter referral code or phone number…"
+              aria-label="Referral code or phone number"
               className="w-full min-w-0 flex-1 rounded-xl border border-white/10 bg-surface-1 px-4 py-3.5 text-base text-white sm:text-sm placeholder:text-muted-foreground outline-none focus:border-primary/80 focus:ring-2 focus:ring-primary/40 transition-all shadow-xl"
             />
             <button
