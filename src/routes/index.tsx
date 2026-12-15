@@ -301,7 +301,7 @@ function Home() {
               {
                 icon: Mic,
                 step: "02",
-                title: "Apply with CV & Voice Note",
+                title: "Apply with CV & Optional Voice Note",
                 body: "Upload your CV and record a short voice pitch directly from your smartphone or desktop. Show your real communication strength.",
               },
               {
