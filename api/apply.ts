@@ -1642,11 +1642,8 @@ export default async function handler(req: any, res: any) {
     const initialScoring = pendingScoring(autoScore);
     const storedVoiceNotes = [];
     const incomingNotes = Array.isArray(data.voice_notes) ? data.voice_notes : [];
-    // The voice note is the application: an application without one is not the
-    // thing an employer is being asked to judge.
-    if (!incomingNotes.length) {
-      return res.status(400).json({ error: "A voice note is required with every application." });
-    }
+    // A recording is optional: some candidates apply with a CV and answers only.
+    // The checks below apply to whatever notes are actually attached.
     for (const note of incomingNotes) {
       const path = note?.path;
       const receipt = note?.uploadReceipt;

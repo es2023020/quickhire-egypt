@@ -328,9 +328,6 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
     if (cvFile.size > 5 * 1024 * 1024) {
       return toast.error(t.errCvTooLarge);
     }
-    for (const v of voiceReqs) {
-      if (!voiceBlobs[v.lang]) return toast.error(t.errVoice(v.lang));
-    }
     if (!privacyConsent) {
       return toast.error(t.errPrivacy);
     }
@@ -358,7 +355,10 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
           },
         }),
         ...voiceReqs.map((v, i) => {
-          const blob = voiceBlobs[v.lang]!;
+          // A recording is optional: a candidate who attaches none still applies,
+          // and the upload only runs for the languages they actually recorded.
+          const blob = voiceBlobs[v.lang];
+          if (!blob) return Promise.resolve(null);
           const ext = blob.type.includes("mp4") || blob.type.includes("m4a") ? "m4a"
             : blob.type.includes("mp3") || blob.type.includes("mpeg") ? "mp3"
             : blob.type.includes("wav") ? "wav"
@@ -391,7 +391,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
       for (let i = 0; i < voiceReqs.length; i++) {
         const v = voiceReqs[i];
         const uploaded = voiceUploads[i];
-        if (!uploaded?.uploadReceipt) throw new Error(t.errVoiceUpload(v.lang));
+        if (!uploaded?.uploadReceipt) continue;
         voiceNotes.push({ lang: v.lang, path: uploaded.path, uploadReceipt: uploaded.uploadReceipt, duration_seconds: voiceMetas[v.lang]?.duration_seconds });
       }
 
@@ -737,6 +737,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
               <p className="text-xs text-muted-foreground mt-1">
                 {AI_SCREENING_ENABLED ? t.voiceNoteAi : t.voiceNoteHuman}
               </p>
+              <p className="mt-1 text-xs font-semibold text-primary">{t.voiceOptional}</p>
             </div>
             {voiceReqs.map((v) => (
               <VoiceRecorder
@@ -744,7 +745,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
                 lang={v.lang}
                 prompt={v.prompt}
                 locale={locale}
-                required
+                required={false}
                 onChange={(b, meta) => {
                   setVoiceBlobs((prev) => ({ ...prev, [v.lang]: b }));
                   if (meta) {

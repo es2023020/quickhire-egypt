@@ -49,6 +49,7 @@ const en = {
   voiceHeadingHuman: "Your Voice Note",
   voiceNoteAi: "Record directly or upload audio. Our AI evaluates pronunciation, confidence and tone.",
   voiceNoteHuman: "Record directly or upload audio. The hiring team listens to it themselves.",
+  voiceOptional: "Optional — you can send your application without a recording.",
   referralTitle: "Referral Ambassador Code (Optional)",
   referralActive: "Active:",
   referralNote:
@@ -156,6 +157,7 @@ const ar: ApplyCopy = {
   voiceHeadingHuman: "الفويس نوت بتاعك",
   voiceNoteAi: "سجّل من هنا أو ارفع ملف صوت. الـ AI بيقيّم النطق والثقة ونبرة الصوت.",
   voiceNoteHuman: "سجّل من هنا أو ارفع ملف صوت. فريق التوظيف بيسمع التسجيل بنفسه.",
+  voiceOptional: "اختياري — تقدر تبعت طلبك من غير تسجيل.",
   referralTitle: "كود الترشيح (اختياري)",
   referralActive: "مفعّل:",
   referralNote:
