@@ -775,7 +775,7 @@ function ReferralsPage() {
             },
           ].map(({ q, a }) => (
             <div key={q} className="rounded-2xl border border-white/[0.08] bg-surface-1 p-6 space-y-2">
-              <h4 className="font-display text-lg font-bold text-white">{q}</h4>
+              <h3 className="font-display text-lg font-bold text-white">{q}</h3>
               <p className="text-sm leading-relaxed text-[#E4E4E7]/80 font-normal">{a}</p>
             </div>
           ))}

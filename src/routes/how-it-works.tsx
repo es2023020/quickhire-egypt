@@ -79,7 +79,7 @@ function HowItWorks() {
                 <Icon className="size-4" />
               </span>
               <div className="rounded-2xl border border-white/[0.08] bg-surface-1 p-6 md:p-8 shadow-xl shadow-black/40 transition-all duration-300 hover:border-white/20">
-                <h3 className="font-display text-2xl font-bold text-white">{title}</h3>
+                <h2 className="font-display text-2xl font-bold text-white">{title}</h2>
                 <p className="mt-2 text-sm md:text-base leading-relaxed text-[#E4E4E7]/90 font-normal">{body}</p>
               </div>
             </li>

@@ -863,9 +863,9 @@ function EmployerPortalPage() {
                 <Users className="size-10 mx-auto text-muted-foreground/40" />
                 {liveRoles.length === 0 ? (
                   <>
-                    <h3 className="font-display text-lg font-bold text-white">
+                    <h2 className="font-display text-lg font-bold text-white">
                       Your pipeline is empty because you have no live role yet
-                    </h3>
+                    </h2>
                     <p className="text-xs text-muted-foreground max-w-xl mx-auto leading-relaxed">
                       Candidates can only apply to a role you have published. Post your first role (title, language,
                       salary and location), then share its apply link. Every application lands here within seconds with
