@@ -179,7 +179,7 @@ export function buildAdminReferralRequestWhatsApp({
 خليهم يدخلوا يسجلوا من الرابط ده ويكتبوا كودك:
 ${buildCandidateShareUrl(code)}
 
-المكافأة بتتحولك على فودافون كاش أو إنستاباي فور تعيينهم! 🎉`;
+المكافأة بتتحولك على فودافون كاش أو إنستاباي بعد ما اللي رشحته يتعين! 🎉`;
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
 }

@@ -208,7 +208,7 @@ function ReferralsPage() {
           </h1>
 
           <p className="max-w-2xl mx-auto text-base md:text-lg text-[#E4E4E7]/90 leading-relaxed font-normal">
-            Whether you are a candidate, a college student, or an HR professional: recommend friends for open sales &amp; multilingual roles across Egypt. When they are hired and the hire is confirmed, the cash is in your wallet within 24 hours.
+            Whether you are a candidate, a college student, or an HR professional: recommend friends for open sales &amp; multilingual roles across Egypt. When the person you referred is hired, the bounty is paid into your wallet.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
@@ -233,7 +233,7 @@ function ReferralsPage() {
               <CheckCircle2 className="size-4 text-primary" /> Vodafone Cash &amp; InstaPay Supported
             </span>
             <span className="flex items-center gap-2 text-zinc-300">
-              <CheckCircle2 className="size-4 text-primary" /> Paid Within 24h of the Hire Being Confirmed
+              <CheckCircle2 className="size-4 text-primary" /> Paid Once Your Referral Is Hired
             </span>
             <span className="flex items-center gap-2 text-zinc-300">
               <CheckCircle2 className="size-4 text-primary" /> Zero Cost / 100% Free Always
@@ -321,7 +321,7 @@ function ReferralsPage() {
                 <span className="text-xl md:text-2xl font-bold text-primary ml-2">EGP</span>
               </div>
               <p className="text-xs text-[#E4E4E7]/80 leading-relaxed max-w-xs font-normal">
-                Transferred straight to your mobile wallet once candidate attends and accepts the job offer.
+                Paid to your mobile wallet once the person you referred is hired.
               </p>
               <a
                 href="#generate"
@@ -671,7 +671,7 @@ function ReferralsPage() {
                         <span>You have {dashboardQuery.data.metrics.availableBalance.toLocaleString()} EGP ready for withdrawal!</span>
                       </div>
                       <p className="text-xs text-[#E4E4E7]/80">
-                        Funds can be disbursed directly to your mobile wallet within 24 business hours.
+                        Funds are paid directly to your mobile wallet.
                       </p>
                     </div>
                     <button
@@ -759,7 +759,7 @@ function ReferralsPage() {
             },
             {
               q: "When is the bounty paid out?",
-              a: "Bounties are credited as soon as your candidate is shortlisted, attends their interview wave, and confirms their job offer with the hiring company (typically within 48 to 72 hours of interview).",
+              a: "The bounty is paid once the person you referred is hired. Being shortlisted or attending an interview does not pay it on its own.",
             },
             {
               q: "Is there a limit to how many people I can refer?",
