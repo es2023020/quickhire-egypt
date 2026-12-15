@@ -78,8 +78,10 @@ const en = {
   pausedBrowse: "← Browse other opportunities",
   successTitle: "Application Sent",
   successScoring: (title: string) => `Your profile for ${title} is currently being scored by our AI engine.`,
-  successWithTeam: (title: string) =>
-    `Your application for ${title} is with the hiring team, along with your voice note.`,
+  successWithTeam: (title: string, hasRecording = true) =>
+    hasRecording
+      ? `Your application for ${title} is with the hiring team, along with your voice note.`
+      : `Your application for ${title} is with the hiring team, with your CV and your answers.`,
   successNext: "If your application moves forward, the hiring team will contact you directly.",
   ambassador: "Your Personal Ambassador Code",
   copyLink: "Copy Link",
@@ -185,7 +187,10 @@ const ar: ApplyCopy = {
   pausedBrowse: "شوف فرص تانية →",
   successTitle: "طلبك اتبعت",
   successScoring: (title: string) => `ملفك على وظيفة ${title} بيتقيّم دلوقتي بمحرك الـ AI بتاعنا.`,
-  successWithTeam: (title: string) => `طلبك على وظيفة ${title} وصل فريق التوظيف ومعاه الفويس نوت.`,
+  successWithTeam: (title: string, hasRecording = true) =>
+    hasRecording
+      ? `طلبك على وظيفة ${title} وصل فريق التوظيف ومعاه الفويس نوت.`
+      : `طلبك على وظيفة ${title} وصل فريق التوظيف ومعاه الـ CV وإجاباتك.`,
   successNext: "لو طلبك كمّل، فريق التوظيف هيتواصل معاك بنفسه.",
   ambassador: "كود السفير بتاعك",
   copyLink: "انسخ اللينك",

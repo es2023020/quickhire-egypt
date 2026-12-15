@@ -474,7 +474,7 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
         </div>
         <h1 className="mt-8 font-display text-4xl md:text-5xl font-bold text-white tracking-tight">{t.successTitle}</h1>
         <p className="mt-4 text-base text-[#E4E4E7]/90 leading-relaxed max-w-md font-normal">
-          {AI_SCREENING_ENABLED ? t.successScoring(offer.title) : t.successWithTeam(offer.title)} {t.successNext}
+          {AI_SCREENING_ENABLED ? t.successScoring(offer.title) : t.successWithTeam(offer.title, voiceReqs.some((v) => Boolean(voiceBlobs[v.lang])))} {t.successNext}
         </p>
 
         {/* ── Personalized Referral & Bounty Pass ── */}
