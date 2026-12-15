@@ -204,6 +204,9 @@ function AdminEmployers() {
               {pendingDelete.applications} application{pendingDelete.applications === 1 ? "" : "s"} with their CVs and voice notes,
               and the sign-in account {pendingDelete.email || "for this company"}. It cannot be undone.
             </p>
+            <p className="rounded-xl border border-white/10 bg-surface-2 px-3 py-2 font-mono text-[11px] text-zinc-400">
+              {pendingDelete.company_name} · {pendingDelete.email || "no login"} · {pendingDelete.id}
+            </p>
             <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
