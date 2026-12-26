@@ -11,6 +11,7 @@ export type Offer = {
   shift_type: string | null;
   interview_mode?: string | null;
   interview_days?: string | null;
+  interview_place?: string | null;
   summary: string;
   description: string;
   requirements: string[];

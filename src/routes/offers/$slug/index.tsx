@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { MapPin, Briefcase, Languages, Check, ArrowRight, Sparkles, Gift, Share2, ShieldCheck, Video, CalendarClock } from "lucide-react";
+import { MapPin, Briefcase, Languages, Check, ArrowRight, Sparkles, Gift, Share2, ShieldCheck, Video, CalendarClock, MapPinned } from "lucide-react";
 import { getOfferBySlug } from "@/lib/offers.functions";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
@@ -141,6 +141,11 @@ function OfferDetail() {
           {offer.interview_days && (
             <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-3.5 py-1.5 text-zinc-200">
               <CalendarClock className="size-4 text-primary" /> {offer.interview_days}
+            </span>
+          )}
+          {offer.interview_place && (
+            <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-2 px-3.5 py-1.5 text-zinc-200">
+              <MapPinned className="size-4 text-primary" /> Interview at {offer.interview_place}
             </span>
           )}
         </div>

@@ -119,6 +119,7 @@ export type Database = {
           id: string
           interview_days: string | null
           interview_mode: string | null
+          interview_place: string | null
           language: string | null
           location: string
           requirements: Json
@@ -143,6 +144,7 @@ export type Database = {
           id?: string
           interview_days?: string | null
           interview_mode?: string | null
+          interview_place?: string | null
           language?: string | null
           location: string
           requirements?: Json
