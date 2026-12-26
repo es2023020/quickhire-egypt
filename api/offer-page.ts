@@ -1926,7 +1926,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         "id, slug, title, company, location, salary_text, category, language, summary, description, requirements, created_at, updated_at, status"
       )
       .eq("slug", slug)
-      .in("status", ["active", "on_hold"])
+      .eq("status", "active")
       .maybeSingle();
     offer = (data as OfferRow) || null;
   } catch (err) {

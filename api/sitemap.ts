@@ -178,7 +178,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: offers, error } = await supabase
         .from("offers")
         .select("slug, status, updated_at, created_at")
-        .in("status", ["active", "on_hold"])
+        .eq("status", "active")
         .order("created_at", { ascending: false })
         .limit(5000);
 
