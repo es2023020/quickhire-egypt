@@ -117,6 +117,8 @@ export type Database = {
           form_schema: Json
           hr_phone: string | null
           id: string
+          interview_days: string | null
+          interview_mode: string | null
           language: string | null
           location: string
           requirements: Json
@@ -139,6 +141,8 @@ export type Database = {
           form_schema?: Json
           hr_phone?: string | null
           id?: string
+          interview_days?: string | null
+          interview_mode?: string | null
           language?: string | null
           location: string
           requirements?: Json

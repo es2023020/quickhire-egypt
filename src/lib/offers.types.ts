@@ -9,6 +9,8 @@ export type Offer = {
   salary_min: number | null;
   location: string;
   shift_type: string | null;
+  interview_mode?: string | null;
+  interview_days?: string | null;
   summary: string;
   description: string;
   requirements: string[];

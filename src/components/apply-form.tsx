@@ -591,7 +591,8 @@ export function ApplyForm({ offer, locale }: { offer: ApplyOffer; locale: ApplyL
           {t.applyHeading(offer.title)}
         </h1>
         <div className="text-base text-muted-foreground">
-          {offer.company} · {offer.location}
+          {offer.company}
+          {offer.location ? ` · ${offer.location}` : ""}
         </div>
         <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface-1 px-4 py-2.5 text-xs text-zinc-300">
           <ShieldCheck className="size-4 text-primary shrink-0" />

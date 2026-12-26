@@ -64,10 +64,12 @@ export function OfferCard({ offer, matchScore }: { offer: Offer; matchScore?: nu
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            <MapPin className="size-3.5 text-primary/80" />
-            {offer.location}
-          </span>
+          {offer.location && (
+            <span className="inline-flex items-center gap-1.5 text-zinc-300">
+              <MapPin className="size-3.5 text-primary/80" />
+              {offer.location}
+            </span>
+          )}
           {offer.shift_type && (
             <span className="inline-flex items-center gap-1.5 text-zinc-300">
               <Briefcase className="size-3.5 text-primary/80" />
