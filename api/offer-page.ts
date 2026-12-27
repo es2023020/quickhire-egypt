@@ -1442,11 +1442,12 @@ function buildIssueHead(issue: NewsletterIssueRow, origin: string, canonical: st
       url: origin,
       logo: { "@type": "ImageObject", url: `${origin}/quickhire-logo.png` },
     },
-    about: issue.roles.map((role) => ({
-      "@type": "JobPosting",
-      title: role.title,
-      hiringOrganization: { "@type": "Organization", name: role.employer },
-      jobLocation: { "@type": "Place", address: role.location },
+    // Deliberately not JobPosting. An archive page cannot promise a role is still
+    // open, and stale JobPosting data is what gets a site's job listings demoted.
+    // The offer page owns JobPosting, and it 404s the moment a role closes.
+    mentions: issue.roles.map((role) => ({
+      "@type": "Thing",
+      name: `${role.title} at ${role.employer}, ${role.location}`,
     })),
   };
 

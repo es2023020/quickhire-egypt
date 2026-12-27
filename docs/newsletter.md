@@ -28,8 +28,11 @@ Rules that do not bend:
   discussed", "net", "gross" and "up to".
 - **Nothing that is not for the reader.** No company updates, no funding news,
   no "we are excited to announce".
-- **A role that has closed is removed**, not left to rot. That is the whole
-  point of the thing.
+- **A role that has closed is marked, not quietly left.** Past issues keep the
+  roles they published; the issue page checks the board when it loads and
+  labels any role that has since closed, with a link to what is open now. A
+  failed check leaves the apply link alone: a fetch error must never tell a
+  candidate a job is closed.
 
 ## Where an issue lives
 
@@ -42,6 +45,11 @@ Rules that do not bend:
 
 The archive and the issues are real pages with real HTML head tags, not an
 email-only product, so search can find them and so a shared link works forever.
+
+Issue structured data is `BlogPosting` plus plain `mentions` of the roles,
+never `JobPosting`. An archive cannot promise a role is still open, and stale
+`JobPosting` data is what gets a site's job listings demoted. The offer page
+owns `JobPosting`, and it 404s the moment a role closes.
 
 ## How it is built (and why it needs no new serverless function)
 
