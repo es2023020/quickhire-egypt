@@ -460,6 +460,21 @@ function localDateString(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// The pipeline stage is what the employer reads. Booking a slot moves the
+// candidate to "interview_scheduled"; cancelling that slot has to put the stage
+// back with it, or the client keeps seeing an interview that no longer exists.
+function appendStageHistory(history: unknown, stage: string, comment: string) {
+  const list = Array.isArray(history) ? [...history] : [];
+  list.push({
+    stage,
+    changed_by: "QuickHire Admin",
+    role: "admin" as const,
+    comment,
+    timestamp: new Date().toISOString(),
+  });
+  return list;
+}
+
 export async function adminScheduleInterview({ data }: {
   data: {
     id: string;
@@ -508,7 +523,7 @@ export async function adminScheduleInterview({ data }: {
   // must not quietly move them back into the shortlist.
   const { data: cur, error: readError } = await supabase
     .from("applications")
-    .select("status,pipeline_stage")
+    .select("status,pipeline_stage,interview_attendance")
     .eq("id", data.id)
     .maybeSingle();
   if (readError || !cur) {
@@ -547,7 +562,13 @@ export async function adminScheduleInterview({ data }: {
   };
   // Moving a slot must not erase that the candidate already confirmed or
   // already attended: only an explicit attendance change writes this field.
-  if (data.interview_attendance) patch.interview_attendance = data.interview_attendance;
+  // The one exception is a reschedule request: this booking is the answer to
+  // it, so the row stops asking the team to act on it.
+  if (data.interview_attendance) {
+    patch.interview_attendance = data.interview_attendance;
+  } else if (String((cur as { interview_attendance?: string }).interview_attendance || "") === "reschedule_requested") {
+    patch.interview_attendance = "pending";
+  }
 
   const { error } = await supabase.from("applications").update(patch).eq("id", data.id);
   if (error) {
@@ -576,22 +597,39 @@ export async function adminScheduleInterview({ data }: {
 // ─── Admin: clear one interview slot ──────────────────────────────────────────
 
 export async function adminClearInterview({ data }: { data: { id: string } }): Promise<{ ok: boolean }> {
-  const { error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const patch: Record<string, any> = {
+    interview_date: null,
+    interview_time: null,
+    interview_site: null,
+    interview_address: null,
+    interview_maps_link: null,
+    interview_bus_point: null,
+    interview_bus_time: null,
+    interview_notes: null,
+    interview_attendance: "pending",
+    wave_tag: null,
+    updated_at: new Date().toISOString(),
+  };
+
+  // Read the stage first: a cancelled interview must not leave the candidate
+  // sitting on "Interview scheduled" in the employer's pipeline.
+  const { data: cur } = await supabase
     .from("applications")
-    .update({
-      interview_date: null,
-      interview_time: null,
-      interview_site: null,
-      interview_address: null,
-      interview_maps_link: null,
-      interview_bus_point: null,
-      interview_bus_time: null,
-      interview_notes: null,
-      interview_attendance: "pending",
-      wave_tag: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", data.id);
+    .select("pipeline_stage,pipeline_history")
+    .eq("id", data.id)
+    .maybeSingle();
+  const current = cur as { pipeline_stage?: string | null; pipeline_history?: unknown } | null;
+  if (String(current?.pipeline_stage || "") === "interview_scheduled") {
+    patch.pipeline_stage = "shortlisted";
+    patch.pipeline_history = appendStageHistory(
+      current?.pipeline_history,
+      "shortlisted",
+      "Interview cancelled - back on the shortlist",
+    );
+  }
+
+  const { error } = await supabase.from("applications").update(patch).eq("id", data.id);
 
   if (error) {
     console.warn("[QuickHire] adminClearInterview error:", error.message);
@@ -607,10 +645,15 @@ export async function adminClearWave({ data }: { data: { waveTag: string } }): P
   if (!tag) throw new Error("Which wave?");
   const { data: rows, error: listError } = await supabase
     .from("applications")
-    .select("id")
+    .select("id,pipeline_stage,pipeline_history")
     .eq("wave_tag", tag);
   if (listError) throw new Error("That wave could not be read. Try again.");
-  const ids = (rows ?? []).map((r: { id: string }) => r.id);
+  const list = (rows ?? []) as Array<{
+    id: string;
+    pipeline_stage?: string | null;
+    pipeline_history?: unknown;
+  }>;
+  const ids = list.map((r) => r.id);
   if (!ids.length) return { count: 0 };
 
   const { error } = await supabase
@@ -634,6 +677,28 @@ export async function adminClearWave({ data }: { data: { waveTag: string } }): P
     console.warn("[QuickHire] adminClearWave error:", error.message);
     throw new Error("That wave could not be deleted. Try again.");
   }
+
+  // Each candidate the booking moved to "Interview scheduled" goes back to the
+  // shortlist with it, so the employer's pipeline matches the empty slot.
+  for (const row of list) {
+    if (String(row.pipeline_stage || "") !== "interview_scheduled") continue;
+    const { error: stageError } = await supabase
+      .from("applications")
+      .update({
+        pipeline_stage: "shortlisted",
+        pipeline_history: appendStageHistory(
+          row.pipeline_history,
+          "shortlisted",
+          "Wave deleted - back on the shortlist",
+        ),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", row.id);
+    if (stageError) {
+      console.warn("[QuickHire] adminClearWave stage reset:", stageError.message);
+    }
+  }
+
   return { count: ids.length };
 }
 
@@ -669,7 +734,7 @@ export async function adminUpdateInterviewAttendance({ data }: {
 
   if (error) {
     console.warn("[QuickHire] adminUpdateInterviewAttendance error:", error.message);
-    return { ok: false };
+    throw new Error("The attendance was not saved. Try again.");
   }
   return { ok: true };
 }
