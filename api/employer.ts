@@ -1153,11 +1153,42 @@ export default async function handler(req: any, res: any) {
       // never edits, so a correction is visible rather than silent.
       if (body.action === "ledger_summary") {
         if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can read the ledger." });
-        const { data: charges, error: chargeErr } = await supabase
+        const CHARGE_FIELDS =
+          "id, application_id, employer_id, company_name, currency, amount_minor, paid_minor, outstanding_minor, status, charged_on, age_days, started_on, commission_category, payout_terms_days, payout_expected_on, payout_expected_by, payout_note, payout_state";
+        let charges: any[] | null = null;
+        let needsMigration = false;
+        const first = await supabase
           .from("hire_charge_status")
-          .select("id, application_id, employer_id, company_name, currency, amount_minor, paid_minor, outstanding_minor, status, charged_on, age_days")
+          .select(CHARGE_FIELDS)
           .order("charged_on", { ascending: true });
-        if (chargeErr) return res.status(500).json({ error: chargeErr.message });
+        if (first.error) {
+          // The commission SQL has not been run on this database yet. Read the
+          // ledger as it was and say so, rather than failing the whole page.
+          const plain = await supabase
+            .from("hire_charge_status")
+            .select("id, application_id, employer_id, company_name, currency, amount_minor, paid_minor, outstanding_minor, status, charged_on, age_days")
+            .order("charged_on", { ascending: true });
+          if (plain.error) return res.status(500).json({ error: plain.error.message });
+          charges = plain.data;
+          needsMigration = true;
+        } else {
+          charges = first.data;
+        }
+
+        // Who the hire was, so a line reads as a person and a role rather than a
+        // company and a number.
+        const appIds = [...new Set((charges ?? []).map((c: any) => c.application_id).filter(Boolean))];
+        const people = new Map<string, { full_name: string; role: string }>();
+        if (appIds.length > 0) {
+          const { data: apps } = await supabase
+            .from("applications")
+            .select("id, full_name, offer:offers(title)")
+            .in("id", appIds);
+          for (const a of (apps ?? []) as any[]) {
+            const offer = Array.isArray(a.offer) ? a.offer[0] : a.offer;
+            people.set(a.id, { full_name: a.full_name || "", role: offer?.title || "" });
+          }
+        }
 
         const byCompany = new Map<string, any>();
         let billed = 0, received = 0, outstanding = 0;
@@ -1165,8 +1196,34 @@ export default async function handler(req: any, res: any) {
         monthStart.setDate(1);
         monthStart.setHours(0, 0, 0, 0);
         let billedThisMonth = 0;
+        // The two numbers that make a late commission visible: what is due to
+        // land in the next 30 days, and what should have landed and has not.
+        let landingIn30 = 0;
+        let overdue = 0;
+        let overdueCount = 0;
+        let unpricedCount = 0;
+        const horizon = new Date();
+        horizon.setDate(horizon.getDate() + 30);
+        const horizonKey = horizon.toISOString().slice(0, 10);
 
-        for (const c of charges ?? []) {
+        const rows = (charges ?? []).map((c: any) => {
+          const person = people.get(c.application_id);
+          if (c.status === "unpriced") unpricedCount += 1;
+          if (c.outstanding_minor > 0 && c.payout_expected_on) {
+            if (c.payout_expected_on <= horizonKey) landingIn30 += c.outstanding_minor;
+            if (c.payout_expected_on < new Date().toISOString().slice(0, 10)) {
+              overdue += c.outstanding_minor;
+              overdueCount += 1;
+            }
+          }
+          return {
+            ...c,
+            candidate_name: person?.full_name || "",
+            role_title: person?.role || "",
+          };
+        });
+
+        for (const c of rows) {
           const key = c.company_name || "Unknown company";
           const row = byCompany.get(key) || {
             company: key,
@@ -1199,10 +1256,21 @@ export default async function handler(req: any, res: any) {
 
         return res.status(200).json({
           ok: true,
-          currency: (charges ?? [])[0]?.currency || "EGP",
-          totals: { billed_minor: billed, received_minor: received, outstanding_minor: outstanding, billed_this_month_minor: billedThisMonth },
+          needs_migration: needsMigration,
+          currency: rows[0]?.currency || "EGP",
+          totals: {
+            billed_minor: billed,
+            received_minor: received,
+            outstanding_minor: outstanding,
+            billed_this_month_minor: billedThisMonth,
+            landing_in_30_minor: landingIn30,
+            overdue_minor: overdue,
+            overdue_count: overdueCount,
+            unpriced_count: unpricedCount,
+            hires: rows.length,
+          },
           companies,
-          charges: charges ?? [],
+          charges: rows,
         });
       }
 
@@ -1214,10 +1282,15 @@ export default async function handler(req: any, res: any) {
         if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: "Enter the amount received, in piastres, above zero." });
         const { data: charge } = await supabase
           .from("hire_charge_status")
-          .select("id, outstanding_minor")
+          .select("id, amount_minor, outstanding_minor")
           .eq("id", chargeId)
           .maybeSingle();
         if (!charge) return res.status(404).json({ error: "That charge is not on the ledger." });
+        if (charge.amount_minor === 0) {
+          return res.status(409).json({
+            error: "This hire has no rate yet, so there is nothing to pay against. Set the commission on the rate card first, then record what lands.",
+          });
+        }
         if (amount > charge.outstanding_minor) {
           return res.status(409).json({
             error: `That is more than the ${(charge.outstanding_minor / 100).toLocaleString()} still outstanding. Record the amount actually received.`,
@@ -1290,6 +1363,117 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ ok: true });
       }
 
+      // The rate card: what each offer pays QuickHire, and when. Read here rather
+      // than in the browser because public.offers is world-readable and the
+      // commission is not.
+      if (body.action === "ledger_commissions") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Admins only." });
+        const { data: offers, error: offerErr } = await supabase
+          .from("offers")
+          .select("id, slug, title, company, language, status, commission:offer_commissions(amount_minor, currency, category, terms_days, sheet_row)")
+          .order("company", { ascending: true })
+          .order("title", { ascending: true });
+        if (offerErr) {
+          // No commission table yet: show the offers with no rate and say why,
+          // so the page points at the SQL instead of failing.
+          const plain = await supabase
+            .from("offers")
+            .select("id, slug, title, company, language, status")
+            .order("company", { ascending: true })
+            .order("title", { ascending: true });
+          if (plain.error) return res.status(500).json({ error: plain.error.message });
+          return res.status(200).json({
+            ok: true,
+            needs_migration: true,
+            rates: (plain.data ?? []).map((o: any) => ({
+              offer_id: o.id, slug: o.slug, title: o.title, company: o.company, language: o.language, status: o.status,
+              amount_minor: null, currency: "EGP", category: null, terms_days: null, sheet_row: null,
+            })),
+          });
+        }
+        const rates = (offers ?? []).map((o: any) => {
+          const c = Array.isArray(o.commission) ? o.commission[0] : o.commission;
+          return {
+            offer_id: o.id,
+            slug: o.slug,
+            title: o.title,
+            company: o.company,
+            language: o.language,
+            status: o.status,
+            amount_minor: c?.amount_minor ?? null,
+            currency: c?.currency ?? "EGP",
+            category: c?.category ?? null,
+            terms_days: c?.terms_days ?? null,
+            sheet_row: c?.sheet_row ?? null,
+          };
+        });
+        return res.status(200).json({ ok: true, rates });
+      }
+
+      // Set or change the rate on one offer. A hire already charged keeps the
+      // amount it was charged at; only a hire still sitting at nothing picks the
+      // new rate up, which is the case this action exists for.
+      if (body.action === "ledger_set_commission") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can set a commission." });
+        const offerId = String(body.offer_id || "").trim();
+        const amount = Number(body.amount_minor);
+        const category = String(body.category || "").trim();
+        const terms = Number(body.terms_days);
+        if (!offerId) return res.status(400).json({ error: "Choose the offer this rate belongs to." });
+        if (!Number.isFinite(amount) || amount < 0) return res.status(400).json({ error: "Enter the commission in piastres." });
+        if (!["CS", "Telesales"].includes(category)) return res.status(400).json({ error: "Choose CS or Telesales." });
+        if (!Number.isFinite(terms) || terms < 0) return res.status(400).json({ error: "Enter the wait in days, for example 30." });
+
+        const { data: offerRow } = await supabase.from("offers").select("id").eq("id", offerId).maybeSingle();
+        if (!offerRow) return res.status(404).json({ error: "That offer is no longer here." });
+
+        const { error: upsertErr } = await supabase.from("offer_commissions").upsert({
+          offer_id: offerId,
+          amount_minor: Math.round(amount),
+          category,
+          terms_days: Math.round(terms),
+          sheet_row: body.sheet_row ? String(body.sheet_row).slice(0, 120) : "set by hand",
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "offer_id" });
+        if (upsertErr) return res.status(500).json({ error: upsertErr.message });
+
+        // A hire charged at nothing because the rate was missing gets priced now.
+        const { data: repriced } = await supabase
+          .from("hire_charges")
+          .update({
+            amount_minor: Math.round(amount),
+            commission_category: category,
+            payout_terms_days: Math.round(terms),
+            price_note: "Commission set on the rate card",
+          })
+          .eq("offer_id", offerId)
+          .eq("amount_minor", 0)
+          .select("id");
+
+        return res.status(200).json({ ok: true, repriced_charges: (repriced ?? []).length });
+      }
+
+      // The date a candidate actually starts. It is what the payout rule counts
+      // from, so it is editable: the hire date is only a stand-in for it.
+      if (body.action === "ledger_set_start_date") {
+        if (!actor.isAdmin) return res.status(403).json({ error: "Only a QuickHire admin can change a start date." });
+        const chargeId = String(body.charge_id || "").trim();
+        const startedOn = String(body.started_on || "").trim();
+        if (!chargeId) return res.status(400).json({ error: "Choose the hire." });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(startedOn)) return res.status(400).json({ error: "Enter the start date as a date." });
+        const { data: charge } = await supabase
+          .from("hire_charges")
+          .select("id")
+          .eq("id", chargeId)
+          .maybeSingle();
+        if (!charge) return res.status(404).json({ error: "That hire is not on the ledger." });
+        const { error: startErr } = await supabase
+          .from("hire_charges")
+          .update({ started_on: startedOn })
+          .eq("id", chargeId);
+        if (startErr) return res.status(500).json({ error: startErr.message });
+        return res.status(200).json({ ok: true });
+      }
       // Admin: try the newsletter write path and report the raw reason, so a
       // provider or schema problem is visible instead of a generic message.
       if (body.action === "newsletter_diagnose") {
@@ -1740,23 +1924,54 @@ export default async function handler(req: any, res: any) {
               chargeCompany = chargeCompany || offerRow?.company || "Unknown company";
               chargeEmployerId = chargeEmployerId || offerRow?.employer_id || null;
             }
-            const { data: priceRows } = await supabase.rpc("price_in_force", {
-              p_employer_id: chargeEmployerId,
-            });
-            const price = Array.isArray(priceRows) ? priceRows[0] : priceRows;
-            if (price) {
+            // The Catalyst commission on the offer is what QuickHire actually
+            // receives for this hire, so it wins over a hand-set price. The
+            // category and the wait are copied too: the trigger on hire_charges
+            // turns them into the window the money is expected to land in.
+            let commission: any = null;
+            if (updated.offer_id) {
+              const { data: commissionRow } = await supabase
+                .from("offer_commissions")
+                .select("amount_minor, currency, category, terms_days, sheet_row")
+                .eq("offer_id", updated.offer_id)
+                .maybeSingle();
+              commission = commissionRow ?? null;
+            }
+
+            if (commission) {
               await supabase.from("hire_charges").insert({
                 application_id: updated.id,
                 employer_id: chargeEmployerId,
                 offer_id: updated.offer_id ?? null,
                 company_name: chargeCompany,
-                amount_minor: price.amount_minor,
-                currency: price.currency || "EGP",
+                amount_minor: commission.amount_minor,
+                currency: commission.currency || "EGP",
                 charged_on: new Date().toISOString().slice(0, 10),
-                price_note: price.note ?? null,
+                commission_category: commission.category,
+                payout_terms_days: commission.terms_days,
+                price_note: `Commission: ${commission.sheet_row}`,
               });
             } else {
-              console.warn("[QuickHire Billing] no price in force; hire recorded without a charge");
+              const { data: priceRows } = await supabase.rpc("price_in_force", {
+                p_employer_id: chargeEmployerId,
+              });
+              const price = Array.isArray(priceRows) ? priceRows[0] : priceRows;
+              // A hire with no rate and no price still gets a charge, at nothing,
+              // so the hire is visible on the ledger with its rate missing
+              // instead of quietly absent.
+              await supabase.from("hire_charges").insert({
+                application_id: updated.id,
+                employer_id: chargeEmployerId,
+                offer_id: updated.offer_id ?? null,
+                company_name: chargeCompany,
+                amount_minor: price?.amount_minor ?? 0,
+                currency: price?.currency || "EGP",
+                charged_on: new Date().toISOString().slice(0, 10),
+                price_note: price?.note ?? "No commission or price on this offer yet",
+              });
+              if (!price) {
+                console.warn("[QuickHire Billing] no commission and no price on this offer; hire charged at nothing");
+              }
             }
           }
         } catch (chargeErr) {
