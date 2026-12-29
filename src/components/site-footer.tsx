@@ -1,6 +1,15 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { QuickHireLogo } from "@/components/logo";
-import { Phone, Mail, MapPin, Sparkles, ArrowRight } from "lucide-react";
+import { Phone, Mail, MapPin, Sparkles } from "lucide-react";
+import { listOffers } from "@/lib/offers.functions";
+import { hubPath, liveHubs } from "@/lib/job-hubs";
+
+const footerOffersQO = queryOptions({
+  queryKey: ["offers", "public"],
+  queryFn: () => listOffers(),
+  staleTime: 0,
+});
 
 export function SiteFooter() {
   const location = useLocation();
@@ -11,13 +20,18 @@ export function SiteFooter() {
   )
     return null;
 
-  // Arabic pages get an Arabic footer rather than an English one underneath
-  // Arabic copy.
   const isArabic = location.pathname === "/ar" || location.pathname.startsWith("/ar/");
+  return <SiteFooterContent isArabic={isArabic} />;
+}
+
+function SiteFooterContent({ isArabic }: { isArabic: boolean }) {
+  const { data: offers } = useSuspenseQuery(footerOffersQO);
+  const hubs = liveHubs(offers.filter((offer) => offer.status !== "on_hold"));
+
   if (isArabic) {
     return (
       <footer dir="rtl" className="border-t border-white/[0.08] bg-[#0A0B0F]">
-        <div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 md:grid-cols-3 md:px-8">
+        <div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 md:grid-cols-4 md:px-8">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <QuickHireLogo size={32} className="rounded-xl ring-1 ring-white/10" />
@@ -39,6 +53,19 @@ export function SiteFooter() {
               <li><Link to="/ar/about" className="hover:text-white">عننا</Link></li>
               <li><Link to="/ar/contact" className="hover:text-white">كلّمنا</Link></li>
               <li><Link to="/track" className="hover:text-white">تابع طلبك</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 text-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-white">تصفح الوظائف</div>
+            <ul className="space-y-2 text-xs text-zinc-300">
+              {hubs.map((hub) => (
+                <li key={hub.slug}>
+                  <a href={hubPath(hub, "ar")} className="transition-colors hover:text-white">
+                    {hub.ar.h1}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -65,7 +92,7 @@ export function SiteFooter() {
       {/* Subtle midnight ambient glow */}
       <div className="absolute left-1/2 top-0 -translate-x-1/2 w-3/4 h-24 bg-primary/[0.03] blur-3xl pointer-events-none" />
 
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-18 md:grid-cols-4 md:px-8">
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-18 md:grid-cols-5 md:px-8">
         <div className="md:col-span-2 space-y-5">
           <div className="flex items-center gap-3">
             <QuickHireLogo size={36} className="ring-1 ring-white/10 rounded-xl" />
@@ -155,6 +182,19 @@ export function SiteFooter() {
               <li key={r} className="flex items-center gap-2">
                 <span className="size-1 rounded-full bg-primary/70" />
                 <span>{r}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <div className="mb-4 text-xs font-bold uppercase tracking-wider text-white">Browse jobs</div>
+          <ul className="space-y-2 text-xs text-zinc-300">
+            {hubs.map((hub) => (
+              <li key={hub.slug}>
+                <a href={hubPath(hub, "en")} className="transition-colors hover:text-white">
+                  {hub.en.h1}
+                </a>
               </li>
             ))}
           </ul>
