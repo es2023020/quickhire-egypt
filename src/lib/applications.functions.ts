@@ -463,6 +463,17 @@ function localDateString(d: Date): string {
 // The pipeline stage is what the employer reads. Booking a slot moves the
 // candidate to "interview_scheduled"; cancelling that slot has to put the stage
 // back with it, or the client keeps seeing an interview that no longer exists.
+// The stage to go back to is the one the candidate reached before the booking,
+// read from their own history: "shortlisted" is a status, not a pipeline stage.
+function previousPipelineStage(history: unknown, fallback = "applied"): string {
+  const list = Array.isArray(history) ? history : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const stage = String((list[i] as { stage?: string } | null)?.stage || "");
+    if (stage && stage !== "interview_scheduled") return stage;
+  }
+  return fallback;
+}
+
 function appendStageHistory(history: unknown, stage: string, comment: string) {
   const list = Array.isArray(history) ? [...history] : [];
   list.push({
@@ -621,11 +632,12 @@ export async function adminClearInterview({ data }: { data: { id: string } }): P
     .maybeSingle();
   const current = cur as { pipeline_stage?: string | null; pipeline_history?: unknown } | null;
   if (String(current?.pipeline_stage || "") === "interview_scheduled") {
-    patch.pipeline_stage = "shortlisted";
+    const back = previousPipelineStage(current?.pipeline_history);
+    patch.pipeline_stage = back;
     patch.pipeline_history = appendStageHistory(
       current?.pipeline_history,
-      "shortlisted",
-      "Interview cancelled - back on the shortlist",
+      back,
+      "Interview cancelled - stage restored",
     );
   }
 
@@ -682,14 +694,15 @@ export async function adminClearWave({ data }: { data: { waveTag: string } }): P
   // shortlist with it, so the employer's pipeline matches the empty slot.
   for (const row of list) {
     if (String(row.pipeline_stage || "") !== "interview_scheduled") continue;
+    const back = previousPipelineStage(row.pipeline_history);
     const { error: stageError } = await supabase
       .from("applications")
       .update({
-        pipeline_stage: "shortlisted",
+        pipeline_stage: back,
         pipeline_history: appendStageHistory(
           row.pipeline_history,
-          "shortlisted",
-          "Wave deleted - back on the shortlist",
+          back,
+          "Wave deleted - stage restored",
         ),
         updated_at: new Date().toISOString(),
       })
