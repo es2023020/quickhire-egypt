@@ -299,7 +299,7 @@ function HireLedgerPage() {
                               value={d.amount}
                               onChange={(e) => setDraft((s) => ({ ...s, [r.offer_id]: { ...d, amount: e.target.value } }))}
                               inputMode="decimal"
-                              placeholder="2800"
+                              placeholder="not set"
                               className="mt-1 block w-24 rounded-lg border border-white/10 bg-surface-2 px-2 py-1.5 text-sm text-white outline-none focus:border-primary/70"
                             />
                           </label>
