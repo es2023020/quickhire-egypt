@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays, Loader2, MessageCircle, ExternalLink,
   Clock, MapPin, Plus, Calendar, CheckCircle2, AlertCircle,
-  Bus, Navigation, Sparkles, Check, Trash2, Users, Link2,
+  Bus, Navigation, Sparkles, Check, Trash2, Users, Link2, StickyNote,
 } from "lucide-react";
 import {
   adminListApplications,
@@ -69,8 +69,19 @@ const PRESET_HUBS = [
   },
 ];
 
-const ATTENDANCE_STATES = ["pending", "confirmed", "attended", "no_show"] as const;
+const ATTENDANCE_STATES = ["pending", "confirmed", "reschedule_requested", "attended", "no_show"] as const;
 type Attendance = (typeof ATTENDANCE_STATES)[number];
+
+// A candidate can ask to move their interview from the tracking page, which
+// lands on the row as reschedule_requested. It is a state the team has to act
+// on, so it belongs in the filters and on the badge like every other state.
+const ATTENDANCE_LABELS: Record<Attendance, string> = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  reschedule_requested: "Reschedule",
+  attended: "Attended",
+  no_show: "No show",
+};
 
 const NO_WAVE = "__no_wave";
 
@@ -276,6 +287,7 @@ function InterviewsPage() {
   const upcomingCount = scheduled.filter((a) => !isPastSlot(a)).length;
   const confirmedCount = scheduled.filter((a) => a.interview_attendance === "confirmed").length;
   const attendedCount = scheduled.filter((a) => a.interview_attendance === "attended").length;
+  const rescheduleCount = scheduled.filter((a) => a.interview_attendance === "reschedule_requested").length;
 
   const filteredWaves = useMemo(() => {
     if (filterAttendance === "all") return waves;
@@ -548,6 +560,22 @@ function InterviewsPage() {
         ))}
       </div>
 
+      {rescheduleCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/40 bg-sky-500/10 px-5 py-3.5">
+          <p className="text-sm font-semibold text-sky-100">
+            {rescheduleCount === 1
+              ? "1 candidate asked to move their interview."
+              : `${rescheduleCount} candidates asked to move their interview.`}
+          </p>
+          <button
+            onClick={() => setFilterAttendance("reschedule_requested")}
+            className="rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-xs font-bold text-sky-100 hover:bg-sky-500/30 cursor-pointer"
+          >
+            Show them
+          </button>
+        </div>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-4 space-y-4">
           <div className="rounded-2xl border border-white/[0.08] bg-surface-1 shadow-2xl overflow-hidden">
@@ -637,7 +665,7 @@ function InterviewsPage() {
                         : "text-zinc-400 hover:text-white",
                     )}
                   >
-                    {state === "all" ? "All" : state.replace("_", " ")}
+                    {state === "all" ? "All" : ATTENDANCE_LABELS[state]}
                   </button>
                 ))}
               </div>
@@ -652,7 +680,13 @@ function InterviewsPage() {
                 <div className="p-14 text-center space-y-3">
                   <Calendar className="size-10 mx-auto text-muted-foreground/30" />
                   <p className="font-semibold text-white">
-                    {filterAttendance === "all" ? "No interview is booked yet." : `No wave is ${filterAttendance.replace("_", " ")}.`}
+                    {filterAttendance === "all"
+                      ? "No interview is booked yet."
+                      : filterAttendance === "reschedule_requested"
+                        ? "No candidate has asked to move their interview."
+                        : filterAttendance === "no_show"
+                          ? "Nobody is marked as a no-show."
+                          : `No interview is marked ${ATTENDANCE_LABELS[filterAttendance].toLowerCase()}.`}
                   </p>
                   <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                     Pick someone from “Waiting to be booked”, choose a date, a time and a hub, and their wave appears
@@ -809,12 +843,14 @@ function InterviewsPage() {
                                         ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
                                         : attendance === "confirmed"
                                           ? "border-primary/40 bg-primary/10 text-primary"
-                                          : attendance === "no_show"
-                                            ? "border-red-500/30 bg-red-500/15 text-red-400"
-                                            : "border-amber-500/30 bg-amber-500/15 text-amber-300",
+                                          : attendance === "reschedule_requested"
+                                            ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
+                                            : attendance === "no_show"
+                                              ? "border-red-500/30 bg-red-500/15 text-red-400"
+                                              : "border-amber-500/30 bg-amber-500/15 text-amber-300",
                                     )}
                                   >
-                                    {attendance.replace("_", " ")}
+                                    {ATTENDANCE_LABELS[attendance]}
                                   </span>
                                   <span className="text-[10px] uppercase tracking-wider text-zinc-500">
                                     {statusLabel(app.status)}
@@ -834,7 +870,7 @@ function InterviewsPage() {
                                           : "border-white/10 bg-surface-1 text-zinc-400 hover:text-white",
                                       )}
                                     >
-                                      {state === "no_show" ? "No show" : state === "pending" ? "Pending" : state === "confirmed" ? "Confirmed" : "Attended"}
+                                      {ATTENDANCE_LABELS[state]}
                                     </button>
                                   ))}
                                 </div>
@@ -859,6 +895,22 @@ function InterviewsPage() {
                                   <span className="inline-flex items-center gap-1.5 truncate max-w-full">
                                     <Navigation className="size-3 text-zinc-500" />
                                     {app.interview_address}
+                                  </span>
+                                )}
+                                {app.interview_maps_link && (
+                                  <a
+                                    href={app.interview_maps_link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary/80 hover:text-primary"
+                                  >
+                                    <MapPin className="size-3" /> Map
+                                  </a>
+                                )}
+                                {app.interview_notes && (
+                                  <span className="inline-flex basis-full items-start gap-1.5 text-[11px] text-zinc-300">
+                                    <StickyNote className="mt-px size-3 shrink-0 text-primary/70" />
+                                    {app.interview_notes}
                                   </span>
                                 )}
                                 <span className="font-mono">{app.phone || "No phone on file"}</span>
@@ -1042,6 +1094,11 @@ function InterviewsPage() {
                   <p className="mt-1.5 text-[11px] text-zinc-400">
                     Currently booked {formatDay(selectedApp.interview_date)} at {selectedApp.interview_time} ·{" "}
                     {selectedApp.interview_site || "no hub"}. Saving moves this interview.
+                  </p>
+                )}
+                {selectedApp?.interview_attendance === "reschedule_requested" && (
+                  <p className="mt-1.5 text-[11px] text-sky-300">
+                    {selectedApp.full_name} asked to move this interview. Saving a new slot clears the request.
                   </p>
                 )}
                 {selectedApp && !selectedApp.phone && (
