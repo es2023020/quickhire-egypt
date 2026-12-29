@@ -10,6 +10,7 @@ import { OfferCard } from "@/components/offer-card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
+import { hubPath, liveHubs } from "@/lib/job-hubs";
 
 const offersQO = queryOptions({
   queryKey: ["offers", "public"],
@@ -105,6 +106,9 @@ function OffersPage() {
   // Browse shows a paused role so people can see the board is real, but the
   // count has to separate what is open now from what is not.
   const openCount = offers.filter((o) => o.status !== "on_hold").length;
+  // Group pages, linked from the board itself: a role list is where someone who
+  // is not sure what to search for finds the group they belong to.
+  const hubs = liveHubs(offers.filter((o) => o.status !== "on_hold"));
 
   // Capture and persist referral code from URL if present
   useEffect(() => {
@@ -321,6 +325,25 @@ function OffersPage() {
             <p className="text-base text-[#E4E4E7]/90 leading-relaxed font-normal">
               Browse {offers.length} listings — {openCount} open now. Apply once with your CV, and a voice note if you want.
             </p>
+            {hubs.length ? (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {hubs.map((hub) => (
+                  <a
+                    key={hub.slug}
+                    href={hubPath(hub, "en")}
+                    className="rounded-full border border-white/12 bg-surface-2 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-primary/40 hover:text-white"
+                  >
+                    {hub.en.h1}
+                  </a>
+                ))}
+                <a
+                  href="/ar/offers"
+                  className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+                >
+                  بالعربي
+                </a>
+              </div>
+            ) : null}
           </div>
 
           {/* Matcher quiz banner card */}

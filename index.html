@@ -66,6 +66,34 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
+    <!-- Site identity. Organization and WebSite are sitewide, so every page the
+         app serves carries them; the role pages add JobPosting on top. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "/#organization",
+            "name": "QuickHire Egypt",
+            "url": "/",
+            "logo": "/quickhire-logo.png",
+            "description": "QuickHire Egypt lists sales and call centre roles in Egypt with the pay, the district and the shift written on every listing. Candidates apply with a CV and a 60-second voice note.",
+            "areaServed": { "@type": "Country", "name": "Egypt" },
+            "knowsLanguage": ["ar", "en"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "/#website",
+            "name": "QuickHire Egypt",
+            "url": "/",
+            "publisher": { "@id": "/#organization" },
+            "inLanguage": ["en", "ar"]
+          }
+        ]
+      }
+    </script>
+
     <!-- Preconnect to Supabase CDN for performance -->
     <link rel="preconnect" href="https://nwkztzuwmrceixlnkuui.supabase.co" />
 

@@ -31,6 +31,7 @@ import { Route as ResourcesSlugRouteImport } from './routes/resources/$slug'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as NewsletterSlugRouteImport } from './routes/newsletter/$slug'
 import { Route as CIdRouteImport } from './routes/c.$id'
+import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
 import { Route as ArSalariesRouteImport } from './routes/ar/salaries'
 import { Route as ArResourcesRouteImport } from './routes/ar/resources'
 import { Route as ArPrepRouteImport } from './routes/ar/prep'
@@ -163,6 +164,11 @@ const NewsletterSlugRoute = NewsletterSlugRouteImport.update({
 const CIdRoute = CIdRouteImport.update({
   id: '/c/$id',
   path: '/c/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsSlugRoute = JobsSlugRouteImport.update({
+  id: '/jobs/$slug',
+  path: '/jobs/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArSalariesRoute = ArSalariesRouteImport.update({
@@ -317,6 +323,7 @@ export interface FileRoutesByFullPath {
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
+  '/jobs/$slug': typeof JobsSlugRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
+  '/jobs/$slug': typeof JobsSlugRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
@@ -411,6 +419,7 @@ export interface FileRoutesById {
   '/ar/resources': typeof ArResourcesRoute
   '/ar/salaries': typeof ArSalariesRoute
   '/c/$id': typeof CIdRoute
+  '/jobs/$slug': typeof JobsSlugRoute
   '/newsletter/$slug': typeof NewsletterSlugRoute
   '/r/$token': typeof RTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
@@ -601,6 +610,7 @@ export interface RootRouteChildren {
   ArResourcesRoute: typeof ArResourcesRoute
   ArSalariesRoute: typeof ArSalariesRoute
   CIdRoute: typeof CIdRoute
+  JobsSlugRoute: typeof JobsSlugRoute
   NewsletterSlugRoute: typeof NewsletterSlugRoute
   RTokenRoute: typeof RTokenRoute
   ResourcesSlugRoute: typeof ResourcesSlugRoute
@@ -771,6 +781,13 @@ declare module '@tanstack/react-router' {
       path: '/c/$id'
       fullPath: '/c/$id'
       preLoaderRoute: typeof CIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs/$slug': {
+      id: '/jobs/$slug'
+      path: '/jobs/$slug'
+      fullPath: '/jobs/$slug'
+      preLoaderRoute: typeof JobsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ar/salaries': {
@@ -1025,6 +1042,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArResourcesRoute: ArResourcesRoute,
   ArSalariesRoute: ArSalariesRoute,
   CIdRoute: CIdRoute,
+  JobsSlugRoute: JobsSlugRoute,
   NewsletterSlugRoute: NewsletterSlugRoute,
   RTokenRoute: RTokenRoute,
   ResourcesSlugRoute: ResourcesSlugRoute,

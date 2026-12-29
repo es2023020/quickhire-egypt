@@ -7,6 +7,7 @@ import {
   ChevronRight, Clock, Shield
 } from "lucide-react";
 import { listOffers } from "@/lib/offers.functions";
+import { hubPath, liveHubs } from "@/lib/job-hubs";
 import { OfferCard } from "@/components/offer-card";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
 
@@ -115,6 +116,9 @@ function Home() {
   const languages = new Set(openRoles.map((o) => o.language).filter(Boolean));
   const featured = openRoles.filter((o) => o.featured).slice(0, 6);
   const showcase = featured.length ? featured : openRoles.slice(0, 6);
+  // The hub pages are how a search lands here, so they get a real link from the
+  // front page instead of living only in the sitemap.
+  const hubs = liveHubs(openRoles);
 
   return (
     <div className="bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
@@ -336,6 +340,40 @@ function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── BROWSE BY ROLE, LANGUAGE AND CITY ── */}
+      {hubs.length ? (
+        <section className="mx-auto max-w-7xl px-6 pt-20 md:pt-28 md:px-8">
+          <div className="mb-8 max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface-2 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              Browse
+            </span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-white">
+              Find the group that matches you
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Each one is a live list: only roles that are open today, with the pay exactly as the employer wrote it.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {hubs.map((hub) => (
+              <a
+                key={hub.slug}
+                href={hubPath(hub, "en")}
+                className="rounded-full border border-white/12 bg-surface-1 px-4 py-2 text-sm text-zinc-200 transition-colors hover:border-primary/40 hover:text-white"
+              >
+                {hub.en.h1}
+              </a>
+            ))}
+            <a
+              href="/ar"
+              className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary"
+            >
+              بالعربي
+            </a>
+          </div>
+        </section>
+      ) : null}
 
       {/* ── FEATURED OFFERS SHOWCASE ── */}
       <section className="mx-auto max-w-7xl px-6 py-24 md:py-32 md:px-8">

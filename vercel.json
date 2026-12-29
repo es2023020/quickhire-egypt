@@ -595,16 +595,12 @@
       "destination": "/api/offer-page?slug=:slug&ar=1"
     },
     {
-      "source": "/ar/jobs/call-center-english",
-      "destination": "/api/offer-page?path=/ar/jobs/call-center-english"
+      "source": "/jobs/:slug",
+      "destination": "/api/offer-page?hub=:slug"
     },
     {
-      "source": "/ar/jobs/call-center-languages",
-      "destination": "/api/offer-page?path=/ar/jobs/call-center-languages"
-    },
-    {
-      "source": "/ar/jobs/telesales",
-      "destination": "/api/offer-page?path=/ar/jobs/telesales"
+      "source": "/ar/jobs/:slug",
+      "destination": "/api/offer-page?hub=:slug&ar=1"
     },
     {
       "source": "/ar/salaries",

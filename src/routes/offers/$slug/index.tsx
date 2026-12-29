@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { MapPin, Briefcase, Languages, Check, ArrowRight, Sparkles, Gift, Share2, ShieldCheck, Video, CalendarClock, MapPinned } from "lucide-react";
 import { getOfferBySlug } from "@/lib/offers.functions";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
+import { JOB_HUBS, hubMatches, hubPath } from "@/lib/job-hubs";
 
 const offerQO = (slug: string) =>
   queryOptions({
@@ -74,6 +75,7 @@ function OfferDetail() {
   const { slug } = Route.useParams();
   const { data: offer } = useSuspenseQuery(offerQO(slug));
   if (!offer) return null;
+  const relatedHubs = JOB_HUBS.filter((hub) => hubMatches(hub, offer)).slice(0, 4);
 
   return (
     <>
@@ -84,6 +86,28 @@ function OfferDetail() {
       >
         ← Back to all openings
       </Link>
+
+      {/* The groups this role sits in. Each one is live by definition here: this
+          listing is open, and a hub only exists while it carries an open role. */}
+      {relatedHubs.length ? (
+        <div className="flex flex-wrap gap-2">
+          {relatedHubs.map((hub) => (
+            <a
+              key={hub.slug}
+              href={hubPath(hub, "en")}
+              className="rounded-full border border-white/12 bg-surface-1 px-3 py-1.5 text-xs text-zinc-300 hover:border-primary/40 hover:text-white"
+            >
+              {hub.en.h1}
+            </a>
+          ))}
+          <a
+            href={`/ar/offers/${offer.slug}`}
+            className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+          >
+            بالعربي
+          </a>
+        </div>
+      ) : null}
 
       {/* ── HEADER CARD (Midnight Depth + Single Primary Lime CTA) ── */}
       <header className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-surface-1 p-8 md:p-12 shadow-2xl shadow-black/80">
