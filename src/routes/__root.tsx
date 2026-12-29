@@ -11,6 +11,14 @@ import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/ui/sonner";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_ORIGIN, siteUrl } from "@/lib/site";
+import { queryOptions } from "@tanstack/react-query";
+import { listOffers } from "@/lib/offers.functions";
+
+const footerOffersQO = queryOptions({
+  queryKey: ["offers", "public"],
+  queryFn: () => listOffers(),
+  staleTime: 0,
+});
 
 function NotFoundComponent() {
   return (
@@ -63,6 +71,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context, location }) => {
+    const path = location.pathname;
+    if (path.startsWith("/admin") || path.startsWith("/wave") || path.startsWith("/c/")) return;
+    return context.queryClient.ensureQueryData(footerOffersQO);
+  },
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
